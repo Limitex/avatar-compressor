@@ -13,7 +13,7 @@ msgstr ""
 "X-Crowdin-File-ID: 2\n"
 "Project-Id-Version: avatar-compressor\n"
 "Language-Team: Korean\n"
-"PO-Revision-Date: 2026-10-26 08:15\n"
+"PO-Revision-Date: 2026-11-30 12:35\n"
 
 msgid "Common:label:cancel"
 msgstr "취소"
