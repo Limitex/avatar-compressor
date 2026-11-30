@@ -263,7 +263,7 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
                         // the resize/copy path before alpha detection, even when dimensions
                         // are unchanged.
                         var frozenAnalysis = new TextureAnalysisResult(
-                            AnalysisConstants.DefaultComplexityScore,
+                            analysis.NormalizedComplexity,
                             divisor,
                             recommendedSize
                         );
@@ -280,7 +280,7 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
                         targetFormat = formatSelector.ResolveTargetFormat(
                             tex.format,
                             isNormalMap,
-                            AnalysisConstants.DefaultComplexityScore,
+                            frozenAnalysis.NormalizedComplexity,
                             hasAlpha,
                             frozenSettings.Format
                         );

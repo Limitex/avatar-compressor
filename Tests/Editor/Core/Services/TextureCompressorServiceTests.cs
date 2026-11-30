@@ -1639,49 +1639,64 @@ namespace dev.limitex.avatar.compressor.tests
         #region Frozen Format Override Tests (Additional)
 
         [Test]
-        public void Compress_WithFrozenFormatAuto_UsesNormalSelection()
+        public void Compress_WithFrozenFormatAuto_KeepsUnfrozenFormatAtSameDivisor()
         {
             var config = CreateConfig();
+            config.ApplyPreset(CompressorPreset.HighQuality);
             config.MinSourceSize = 64;
             config.SkipIfSmallerThan = 0;
             config.TargetPlatform = CompressionPlatform.Desktop;
-            config.UseHighQualityFormatForHighComplexity = true;
-            config.HighComplexityThreshold = 0.7f;
 
-            var texture = CreateOpaqueTexture(256, 256);
-            string assetPath = AssetDatabase.GetAssetPath(texture);
-            string guid = AssetDatabase.AssetPathToGUID(assetPath);
+            var flat = new Texture2D(512, 512, TextureFormat.RGBA32, false);
+            flat.SetPixels32(
+                Enumerable.Repeat(new Color32(128, 128, 128, 255), 512 * 512).ToArray()
+            );
+            flat.Apply();
+            string assetPath = $"{TestAssetFolder}/FlatTexture_{System.Guid.NewGuid():N}.asset";
+            AssetDatabase.CreateAsset(flat, assetPath);
+            _createdAssetPaths.Add(assetPath);
+            var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(assetPath);
+
+            Texture2D CompressMainTexture()
+            {
+                var root = CreateGameObject("Root");
+                var renderer = root.AddComponent<MeshRenderer>();
+                var material = CreateMaterial();
+                material.SetTexture("_MainTex", texture);
+                renderer.sharedMaterial = material;
+
+                CreateService(config).Compress(root, false);
+
+                var result = renderer.sharedMaterial.GetTexture("_MainTex") as Texture2D;
+                Assert.IsNotNull(result);
+                _createdObjects.Add(result);
+                return result;
+            }
+
+            var unfrozen = CompressMainTexture();
+            Assert.AreEqual(
+                TextureFormat.DXT1,
+                unfrozen.format,
+                "Precondition: the flat texture must analyze below the High Quality threshold"
+            );
 
             config.FrozenTextures = new List<FrozenTextureSettings>
             {
-                new FrozenTextureSettings
-                {
-                    TextureGuid = guid,
-                    Skip = false,
-                    Divisor = 1,
-                    Format = FrozenTextureFormat.Auto,
-                },
+                new FrozenTextureSettings(
+                    AssetDatabase.AssetPathToGUID(assetPath),
+                    texture.width / unfrozen.width,
+                    FrozenTextureFormat.Auto,
+                    false
+                ),
             };
+            var frozen = CompressMainTexture();
 
-            var service = CreateService(config);
-
-            var root = CreateGameObject("Root");
-            var renderer = root.AddComponent<MeshRenderer>();
-            var material = CreateMaterial();
-            material.SetTexture("_MainTex", texture);
-            renderer.sharedMaterial = material;
-
-            service.Compress(root, false);
-
-            var newTexture = renderer.sharedMaterial.GetTexture("_MainTex") as Texture2D;
-            Assert.IsNotNull(newTexture);
+            Assert.AreEqual(unfrozen.width, frozen.width);
             Assert.AreEqual(
-                TextureFormat.DXT1,
-                newTexture.format,
-                "Frozen format Auto should use normal format selection"
+                unfrozen.format,
+                frozen.format,
+                "Freezing at the same divisor must not change the Auto format"
             );
-
-            _createdObjects.Add(newTexture);
         }
 
         [Test]
