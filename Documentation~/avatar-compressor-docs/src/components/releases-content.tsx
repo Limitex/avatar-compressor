@@ -34,8 +34,8 @@ const texts = {
   ja: {
     failedToLoad: "リリースの読み込みに失敗しました",
     failedToLoadMore: "追加の読み込みに失敗しました",
-    viewOnGitHub: "GitHubで見る",
-    viewAllOnGitHub: "GitHubで全リリースを見る",
+    viewOnGitHub: "GitHub で見る",
+    viewAllOnGitHub: "GitHub で全リリースを見る",
     loading: "リリースを読み込み中...",
     loadingMore: "読み込み中...",
     noReleases: "リリースが見つかりません。",

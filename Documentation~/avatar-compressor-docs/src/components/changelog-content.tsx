@@ -16,7 +16,7 @@ const texts = {
   },
   ja: {
     failedToLoad: "変更履歴の読み込みに失敗しました",
-    viewOnGitHub: "GitHubで見る",
+    viewOnGitHub: "GitHub で見る",
     loading: "変更履歴を読み込み中...",
   },
 };
