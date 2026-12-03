@@ -1,6 +1,6 @@
 ---
 title: クイックスタート
-description: "LAC: Avatar Compressorのインストール方法"
+description: "LAC: Avatar Compressor のインストール方法"
 icon: Rocket
 ---
 
@@ -8,13 +8,13 @@ icon: Rocket
 <Tab value="ALCOM（推奨）">
 ## ALCOM
 
-[ALCOM](https://vrc-get.anatawa12.com/)は、VRChat アバター開発に推奨されるパッケージマネージャーです。
+[ALCOM](https://vrc-get.anatawa12.com/) は、VRChat のアバター制作におすすめのパッケージマネージャーです。
 
 <Steps>
 <Step>
 ### リポジトリを追加
 
-下のボタンをクリックして Limitex VPM リポジトリを追加します：
+下のボタンをクリックして、Limitex の VPM リポジトリを追加します。
 
 <VPMRepositoryLink
   repoUrl="https://vpm.limitex.dev/index.json"
@@ -22,9 +22,9 @@ icon: Rocket
   method="alcom"
 />
 
-または手動でリポジトリを追加：
+手動で追加する場合は、次のように操作します。
 
-1. ALCOM を開き、**設定**に移動
+1. ALCOM を開き、**設定**を開く
 2. **パッケージ**タブを選択
 3. **リポジトリを追加**をクリック
 4. URL `https://vpm.limitex.dev/index.json` を入力
@@ -36,7 +36,7 @@ icon: Rocket
 ### パッケージをインストール
 
 1. ALCOM を開き、プロジェクトを選択
-2. パッケージリストから**Avatar Compressor**を見つける
+2. パッケージの一覧から **Avatar Compressor** を探す
 3. **追加**をクリックしてインストール
 
 </Step>
@@ -50,20 +50,20 @@ icon: Rocket
 <Step>
 ### リポジトリを追加
 
-下のボタンをクリックして Limitex VPM リポジトリを追加します：
+下のボタンをクリックして、Limitex の VPM リポジトリを追加します。
 
 <VPMRepositoryLink
   repoUrl="https://vpm.limitex.dev/index.json"
   label="VCCに追加"
 />
 
-または手動でリポジトリを追加：
+手動で追加する場合は、次のように操作します。
 
-1. VCC を開き、**Settings**に移動
-2. **Packages**タブを選択
-3. **Add Repository**をクリック
+1. VCC を開き、**Settings** を開く
+2. **Packages** タブを選択
+3. **Add Repository** をクリック
 4. URL `https://vpm.limitex.dev/index.json` を入力
-5. **Add**をクリック
+5. **Add** をクリック
 
 </Step>
 <Step>
@@ -71,9 +71,9 @@ icon: Rocket
 ### パッケージをインストール
 
 1. VCC を開き、プロジェクトを選択
-2. **Manage Project**に移動
-3. パッケージリストから**Avatar Compressor**を見つける
-4. **Add**をクリックしてインストール
+2. **Manage Project** を開く
+3. パッケージの一覧から **Avatar Compressor** を探す
+4. **Add** をクリックしてインストール
 
 </Step>
 </Steps>
@@ -82,7 +82,7 @@ icon: Rocket
 
 ## vrc-get
 
-[vrc-get](https://github.com/vrc-get/vrc-get)は、VRChat Package Manager 用のコマンドラインクライアントです。
+[vrc-get](https://github.com/vrc-get/vrc-get) は、VRChat Package Manager 用のコマンドラインクライアントです。
 
 <Steps>
 <Step>
@@ -96,7 +96,7 @@ vrc-get repo add https://vpm.limitex.dev/index.json
 <Step>
 ### パッケージをインストール
 
-Unity プロジェクトディレクトリに移動し、以下を実行：
+Unity プロジェクトのディレクトリで、次のコマンドを実行します。
 
 ```bash
 vrc-get install dev.limitex.avatar-compressor
@@ -109,22 +109,22 @@ vrc-get install dev.limitex.avatar-compressor
 ## 手動インストール
 
 <Callout type="warn">
-  手動インストールは推奨されません。更新を容易にするためパッケージマネージャーを使用してください。
+  手動でのインストールはおすすめしません。更新が簡単になるので、パッケージマネージャーを使ってください。
 </Callout>
 
 <Steps>
 <Step>
 ### パッケージをダウンロード
 
-[GitHub Releases](https://github.com/Limitex/avatar-compressor/releases)ページから最新の`.zip`をダウンロードします。
+[GitHub Releases](https://github.com/Limitex/avatar-compressor/releases) から最新の `.zip` をダウンロードします。
 
 </Step>
 <Step>
-### Unityにインポート
+### Unity にインポート
 
-1. `.zip`ファイルを展開
-2. 展開したフォルダを Unity プロジェクトの`Packages`フォルダに移動
-3. Unity を開くとパッケージが自動的に検出されます
+1. `.zip` ファイルを展開
+2. 展開したフォルダを Unity プロジェクトの `Packages` フォルダに移動
+3. Unity を開くと、パッケージが自動で読み込まれます
 
 </Step>
 </Steps>
@@ -134,7 +134,7 @@ vrc-get install dev.limitex.avatar-compressor
 ## 依存関係
 
 <Callout type="info">
-  以下のパッケージは依存関係として自動的にインストールされます。
+  次のパッケージは依存関係として自動でインストールされます。
 </Callout>
 
 | パッケージ           | 最小バージョン |
@@ -144,7 +144,7 @@ vrc-get install dev.limitex.avatar-compressor
 
 ### NDMF のインストール
 
-NDMF（Non-Destructive Modular Framework）は [Modular Avatar](https://modular-avatar.nadena.dev/ja) の VPM リポジトリから提供されています。NDMF が見つからずインストールに失敗した場合は、Modular Avatar リポジトリを追加してください：
+NDMF（Non-Destructive Modular Framework）は [Modular Avatar](https://modular-avatar.nadena.dev/ja) の VPM リポジトリで配布されています。NDMF が見つからずにインストールが失敗する場合は、Modular Avatar のリポジトリを追加してください。
 
 <VPMRepositoryLink
   repoUrl="https://vpm.nadena.dev/vpm.json"
@@ -152,4 +152,4 @@ NDMF（Non-Destructive Modular Framework）は [Modular Avatar](https://modular-
   eventName="add_repository_ndmf"
 />
 
-または手動でリポジトリ URL を追加: `https://vpm.nadena.dev/vpm.json`
+手動で追加する場合のリポジトリ URL: `https://vpm.nadena.dev/vpm.json`

@@ -1,10 +1,10 @@
 ---
 title: テクスチャメモリを削減する
-description: アバターのテクスチャメモリ使用量を削減する方法を学ぶ
+description: Texture Compressor でアバターのテクスチャメモリを減らす手順
 icon: Gauge
 ---
 
-このチュートリアルでは、Texture Compressor コンポーネントを使用してアバターのテクスチャメモリ使用量を削減する方法を説明します。
+Texture Compressor コンポーネントを使って、アバターのテクスチャメモリ使用量を減らす手順を説明します。
 
 ## クイックスタート
 
@@ -12,7 +12,7 @@ icon: Gauge
 <Step>
 ### コンポーネントを追加
 
-1. アバターのルート GameObject（VRC Avatar Descriptor があるもの）を選択
+1. アバターのルート GameObject（VRC Avatar Descriptor が付いているもの）を選択
 2. Inspector で **Add Component** をクリック
 3. 「LAC」で検索し、**LAC Texture Compressor** を追加
 
@@ -23,81 +23,81 @@ icon: Gauge
 
 <Tabs items={['Quality', 'Balanced', 'Aggressive']}>
 <Tab value="Quality">
-**品質低下を最小限にしたい PC アバター向け。**
+**品質の低下をできるだけ抑えたい PC アバター向け。**
 
 - VRAM 削減率: 20-40%
-- 品質への影響: 最小限
-- 最適な用途: ショーケースアバター、詳細なテクスチャ
+- 品質への影響: ごくわずか
+- 向いている用途: 展示用アバター、細かいテクスチャが多いアバター
 
 </Tab>
 <Tab value="Balanced">
-**品質とファイルサイズのバランスが良い。（推奨）**
+**品質とファイルサイズのバランスを取ります（推奨）。**
 
 - VRAM 削減率: 40-60%
 - 品質への影響: わずか
-- 最適な用途: ほとんどのアバター
+- 向いている用途: ほとんどのアバター
 
 </Tab>
 <Tab value="Aggressive">
-**Quest アバターや VRAM 制限向けの強い圧縮。**
+**Quest 向けのアバターや、VRAM を抑えたい場合の強い圧縮です。**
 
 - VRAM 削減率: 60-80%
 - 品質への影響: 目立つ
-- 最適な用途: Quest アバター、パフォーマンス重視の状況
+- 向いている用途: Quest 向けのアバター、パフォーマンスを重視する場合
 
 </Tab>
 </Tabs>
 
 <Callout type="info">
-初めての場合は **Balanced** から始めましょう。後で調整できます。
+迷ったら **Balanced** から試してください。あとから変更できます。
 </Callout>
 </Step>
 
 <Step>
 ### 結果をプレビュー
 
-Inspector で **Preview Compression Results** をクリックして、何が起こるか確認します：
+Inspector で **Preview Compression Results** をクリックし、圧縮後の結果を確認します。
 
-| メトリック     | 説明                                  |
-| -------------- | ------------------------------------- |
-| **Complexity** | 高いほど（1.0に近い）詳細なテクスチャ |
-| **Size**       | 元の解像度 → 新しい解像度             |
-| **Format**     | 適用される圧縮フォーマット            |
+| 項目           | 説明                           |
+| -------------- | ------------------------------ |
+| **Complexity** | 1.0 に近いほど細かいテクスチャ |
+| **Size**       | 元の解像度 → 圧縮後の解像度    |
+| **Format**     | 適用される圧縮形式             |
 
 </Step>
 
 <Step>
-### 調整（オプション）
+### 調整（任意）
 
-特別な扱いが必要なテクスチャがある場合は、**Freeze** ボタンをクリック：
+個別に設定したいテクスチャがある場合は、**Freeze** ボタンをクリックして固定します。
 
-| 設定                 | 使用するタイミング               |
-| -------------------- | -------------------------------- |
-| **Skip compression** | テクスチャを完全に変更せずに保持 |
-| **Divisor**          | 解像度の縮小率を手動で制御       |
-| **Format**           | 圧縮フォーマットをオーバーライド |
+| 設定                 | 使いどころ                     |
+| -------------------- | ------------------------------ |
+| **Skip compression** | テクスチャを一切変更せずに残す |
+| **Divisor**          | 解像度の縮小率を手動で決める   |
+| **Format**           | 圧縮形式を手動で指定する       |
 
 <Callout type="warn">
-以下のテクスチャは凍結を検討してください：
-- 細かいディテールのある顔のテクスチャ
-- 小さな文字やロゴのあるテクスチャ
-- グラデーション効果のあるエミッションマップ
+次のようなテクスチャは固定を検討してください。
+- 細部の描き込みが多い顔のテクスチャ
+- 小さな文字やロゴを含むテクスチャ
+- グラデーションのあるエミッションマップ
 
 </Callout>
 
-「絶対に圧縮してほしくない」テクスチャ（シェーダーが内部データとして使うテクスチャや、特定パッケージのアセットなど）がある場合は、個別に凍結する代わりに **Exclusions** セクションを使うこともできます：
+シェーダーが内部データとして使うテクスチャや特定パッケージのアセットなど、絶対に圧縮したくないテクスチャは、固定する代わりに **Exclusions** セクションで除外することもできます。
 
-- **Excluded Textures** — `Texture2D` アセットを直接リストにドロップ
-- **Path Exclusions** — 特定のパスプレフィックス配下（ツールの一時フォルダなど）をまとめて除外
+- **Excluded Textures**: `Texture2D` アセットをリストに直接追加
+- **Path Exclusions**: 特定のパス（ツールの一時フォルダなど）以下をまとめて除外
 
 </Step>
 
 <Step>
 ### ビルドして比較
 
-1. VRChat SDK から通常通りアバターをビルド
-2. 新しい **Download Size** と **VRAM** の値を確認
-3. VRChat にアップロードしてゲーム内でテスト
+1. VRChat SDK からいつもどおりアバターをビルド
+2. **Download Size** と **VRAM** の値が減っているか確認
+3. VRChat にアップロードして、ゲーム内で見た目を確認
 
 </Step>
 </Steps>
@@ -106,26 +106,26 @@ Inspector で **Preview Compression Results** をクリックして、何が起�
 
 <Accordions>
 <Accordion title="テクスチャがぼやけて見える">
-- より軽いプリセットを使用（例：Balanced の代わりに Quality）
-- 見た目が悪い特定のテクスチャを凍結
+- 弱いプリセットに変える（例：Balanced → Quality）
+- 劣化が目立つテクスチャを固定する
 - Custom プリセットで **Min Resolution** を上げる
 
 </Accordion>
 
-<Accordion title="圧縮が十分でない">
-- より強いプリセットを試す
+<Accordion title="圧縮が足りない">
+- 強いプリセットを試す
 - ノーマルマップの圧縮が不要な場合は **Texture Filters** の **Normal Maps** を無効化
 - Custom プリセットで **High Complexity Threshold** を下げる
 
 </Accordion>
 
 <Accordion title="一部のテクスチャが処理されない">
-プレビューの **Skipped Textures** グループに各テクスチャのスキップ理由が表示されます。よくある原因：
+プレビューの **Skipped Textures** に、テクスチャごとのスキップ理由が表示されます。主な原因は次のとおりです。
 
-- **Too small** — テクスチャが `Min Source Size` または `Skip If Smaller Than` より小さい
-- **Filtered by type** — テクスチャのカテゴリ（Main / Normal / Emission / Other）が無効
-- **Excluded texture** / **Excluded by path** — テクスチャまたはアセットパスが **Exclusions** セクションに登録されている
-- **Uncompressed on unknown property** — 安全フィルターが認識しないシェーダープロパティに割り当てられた未圧縮テクスチャ。**Other Textures** の **Skip uncompressed textures on unknown properties** をオフにすればこれらも圧縮対象になりますが、そのシェーダーが当該テクスチャを非ビジュアル用途で使っていないか必ず確認してください。
+- **Too small**: テクスチャが `Min Source Size` または `Skip If Smaller Than` より小さい
+- **Filtered by type**: テクスチャの種類（Main / Normal / Emission / Other）がフィルターで無効になっている
+- **Excluded texture** / **Excluded by path**: テクスチャかそのアセットパスが **Exclusions** セクションに登録されている
+- **Uncompressed on unknown property**: 認識できないシェーダープロパティに割り当てられた未圧縮のテクスチャ。**Other Textures** の **Skip uncompressed textures on unknown properties** をオフにすると圧縮対象になりますが、そのシェーダーがテクスチャを見た目以外のデータに使っていないか、必ず確認してください。
 
 </Accordion>
 </Accordions>
@@ -137,12 +137,12 @@ Inspector で **Preview Compression Results** をクリックして、何が起�
     title="テクスチャ圧縮設定を再利用する"
     href="./reuse-compression-settings"
   >
-    カスタムプリセットで複数アバター間でテクスチャ圧縮設定を保存・共有する。
+    カスタムプリセットに圧縮設定を保存し、複数のアバターで共有します。
   </Card>
   <Card
     title="Texture Compressor リファレンス"
     href="../../components/texture-compressor"
   >
-    すべての設定とオプションについて学ぶ。
+    すべての設定項目の説明です。
   </Card>
 </Cards>

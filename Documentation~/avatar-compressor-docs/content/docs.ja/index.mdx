@@ -1,25 +1,24 @@
 ---
 title: 概要
-description: VRChatアバター圧縮ユーティリティ
+description: VRChat アバター圧縮ユーティリティ
 icon: BookOpen
 ---
 
 # LAC: Avatar Compressor
 
-LAC: Avatar Compressor は、より多くのプレイヤーに見てもらえる軽量な VRChat アバターを作成するためのユーティリティです。アバターのアセットを分析し、ビルド時に複雑さに応じた圧縮を適用します。元のファイルは変更されません。
+LAC: Avatar Compressor は、より多くのプレイヤーに見てもらえる軽量な VRChat アバターを作るためのユーティリティです。ビルド時にアバターのアセットを解析し、複雑度に応じて圧縮します。元のファイルは変更しません。
 
 ## 特徴
 
 <Cards>
   <Card title="非破壊（NDMF）">
-    NDMFを使用し、圧縮はビルドプロセス中にのみ適用されます。元のアセットは一切変更されないため、いつでも自由に設定を調整できます。
+    NDMF を使い、圧縮はビルド時にだけ行います。元のアセットは変更しないので、設定はいつでも自由に変えられます。
   </Card>
-  <Card title="複雑さに応じた分析">
-    複雑さの分析に基づいて、各テクスチャの最適な圧縮を自動的に判断します。詳細なテクスチャは保持され、シンプルなものは圧縮されます。
+  <Card title="複雑度に応じた解析">
+    テクスチャごとに複雑度を解析し、適した圧縮の強さを自動で決めます。細かいテクスチャは残し、単純なテクスチャを圧縮します。
   </Card>
   <Card title="ツール互換性">
-    Modular AvatarやAvatar
-    Optimizerと連携します。互換性を確保するため、ビルドパイプラインでこれらのツールの前に実行されます。
+    Modular Avatar や Avatar Optimizer と併用できます。互換性のため、ビルドパイプライン上でこれらのツールより前に実行されます。
   </Card>
 </Cards>
 
@@ -35,8 +34,7 @@ LAC: Avatar Compressor は、より多くのプレイヤーに見てもらえる
 
 <Cards>
   <Card title="インストール" href="./installation">
-    ALCOM、VCC、または vrc-get を使用して Avatar Compressor
-    をプロジェクトに追加します。
+    ALCOM、VCC、vrc-get のいずれかで Avatar Compressor をプロジェクトに追加します。
   </Card>
 </Cards>
 
@@ -44,7 +42,7 @@ LAC: Avatar Compressor は、より多くのプレイヤーに見てもらえる
 
 <Cards>
   <Card title="Texture Compressor" href="./components/texture-compressor">
-    複雑さの分析に基づいてアバターのテクスチャを圧縮。より多くのプレイヤーにアバターを見てもらえます。
+    複雑度の解析結果をもとにテクスチャを圧縮し、より多くのプレイヤーに見てもらえるアバターにします。
   </Card>
 </Cards>
 

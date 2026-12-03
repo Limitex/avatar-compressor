@@ -86,7 +86,7 @@ const translations: Record<Locale, Translations> = {
     maDescription:
       'bd_ 氏によるドラッグ&ドロップ式のアバター組み立て。LAC とそのまま併用できます。',
     ctaTitle: '今すぐ試す',
-    ctaDescription: '完全なセットアップ手順は Quick Start で確認できます。',
+    ctaDescription: 'セットアップの詳しい手順はクイックスタートで確認できます。',
     installationGuide: 'インストールガイド',
   },
 };
