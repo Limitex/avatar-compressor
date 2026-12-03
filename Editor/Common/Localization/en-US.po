@@ -4,7 +4,6 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Language: en-US\n"
-"X-Crowdin-SourceKey: msgstr\n"
 
 msgid "Common:label:cancel"
 msgstr "Cancel"
