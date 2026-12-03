@@ -66,15 +66,13 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         [Test]
-        public void LoadLocalizations_ImportsCrowdinExportedHeader()
+        public void LoadLocalizations_LanguageHeaderDiffersFromFileName_UsesFileName()
         {
             string path = CreateTempPo(
                 "pt-BR.po",
                 "msgid \"k\"\nmsgstr \"v\"\n",
                 "\"Language: pt_BR\\n\"\n"
                     + "\"Plural-Forms: nplurals=2; plural=(n > 1);\\n\"\n"
-                    + "\"X-Crowdin-Project: avatar-compressor\\n\"\n"
-                    + "\"X-Crowdin-Language: pt-BR\\n\"\n"
                     + "\"PO-Revision-Date: 2026-09-23 00:00\\n\"\n"
             );
 

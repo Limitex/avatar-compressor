@@ -61,14 +61,14 @@ CI will automatically check formatting with `dotnet csharpier check .`.
 
 ## Localization
 
-Editor UI strings live in `Editor/Common/Localization/`. Edit source text in `en-US.po` and translate other locales on Crowdin.
+Editor UI strings live in `Editor/Common/Localization/`. Edit source text in `en-US.po` and translations in each locale's `.po` file (e.g., `ja-JP.po`).
 
 - **UI strings:** Use `AvatarCompressorLocalization` and shared localized UI controls.
 - **Keys:** Follow `Scope:kind:name`, appending `:tooltip` for tooltips. Keep keys stable unless their meaning changes.
 - **Translations:** Preserve placeholders such as `{0}` and leave untranslated entries empty.
-- **New locales:** Add a locale-named `.po` file (e.g., `zh-Hans.po`) and its `.meta`, then update [crowdin.yml](crowdin.yml).
+- **New locales:** Add a locale-named `.po` file (e.g., `zh-Hans.po`) and its `.meta`. The file name sets the locale, not the `Language` header.
 
-The [translation workflow](.github/workflows/translations.yml) uploads source changes and opens translation PRs. Run it from `main`.
+Pull requests that only change `Editor/Common/Localization/` do not need a changelog entry.
 
 ## Running Tests
 

@@ -121,7 +121,7 @@ namespace dev.limitex.avatar.compressor.editor
             );
         }
 
-        // Crowdin rewrites Language headers; NDMF locale codes come from file names.
+        // Language headers can differ from NDMF locale codes (e.g. "zh"); use file names.
         internal static List<(string Language, Func<string, string> Lookup)> LoadLocalizations(
             IEnumerable<string> paths
         )

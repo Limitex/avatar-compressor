@@ -100,12 +100,5 @@ namespace dev.limitex.avatar.compressor.tests
                 }
             }
         }
-
-        [Test]
-        public void EnglishSource_UsesMsgstrForCrowdinSourceText()
-        {
-            string english = File.ReadAllText(PhysicalPath(LocalizationFolder + "/en-US.po"));
-            StringAssert.Contains("\"X-Crowdin-SourceKey: msgstr\\n\"", english);
-        }
     }
 }
