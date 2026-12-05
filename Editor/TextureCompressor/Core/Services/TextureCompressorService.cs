@@ -532,12 +532,13 @@ namespace dev.limitex.avatar.compressor.editor.texture
                     divisor
                 );
 
+                // Auto format must match the unfrozen result; the default only covers missing analysis.
+                float complexity = analysisResults.TryGetValue(originalTexture, out var analyzed)
+                    ? analyzed.NormalizedComplexity
+                    : AnalysisConstants.DefaultComplexityScore;
+
                 // Alpha detection deferred to after resize (resized textures are always readable)
-                var analysis = new TextureAnalysisResult(
-                    AnalysisConstants.DefaultComplexityScore,
-                    divisor,
-                    resolution
-                );
+                var analysis = new TextureAnalysisResult(complexity, divisor, resolution);
 
                 if (enableLogging)
                 {

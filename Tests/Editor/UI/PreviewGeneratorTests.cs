@@ -546,6 +546,57 @@ namespace dev.limitex.avatar.compressor.tests
             Assert.That(result[0].HasAlpha, Is.False);
         }
 
+        [Test]
+        public void Generate_FrozenFormatAuto_KeepsUnfrozenPredictedFormat()
+        {
+            _config.ApplyPreset(CompressorPreset.HighQuality);
+            _config.MinSourceSize = 64;
+            _config.SkipIfSmallerThan = 0;
+            _config.TargetPlatform = CompressionPlatform.Desktop;
+
+            var renderer = _testObject.AddComponent<MeshRenderer>();
+            var material = CreateMaterial();
+            var texture = CreateImportedTexture(
+                256,
+                256,
+                hasTransparentPixel: false,
+                readable: false
+            );
+            material.SetTexture("_MainTex", texture);
+            renderer.sharedMaterial = material;
+
+            var generator = new PreviewGenerator();
+            var unfrozen = generator.Generate(
+                _config,
+                AnalysisBackendPreference.Auto,
+                ResizeBackendPreference.CPU
+            );
+            Assert.That(unfrozen.Length, Is.EqualTo(1));
+            Assert.That(
+                unfrozen[0].PredictedFormat,
+                Is.EqualTo(TextureFormat.DXT1),
+                "Precondition: the flat texture must analyze below the High Quality threshold"
+            );
+
+            _config.FrozenTextures.Add(
+                new FrozenTextureSettings(
+                    unfrozen[0].Guid,
+                    unfrozen[0].RecommendedDivisor,
+                    FrozenTextureFormat.Auto,
+                    false
+                )
+            );
+            var frozen = generator.Generate(
+                _config,
+                AnalysisBackendPreference.Auto,
+                ResizeBackendPreference.CPU
+            );
+
+            Assert.That(frozen.Length, Is.EqualTo(1));
+            Assert.That(frozen[0].IsFrozen, Is.True);
+            Assert.That(frozen[0].PredictedFormat, Is.EqualTo(unfrozen[0].PredictedFormat));
+        }
+
         #endregion
 
         #region Helpers
