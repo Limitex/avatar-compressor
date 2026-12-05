@@ -23,7 +23,7 @@ void NormalMapVariation(uint3 id : SV_DispatchThreadID)
 
     // Decode normals: n = normalize(rgb * 2 - 1)
     // Use SafeNormalize to handle degenerate (0,0,0) vectors that cause
-    // undefined behavior with normalize(). Matches CPU fix (NormalMapPreprocessor).
+    // undefined behavior with normalize(). Matches NormalMapPreprocessor.
     float3 n0 = SafeNormalize(c0.rgb * 2.0 - 1.0);
     float3 n1 = SafeNormalize(c1.rgb * 2.0 - 1.0);
     float3 n2 = SafeNormalize(c2.rgb * 2.0 - 1.0);

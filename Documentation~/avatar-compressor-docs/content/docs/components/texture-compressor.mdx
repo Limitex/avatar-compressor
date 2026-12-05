@@ -46,9 +46,9 @@ Build your avatar normally through VRChat SDK. The component automatically:
 
 ## Presets
 
-<Tabs items={['HighQuality', 'Quality', 'Balanced', 'Aggressive', 'Maximum', 'Custom']}>
-<Tab value="HighQuality">
-**Minimal compression for showcase avatars.**
+<Tabs items={['High Quality', 'Quality', 'Balanced', 'Aggressive', 'Maximum', 'Custom']}>
+<Tab value="High Quality">
+**Keeps resolution; only very low-detail textures are halved.**
 
 | Setting              | Value          |
 | -------------------- | -------------- |
@@ -61,7 +61,7 @@ Best for avatars where visual quality is the top priority.
 
 </Tab>
 <Tab value="Quality">
-**Prioritizes visual quality while allowing moderate compression.**
+**Downscales low-detail textures to as small as 1/4; detailed ones keep their resolution.**
 
 | Setting              | Value          |
 | -------------------- | -------------- |
@@ -74,7 +74,7 @@ Good for PC avatars where you want to maintain quality but reduce some file size
 
 </Tab>
 <Tab value="Balanced">
-**Good balance between quality and file size. (Recommended)**
+**Keeps detailed textures and downscales simpler ones to as small as 1/8. (Recommended)**
 
 | Setting              | Value         |
 | -------------------- | ------------- |
@@ -87,7 +87,7 @@ Recommended for most avatars. Provides significant file size reduction while mai
 
 </Tab>
 <Tab value="Aggressive">
-**Strong compression for Quest avatars or limited VRAM.**
+**Halves all processed textures; simpler ones go down to 1/8. Detail loss is visible.**
 
 | Setting              | Value         |
 | -------------------- | ------------- |
@@ -100,7 +100,7 @@ Use this for Quest avatars or when you need to significantly reduce VRAM usage.
 
 </Tab>
 <Tab value="Maximum">
-**Maximum file size reduction.**
+**Downscales all processed textures to between 1/4 and 1/16.**
 
 | Setting              | Value         |
 | -------------------- | ------------- |
@@ -109,13 +109,13 @@ Use this for Quest avatars or when you need to significantly reduce VRAM usage.
 | Min Source Size      | 64px          |
 | Skip If Smaller Than | 32px          |
 
-<Callout type="warn">This preset may noticeably affect visual quality.</Callout>
+<Callout type="warn">Quality loss with this preset is obvious.</Callout>
 
 Use this when file size is critical.
 
 </Tab>
 <Tab value="Custom">
-**Full control over all settings.**
+**Set each value yourself, or load a custom preset.**
 
 When you select Custom, all settings become editable. You can also use **Custom Preset Assets** to save and reuse your settings. See [Custom Presets](#custom-presets) and [Advanced Settings](#advanced-settings) below.
 
@@ -124,7 +124,7 @@ When you select Custom, all settings become editable. You can also use **Custom 
 
 ### Built-in Custom Presets
 
-In addition to the main presets above, intermediate presets are available via the Custom Preset dropdown:
+In addition to the main presets above, intermediate presets are available from the **Custom Preset ▼** menu:
 
 | Preset            | Position                         | Description                                   |
 | ----------------- | -------------------------------- | --------------------------------------------- |
@@ -151,19 +151,19 @@ Control which texture types are processed:
   These flags are per-component settings and persist when switching presets.
 </Callout>
 
-### Skip Uncompressed Textures on Unknown Properties
+### Skip uncompressed textures on unknown properties
 
 Available as a sub-option under **Other Textures** (enabled by default).
 
 Some shaders use texture slots to store non-visual data — SPS bake data, masks, lookup tables — where individual pixel values matter. Compressing these textures can corrupt the data even when the visible result looks fine.
 
-When this option is enabled, **uncompressed** textures assigned to **unrecognized** shader properties are skipped. Already-compressed textures (DXT/BC/ASTC) on the same properties are still processed, since their data is already lossy. Properties known by Unity Standard / URP / HDRP, lilToon, Poiyomi, and UTS2 are always treated as visual textures regardless of this setting.
+When this option is enabled, **uncompressed** textures assigned to **unknown** shader properties are skipped. Already-compressed textures (DXT/BC/ASTC) on the same properties are still processed, since their data is already lossy. Properties known by Unity Standard / URP / HDRP, lilToon, Poiyomi, and UTS2 are always treated as visual textures regardless of this setting.
 
 ## Exclusions
 
 The **Exclusions** section combines two ways to opt textures out of compression: by texture asset, and by asset path prefix.
 
-### Excluded Textures
+### Textures [#excluded-textures]
 
 Add specific `Texture2D` assets to skip them entirely. Useful when you want to keep a single texture untouched without converting it to a frozen entry.
 
@@ -174,11 +174,11 @@ Add specific `Texture2D` assets to skip them entirely. Useful when you want to k
 Excluded textures are matched by GUID, so renames and moves are tracked automatically.
 
 <Callout type="info">
-  Use **Excluded Textures** for "leave this exact texture alone." Use **Frozen
+  Use **Exclusions** > **Textures** for "leave this exact texture alone." Use **Frozen
   Textures** when you still want compression but with different settings.
 </Callout>
 
-### Path Exclusions
+### Paths [#path-exclusions]
 
 Skip every texture whose asset path starts with a given prefix. Useful for:
 
@@ -201,7 +201,7 @@ Click **Preview Compression Results** in the Inspector to see compression analys
 
 The **Frozen Textures** and **Preview** sections each have their own search box, so you can filter the two lists independently:
 
-- **Standard search**: Type any part of the texture name or asset path to filter the list (case-insensitive). The **Preview** search additionally matches the texture category (Main / Normal / Emission / Other). The **Frozen** search falls back to matching the texture GUID when the asset path can't be resolved.
+- **Standard search**: Type any part of the texture name or asset path to filter the list (case-insensitive). The **Preview** search additionally matches the texture category (Main / Normal / Emission / Other). The **Frozen Textures** search falls back to matching the texture GUID when the asset path can't be resolved.
 - **Fuzzy search**: Toggle **Fuzzy** to allow up to 1 character of edit distance — insertion, deletion, or substitution.
 
 While searching, the section header shows the filtered count (e.g., `Frozen Textures (3/10)` or `Preview (3/10 shown)`) and the search box itself shows `Showing 3 of 10`.
@@ -231,8 +231,8 @@ For each texture, the preview displays:
 - **Texture name** to the right of the thumbnail
 - **Complexity** (0–100%) with a green-to-red progress bar
 - **Size** - `{original}x{original} → {recommended}x{recommended} (÷N)`, or `{original}x{original} (unchanged)` when no resize is applied.
-- **Format** - Expected compression format (e.g., BC7, DXT5, ASTC_4x4) with format details (bpp, etc.)
-- **Freeze button** - Click to freeze the texture with manual override settings (see [Frozen Textures](#frozen-textures))
+- **Format** - Expected compression format (e.g., BC7, DXT5, ASTC 4x4) with format details (bpp, etc.)
+- **Freeze** button - Click to freeze the texture with manual override settings (see [Frozen Textures](#frozen-textures))
 
 A **Close Preview** button at the bottom of the section dismisses the preview.
 
@@ -259,9 +259,9 @@ Textures that won't be processed are shown separately with skip reasons:
 - **Filtered by type**: Texture type is disabled in filters
 - **User frozen (skipped)**: Texture is frozen with "Skip compression" enabled
 - **Runtime generated**: Texture has no asset path (dynamically created during build)
-- **Excluded texture**: Texture is in the **Excluded Textures** list
-- **Excluded by path**: Texture's asset path matches a path exclusion pattern
-- **Uncompressed on unknown property**: Texture is uncompressed and assigned to an unrecognized shader property. See [Skip Uncompressed Textures on Unknown Properties](#skip-uncompressed-textures-on-unknown-properties).
+- **Excluded texture**: Texture is listed under **Exclusions** > **Textures**
+- **Excluded by path**: Texture's asset path starts with a prefix listed under **Exclusions** > **Paths**
+- **Uncompressed on unknown property**: Texture is uncompressed and assigned to an unknown shader property. See [Skip uncompressed textures on unknown properties](#skip-uncompressed-textures-on-unknown-properties).
 
 <Callout type="info">
   The preview does not update automatically. If settings change after generating
@@ -293,7 +293,7 @@ For each frozen texture, you can configure:
 | -------------------- | -------------------------------------------------------------------------- |
 | **Skip compression** | When enabled, the texture is completely excluded from compression          |
 | **Divisor**          | Manual resolution divisor (1, 2, 4, 8, or 16)                              |
-| **Format**           | Compression format override (Auto, DXT1, DXT5, BC5, BC7, ASTC_4x4/6x6/8x8) |
+| **Format**           | Compression format override (Auto, DXT1, DXT5, BC5, BC7, ASTC 4x4/6x6/8x8) |
 
 <Callout type="info">
   When **Skip compression** is enabled, the Divisor and Format settings are
@@ -302,16 +302,16 @@ For each frozen texture, you can configure:
 
 ### Available Formats
 
-| Format       | Description                   | Platform |
-| ------------ | ----------------------------- | -------- |
-| **Auto**     | Automatic format selection    | All      |
-| **DXT1**     | RGB only, 4 bpp (efficient)   | Desktop  |
-| **DXT5**     | RGBA, 8 bpp (with alpha)      | Desktop  |
-| **BC5**      | Normal maps, 8 bpp            | Desktop  |
-| **BC7**      | Highest quality, 8 bpp        | Desktop  |
-| **ASTC_4x4** | Mobile highest quality, 8 bpp | Mobile   |
-| **ASTC_6x6** | Mobile balanced, 3.56 bpp     | Mobile   |
-| **ASTC_8x8** | Mobile efficient, 2 bpp       | Mobile   |
+| Format       | Description                | Platform |
+| ------------ | -------------------------- | -------- |
+| **Auto**     | Automatic format selection | All      |
+| **DXT1**     | 4 bpp, RGB                 | Desktop  |
+| **DXT5**     | 8 bpp, RGBA                | Desktop  |
+| **BC5**      | 8 bpp, normal maps         | Desktop  |
+| **BC7**      | 8 bpp, high quality        | Desktop  |
+| **ASTC 4x4** | 8 bpp, high quality        | Mobile   |
+| **ASTC 6x6** | 3.56 bpp                   | Mobile   |
+| **ASTC 8x8** | 2 bpp                      | Mobile   |
 
 ### Unfreezing a Texture
 
@@ -362,7 +362,7 @@ The current settings will be saved to the new preset automatically.
 ### Using a Custom Preset
 
 1. Set the component to **Custom** mode
-2. Click the **Custom Preset** button
+2. Click the **Custom Preset ▼** button
 3. Select a preset from the hierarchical menu
 
 <Callout type="info">
@@ -371,18 +371,18 @@ The current settings will be saved to the new preset automatically.
   preset field.
 </Callout>
 
-### Use-Only Mode vs Edit Mode
+### Use Only vs Edit Mode [#use-only-mode-vs-edit-mode]
 
-When you select a preset from the **Custom Preset** button, the component enters **Use-Only Mode**:
+When you select a preset from the **Custom Preset ▼** button, the component shows the **Custom Preset (Use Only)** panel:
 
-| Mode          | Description                                               |
-| ------------- | --------------------------------------------------------- |
-| **Use-Only**  | Settings are read-only, showing a summary of the preset   |
-| **Edit Mode** | Full access to modify settings (click **Edit** to switch) |
+| Mode                         | Description                                               |
+| ---------------------------- | --------------------------------------------------------- |
+| **Custom Preset (Use Only)** | Settings are read-only, showing a summary of the preset   |
+| **Edit Mode**                | Full access to modify settings (click **Edit** to switch) |
 
-In Use-Only Mode:
+In the **Custom Preset (Use Only)** panel:
 
-- A settings summary shows the current configuration at a glance
+- **Settings Summary** shows the current configuration at a glance
 - The preset's **Description** is displayed if set
 - Click **Edit** to switch to Edit Mode for modifications
 
@@ -390,28 +390,28 @@ In Use-Only Mode:
 
 Some presets cannot be edited directly:
 
-| Restriction Type     | Icon | Description                                |
-| -------------------- | ---- | ------------------------------------------ |
-| **Locked**           | 🔒   | User-locked preset (Lock field enabled)    |
-| **Built-in**         | 🔒   | Bundled with Avatar Compressor package     |
-| **External Package** | 🔒   | From another package (e.g., a preset pack) |
+| Restriction Type | Icon | Description                                |
+| ---------------- | ---- | ------------------------------------------ |
+| **Locked**       | 🔒   | User-locked preset (**Lock** enabled)      |
+| **Built-in**     | 🔒   | Bundled with Avatar Compressor package     |
+| **Package**      | 🔒   | From another package (e.g., a preset pack) |
 
 When attempting to edit a restricted preset:
 
 1. A confirmation dialog appears
-2. You can choose to **Unlink** and continue editing (settings are copied locally)
+2. You can choose **Unlink and Edit** to continue editing (settings are copied locally)
 3. Or **Cancel** to keep the preset linked
 
 ### Managing Preset Settings
 
 These actions are available as icon buttons next to the preset field:
 
-| Button                                                                                  | Action      | Description                                               |
-| --------------------------------------------------------------------------------------- | ----------- | --------------------------------------------------------- |
-| <kbd style={{minWidth: '1.5rem', display: 'inline-block', textAlign: 'center'}}>↓</kbd> | **Save**    | Save current settings to the linked preset (if editable)  |
-| <kbd style={{minWidth: '1.5rem', display: 'inline-block', textAlign: 'center'}}>↩</kbd> | **Discard** | Reload settings from the preset, discarding local changes |
-| <kbd style={{minWidth: '1.5rem', display: 'inline-block', textAlign: 'center'}}>+</kbd> | **Create**  | Create a new preset from current settings                 |
-| <kbd style={{minWidth: '1.5rem', display: 'inline-block', textAlign: 'center'}}>✕</kbd> | **Unlink**  | Disconnect from preset while keeping current settings     |
+| Button                                                                                  | Action      | Description                                   |
+| --------------------------------------------------------------------------------------- | ----------- | --------------------------------------------- |
+| <kbd style={{minWidth: '1.5rem', display: 'inline-block', textAlign: 'center'}}>↓</kbd> | **Save**    | Save current settings to preset (if editable) |
+| <kbd style={{minWidth: '1.5rem', display: 'inline-block', textAlign: 'center'}}>↩</kbd> | **Discard** | Discard changes and reload from preset        |
+| <kbd style={{minWidth: '1.5rem', display: 'inline-block', textAlign: 'center'}}>+</kbd> | **Create**  | Create new preset from current settings       |
+| <kbd style={{minWidth: '1.5rem', display: 'inline-block', textAlign: 'center'}}>✕</kbd> | **Unlink**  | Unlink preset (keep current settings)         |
 
 <Callout type="info">
   Hover over the icon buttons to see tooltips describing each action.
@@ -426,12 +426,12 @@ A sync indicator shows whether local settings match the preset:
 
 When editing a Custom Preset asset in the Inspector:
 
-| Field           | Description                                                      |
-| --------------- | ---------------------------------------------------------------- |
-| **Menu Path**   | Hierarchical path in dropdown (e.g., "PC/High Detail")           |
-| **Menu Order**  | Display order in menu (lower values appear first, default: 1000) |
-| **Description** | Optional description shown in Use-Only Mode                      |
-| **Lock**        | Prevent accidental modifications to this preset                  |
+| Field           | Description                                                                    |
+| --------------- | ------------------------------------------------------------------------------ |
+| **Menu Path**   | Hierarchical path in dropdown (e.g., "PC/High Detail")                         |
+| **Menu Order**  | Display order in menu (lower values appear first, default: 1000)               |
+| **Description** | Optional description shown when this preset is selected                        |
+| **Lock**        | Prevents editing from compressor components (this Inspector can still edit it) |
 
 ## Advanced Settings
 
@@ -443,12 +443,12 @@ When editing a Custom Preset asset in the Inspector:
 <Accordion title="Analysis Strategy">
 The analysis strategy determines how texture complexity is calculated.
 
-| Strategy         | Description                                                                  | Best For            |
-| ---------------- | ---------------------------------------------------------------------------- | ------------------- |
-| **Fast**         | Quick analysis using gradient, spatial frequency, and color variance         | Quick builds, Quest |
-| **HighAccuracy** | Detailed analysis using DCT and GLCM                                         | Quality-focused     |
-| **Perceptual**   | Analysis aligned with human perception using block variance and edge density | General use         |
-| **Combined**     | Weighted combination of all strategies                                       | Most accurate       |
+| Strategy          | Description                                                                  | Best For            |
+| ----------------- | ---------------------------------------------------------------------------- | ------------------- |
+| **Fast**          | Quick analysis using gradient, spatial frequency, and color variance         | Quick builds, Quest |
+| **High Accuracy** | Detailed analysis using DCT and GLCM                                         | Quality-focused     |
+| **Perceptual**    | Analysis aligned with human perception using block variance and edge density | General use         |
+| **Combined**      | Weighted combination of all strategies                                       | Most accurate       |
 
 <Callout type="info">
   All built-in presets use **Combined** with calibrated weights. This ensures
@@ -468,27 +468,27 @@ When using the **Combined** strategy, you can adjust the weight of each sub-stra
 <Accordion title="Complexity Thresholds">
 | Setting | Description |
 | ------- | ----------- |
-| **High Complexity Threshold** | Textures above this receive minimal compression |
-| **Low Complexity Threshold** | Textures below this receive maximum compression |
+| **High (Keep Detail)** | At or above this complexity, textures use **Min Divisor** |
+| **Low (Shrink More)** | At or below this complexity, textures use **Max Divisor** |
 
-Textures between these thresholds receive interpolated compression.
+Textures between the two thresholds get a divisor in between, based on their complexity.
 
 </Accordion>
 <Accordion title="Resolution Settings">
 | Setting | Description |
 | ------- | ----------- |
-| **Min Divisor** | Minimum scale factor (1 = no reduction) |
-| **Max Divisor** | Maximum scale factor (e.g., 16 = 1/16 size) |
-| **Min Resolution** | Textures won't be scaled below this |
-| **Max Resolution** | Textures won't exceed this |
+| **Min Divisor** | Divisor for the most detailed textures (1 = keep size) |
+| **Max Divisor** | Divisor for the least detailed textures (e.g., 16 = 1/16 size) |
+| **Min Resolution** | Downscaling never takes a side below this |
+| **Max Resolution** | Upper limit for each side; larger textures are downscaled to fit |
 </Accordion>
 <Accordion title="Size Filters">
 | Setting | Description |
 | ------- | ----------- |
-| **Min Source Size** | Only process textures larger than this size (in pixels) |
-| **Skip If Smaller Than** | Skip textures smaller than or equal to this size (in pixels) |
+| **Min Source Size** | Only process textures whose longest side is at least this size (in pixels) |
+| **Skip If Smaller Than** | Skip textures whose longest side is this size or smaller (in pixels) |
 
-These two filters work together. For example, with Min Source Size = 256 and Skip If Smaller Than = 128, textures smaller than 256px are excluded from processing, and textures at or below 128px are completely skipped.
+A texture that fails either filter is skipped and shown as **Too small** in the preview. For example, with Min Source Size = 256 and Skip If Smaller Than = 128, every texture whose longest side is under 256px is skipped.
 
 </Accordion>
 <Accordion title="Special Texture Handling">
@@ -499,10 +499,10 @@ These two filters work together. For example, with Min Source Size = 256 and Ski
 <Accordion title="Compression Format">
 Platform-specific texture compression format selection.
 
-| Setting                     | Description                                                                        |
-| --------------------------- | ---------------------------------------------------------------------------------- |
-| **Target Platform**         | Auto (detect from build target), Desktop (PC), or Mobile (Quest/Android/iOS)       |
-| **Use High Quality Format** | When enabled, uses BC7 (Desktop) or ASTC_4x4 (Mobile) for high complexity textures |
+| Setting                      | Description                                                                                                         |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| **Target Platform**          | Auto (detect from build target), Desktop (PC), or Mobile (Quest/Android/iOS)                                        |
+| **High Quality for Complex** | When enabled, uses BC7 (Desktop) or ASTC 4x4 (Mobile) for textures at or above the **High (Keep Detail)** threshold |
 
 #### Desktop Formats (PC VRChat)
 
@@ -522,8 +522,8 @@ Platform-specific texture compression format selection.
 | **ASTC 8x8** | Low complexity opaque textures     | 2 bpp      |
 
 </Accordion>
-<Accordion title="Power of Two">
-- **Force Power of Two**: When enabled (default), output dimensions are forced to powers of 2 (e.g., 256, 512, 1024). This is recommended for optimal GPU memory usage.
+<Accordion title="Force Power of 2">
+- **Force Power of 2**: When enabled (default), downscaled sizes snap to the nearest power of 2 (e.g., 256, 512, 1024). When disabled, they are rounded up to a multiple of 4 (e.g., 150 → 152).
 </Accordion>
 </Accordions>
 
@@ -531,19 +531,21 @@ Platform-specific texture compression format selection.
 
 Project-wide settings live under **Edit > Preferences > Avatar Compressor**. These apply to every avatar in the project.
 
-| Setting              | Default | Description                                                                             |
-| -------------------- | ------- | --------------------------------------------------------------------------------------- |
-| **Enable Logging**   | On      | Output debug logs during build and preview                                              |
-| **Analysis Backend** | Auto    | Choose between **Auto** (GPU when available, otherwise CPU) and **Software** (CPU only) |
+| Setting              | Default | Description                                                                          |
+| -------------------- | ------- | ------------------------------------------------------------------------------------ |
+| **Enable Logging**   | On      | Output debug logs during build and preview                                           |
+| **Analysis Backend** | Auto    | Choose between **Auto** (GPU when available, otherwise CPU) and **CPU** (always CPU) |
 
 ### Analysis Backend
 
 Texture complexity analysis can run on either the GPU (compute shaders) or the CPU. The GPU backend is faster on large avatars but requires `supportsComputeShaders` and `supportsAsyncGPUReadback`. CPU and GPU produce matching scores within numerical tolerance.
 
-| Backend      | When it runs                                                   |
-| ------------ | -------------------------------------------------------------- |
-| **Auto**     | Uses GPU when supported; falls back to CPU otherwise.          |
-| **Software** | Always uses CPU. Useful for debugging or unstable GPU drivers. |
+| Backend  | When it runs                                                   |
+| -------- | -------------------------------------------------------------- |
+| **Auto** | Uses GPU when supported; falls back to CPU otherwise.          |
+| **CPU**  | Always uses CPU. Useful for debugging or unstable GPU drivers. |
+
+Below the setting, Preferences shows which backend is actually in use, including when **Auto** falls back to the CPU because the GPU is unavailable.
 
 If GPU initialization fails at runtime, Avatar Compressor logs a warning and transparently falls back to CPU for that build — there is no need to switch the preference manually.
 

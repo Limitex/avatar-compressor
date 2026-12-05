@@ -75,21 +75,14 @@ namespace dev.limitex.avatar.compressor.editor.texture
             return new CpuAnalysisBackend(standardAnalyzer, normalMapAnalyzer, processor);
         }
 
-        /// <summary>
-        /// Returns a display name indicating which backend Create would select
-        /// given the current system capabilities and the backend preference.
-        /// </summary>
-        public static string ResolveBackendName(AnalysisBackendPreference backendPreference)
+        public static bool SelectsGpu(AnalysisBackendPreference backendPreference)
         {
-            if (backendPreference == AnalysisBackendPreference.CPU)
-                return "CPU";
-
-            return IsGpuUsable(out _) ? "GPU" : "CPU (GPU unavailable)";
+            return backendPreference != AnalysisBackendPreference.CPU && IsGpuUsable(out _);
         }
 
         /// <summary>
         /// Non-throwing availability probe shared by Create and
-        /// ResolveBackendName, so the preferences UI reports the backend Create
+        /// SelectsGpu, so the preferences UI reports the backend Create
         /// actually selects. The "Preprocess" sentinel kernel catches
         /// compile-failed assets without duplicating the full required-kernel
         /// list from GpuAnalysisBackend; a rarer per-kernel failure still makes

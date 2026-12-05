@@ -172,8 +172,7 @@ namespace dev.limitex.avatar.compressor.editor.texture
         /// <summary>
         /// Point-filtered sources are resampled with nearest neighbor to keep
         /// exact texel values (pixel art): averaging would introduce blended
-        /// colors that the Point filter then displays crisply. Matches the old
-        /// blit path, which sampled with the source's own filter mode.
+        /// colors that the Point filter then displays crisply.
         /// </summary>
         private static Texture2D ResizeNearest(
             Color32[] pixels,

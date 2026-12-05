@@ -16,7 +16,7 @@ msgid "Common:label:close"
 msgstr "關閉"
 
 msgid "Common:message:avatarRootWarning"
-msgstr "此元件應放置在 Avatar 根 GameObject 上。放在其他位置仍可運作，但建議放置在 Avatar 根物件上。"
+msgstr "放在其他位置仍可運作，但建議放置在 Avatar 根物件上。放在子物件上時，預覽只包含該物件及其子物件。"
 
 msgid "Common:label:general"
 msgstr "一般"
@@ -31,37 +31,28 @@ msgid "Common:prop:enableLogging:tooltip"
 msgstr "在建置和預覽期間輸出除錯日誌"
 
 msgid "Common:prop:showLanguagePickerInInspector"
-msgstr ""
+msgstr "在檢查器中顯示語言選擇"
 
 msgid "Common:prop:showLanguagePickerInInspector:tooltip"
-msgstr ""
-
-msgid "TextureCompressor:label:preferences"
-msgstr "紋理壓縮器"
+msgstr "在壓縮器元件和自訂預設的檢查器中顯示語言選擇。"
 
 msgid "TextureCompressor:prop:analysisBackend"
 msgstr "分析後端"
 
 msgid "TextureCompressor:prop:analysisBackend:tooltip"
-msgstr "選擇用於紋理複雜度分析的後端"
+msgstr "自動：若可用，會透過 GPU 計算著色器分析紋理，否則改用 CPU。"
 
-msgid "TextureCompressor:message:analysisBackendCpuHelp"
-msgstr "一律使用 CPU 分析紋理。適合 GPU 結果不穩定或除錯時使用。"
+msgid "TextureCompressor:message:backendInUse"
+msgstr "目前使用 {0}"
 
-msgid "TextureCompressor:message:analysisBackendAutoHelp"
-msgstr "目前使用 {0}。若可用，會透過 GPU 計算著色器分析紋理，否則改用 CPU。"
+msgid "TextureCompressor:message:backendCpuGpuUnavailable"
+msgstr "CPU（GPU 無法使用）"
 
 msgid "TextureCompressor:prop:resizeBackend"
 msgstr "縮放後端"
 
 msgid "TextureCompressor:prop:resizeBackend:tooltip"
-msgstr "選擇用於區域平均紋理縮放的後端"
-
-msgid "TextureCompressor:message:resizeBackendCpuHelp"
-msgstr "一律使用 CPU 進行區域平均縮放。適合 GPU 結果不穩定或除錯時使用。"
-
-msgid "TextureCompressor:message:resizeBackendAutoHelp"
-msgstr "目前使用 {0}。若可用，會透過 GPU 計算著色器進行區域平均縮放，否則改用 CPU。"
+msgstr "自動：若可用，會透過 GPU 計算著色器進行區域平均縮放，否則改用 CPU。"
 
 msgid "Common:prop:fuzzySearch"
 msgstr "模糊"
@@ -76,7 +67,7 @@ msgid "Common:label:thumbnailHighlight:tooltip"
 msgstr "點擊可在 Project 視窗中定位"
 
 msgid "Common:message:githubFeedback"
-msgstr "發現問題或有新想法？歡迎回饋，也感謝點 Star。"
+msgstr "歡迎在 GitHub 回報問題和想法。"
 
 msgid "Common:button:openGitHub:tooltip"
 msgstr "開啟 GitHub 儲存庫"
@@ -86,45 +77,45 @@ msgstr "壓縮預設"
 
 msgid "TextureCompressor:label:presetHighQuality:tooltip"
 msgstr "最高品質\n"
-"最低壓縮"
+"最少縮小"
 
 msgid "TextureCompressor:message:presetHighQualityDescription"
-msgstr "高品質模式：以最少壓縮盡可能保留品質。僅會輕微壓縮非常簡單的紋理（如純色）。適合展示用 Avatar，或不必擔心 VRAM 的情況。"
+msgstr "僅會將非常簡單的紋理（如純色）縮小到 1/2。"
 
 msgid "TextureCompressor:label:presetQuality:tooltip"
 msgstr "良好品質\n"
-"輕度壓縮"
+"輕度縮小"
 
 msgid "TextureCompressor:message:presetQualityDescription"
-msgstr "品質優先模式：盡可能保留紋理細節。僅壓縮低複雜度紋理（如純色、簡單漸層）。適合重視視覺品質的 Avatar。"
+msgstr "僅將低複雜度紋理（如純色、簡單漸層）最多縮小到 1/4。"
 
 msgid "TextureCompressor:label:presetBalanced:tooltip"
 msgstr "兼顧品質\n"
 "與檔案大小"
 
 msgid "TextureCompressor:message:presetBalancedDescription"
-msgstr "均衡模式：在品質與節省 VRAM 之間取得良好平衡。保留細節豐富的紋理，同時壓縮較簡單的紋理。建議大多數情況使用。"
+msgstr "保留細節豐富的紋理，同時將較簡單的紋理最多縮小到 1/8。建議大多數情況使用。"
 
 msgid "TextureCompressor:label:presetAggressive:tooltip"
 msgstr "更小檔案\n"
-"部分品質損失"
+"可見的品質損失"
 
 msgid "TextureCompressor:message:presetAggressiveDescription"
-msgstr "強力壓縮模式：檔案大小優先於品質。大多數紋理都會受到一定程度的壓縮。適合 Quest Avatar 或 VRAM 有限的情況。"
+msgstr "所有要處理的紋理都會縮小到 1/2 以下，較簡單的紋理縮小到 1/8。細節損失肉眼可見。"
 
 msgid "TextureCompressor:label:presetMaximum:tooltip"
 msgstr "最小檔案\n"
 "明顯品質損失"
 
 msgid "TextureCompressor:message:presetMaximumDescription"
-msgstr "最大壓縮模式：盡可能壓縮所有紋理，可能造成明顯品質損失。僅在檔案大小至關重要時使用。"
+msgstr "將所有要處理的紋理縮小到 1/4 至 1/16。品質損失明顯。"
 
 msgid "TextureCompressor:label:presetCustom:tooltip"
 msgstr "手動\n"
 "設定"
 
 msgid "TextureCompressor:message:presetCustomDescription"
-msgstr "自訂模式：完整控制所有壓縮設定，可手動設定各項參數以精細調整結果。"
+msgstr "自行設定各項數值，或載入自訂預設。"
 
 msgid "TextureCompressor:prop:customEditMode"
 msgstr "編輯模式"
@@ -137,9 +128,6 @@ msgstr "解除預設連結並手動編輯設定"
 
 msgid "TextureCompressor:prop:customPreset"
 msgstr "自訂預設 ▼"
-
-msgid "TextureCompressor:prop:customPreset:tooltip"
-msgstr "從選單中選擇自訂預設"
 
 msgid "TextureCompressor:label:customUseOnly"
 msgstr "自訂預設（僅使用）"
@@ -286,13 +274,13 @@ msgid "TextureCompressor:prop:highThreshold"
 msgstr "高（保留細節）"
 
 msgid "TextureCompressor:prop:highThreshold:tooltip"
-msgstr "複雜度高於此值的紋理將使用最少壓縮"
+msgstr "複雜度不低於此值的紋理將使用最小縮小倍數"
 
 msgid "TextureCompressor:prop:lowThreshold"
-msgstr "低（加強壓縮）"
+msgstr "低（加強縮小）"
 
 msgid "TextureCompressor:prop:lowThreshold:tooltip"
-msgstr "複雜度低於此值的紋理將使用最大壓縮"
+msgstr "複雜度不高於此值的紋理將使用最大縮小倍數"
 
 msgid "TextureCompressor:prop:minDivisor"
 msgstr "最小縮小倍數"
@@ -310,24 +298,21 @@ msgid "TextureCompressor:prop:maxResolution"
 msgstr "最大解析度"
 
 msgid "TextureCompressor:prop:maxResolution:tooltip"
-msgstr "最大輸出解析度"
+msgstr "每一邊的最大輸出解析度"
 
 msgid "TextureCompressor:prop:minResolution"
 msgstr "最小解析度"
 
 msgid "TextureCompressor:prop:minResolution:tooltip"
-msgstr "最小輸出解析度"
+msgstr "縮小時每一邊的最小輸出解析度"
 
 msgid "TextureCompressor:prop:forcePowerOfTwo"
 msgstr "強制使用 2 的冪次"
 
 msgid "TextureCompressor:prop:forcePowerOfTwo:tooltip"
-msgstr "啟用時，尺寸會四捨五入至最接近的 2 的冪次。\n"
-"停用時，尺寸會四捨五入至最接近的 4 的倍數。\n"
+msgstr "啟用時，縮小後的尺寸會四捨五入至最接近的 2 的冪次。\n"
+"停用時，尺寸會無條件進位至 4 的倍數。\n"
 "為了與 DXT/BC 相容，所有輸出尺寸一律為 4 的倍數。"
-
-msgid "TextureCompressor:message:multipleOfFourHelp"
-msgstr "為了與 DXT/BC 壓縮相容，輸出尺寸一律為 4 的倍數。例如：150x150 會變成 152x152。"
 
 msgid "TextureCompressor:prop:minSourceSize"
 msgstr "最小來源尺寸"
@@ -339,7 +324,7 @@ msgid "TextureCompressor:prop:skipIfSmaller"
 msgstr "小於此值時略過"
 
 msgid "TextureCompressor:prop:skipIfSmaller:tooltip"
-msgstr "略過小於或等於此尺寸的紋理"
+msgstr "略過最長邊小於或等於此尺寸的紋理"
 
 msgid "TextureCompressor:prop:targetPlatform"
 msgstr "目標平台"
@@ -351,7 +336,7 @@ msgid "TextureCompressor:prop:highQualityComplex"
 msgstr "複雜紋理使用高品質"
 
 msgid "TextureCompressor:prop:highQualityComplex:tooltip"
-msgstr "複雜度高的紋理使用 BC7/ASTC_4x4（依據複雜度臨界值）"
+msgstr "複雜度高的紋理使用 BC7/ASTC_4x4（依據「高」臨界值）"
 
 msgid "TextureCompressor:label:exclusions"
 msgstr "排除項"
@@ -363,13 +348,13 @@ msgid "TextureCompressor:prop:bakeLiltoon"
 msgstr "將色彩調整烘焙至紋理"
 
 msgid "TextureCompressor:prop:bakeLiltoon:tooltip"
-msgstr "建置時將色相、飽和度、漸層、啟用的第 2/3 層和 Alpha Mask 烘焙至主紋理，並將色調校正烘焙至描邊紋理。動畫驅動的輸入、凍結或被動畫引用的紋理不會被烘焙或消耗；排除的紋理不會被烘焙；色彩仍作為執行階段色調。需要 lilToon。"
+msgstr "建置時將色相、飽和度、漸層、啟用的第 2/3 層和 Alpha Mask 烘焙至主紋理，並將色調校正烘焙至描邊紋理。無法重現的部分（如動畫驅動的輸入）會略過；凍結或被動畫引用的紋理不會被烘焙或消耗；排除的紋理不會被烘焙。需要 lilToon。"
 
 msgid "TextureCompressor:prop:reuseBakedMainForOutline"
 msgstr "描邊重用烘焙後的主紋理"
 
 msgid "TextureCompressor:prop:reuseBakedMainForOutline:tooltip"
-msgstr "僅當主色與描邊原本使用同一張紋理時，讓描邊重用最終烘焙的主紋理。這可能改變描邊顏色和透明度。專用描邊紋理和受保護紋理維持不變。"
+msgstr "僅當主色與描邊原本使用同一張紋理時，讓描邊重用最終烘焙的主紋理。這可能改變描邊顏色和透明度。"
 
 msgid "TextureCompressor:prop:removeUnused"
 msgstr "移除未使用的紋理槽"
@@ -389,14 +374,8 @@ msgstr "處理主紋理（_MainTex、_BaseMap 等）"
 msgid "TextureCompressor:prop:normalMaps"
 msgstr "法線貼圖"
 
-msgid "TextureCompressor:prop:normalMaps:tooltip"
-msgstr "處理法線貼圖"
-
 msgid "TextureCompressor:prop:emissionMaps"
 msgstr "自發光貼圖"
-
-msgid "TextureCompressor:prop:emissionMaps:tooltip"
-msgstr "處理自發光紋理"
 
 msgid "TextureCompressor:prop:otherTextures"
 msgstr "其他紋理"
@@ -480,7 +459,7 @@ msgid "TextureCompressor:button:previewGenerate"
 msgstr "預覽壓縮結果"
 
 msgid "TextureCompressor:message:previewOutdated"
-msgstr "預覽已過期。產生預覽後，設定或目標物件已變更。點擊「預覽壓縮結果」以更新。"
+msgstr "預覽已過期。產生預覽後，設定已變更。點擊「預覽壓縮結果」以更新。"
 
 msgid "TextureCompressor:message:previewNoTextures"
 msgstr "找不到符合目前篩選設定的紋理。"
@@ -555,25 +534,25 @@ msgid "TextureCompressor:label:previewReason"
 msgstr "原因："
 
 msgid "TextureCompressor:format:dxt1"
-msgstr "4 bpp，僅 RGB，最快"
+msgstr "4 bpp，僅 RGB"
 
 msgid "TextureCompressor:format:dxt5"
-msgstr "8 bpp，RGBA，品質良好"
+msgstr "8 bpp，RGBA"
 
 msgid "TextureCompressor:format:bc5"
 msgstr "8 bpp，法線貼圖"
 
 msgid "TextureCompressor:format:bc7"
-msgstr "8 bpp，最高品質"
+msgstr "8 bpp，高品質"
 
 msgid "TextureCompressor:format:astc4x4"
-msgstr "8 bpp，最高品質"
+msgstr "8 bpp，高品質"
 
 msgid "TextureCompressor:format:astc6x6"
-msgstr "3.56 bpp，均衡"
+msgstr ""
 
 msgid "TextureCompressor:format:astc8x8"
-msgstr "2 bpp，最高效率"
+msgstr ""
 
 msgid "TextureCompressor:label:presetSettings"
 msgstr "預設設定"
@@ -582,7 +561,7 @@ msgid "TextureCompressor:prop:presetLock"
 msgstr "鎖定"
 
 msgid "TextureCompressor:prop:presetLock:tooltip"
-msgstr "鎖定此預設，避免選取後被編輯。"
+msgstr "鎖定此預設，避免在元件中選取後被編輯。"
 
 msgid "TextureCompressor:prop:presetDescription"
 msgstr "說明"
@@ -654,13 +633,13 @@ msgid "TextureCompressor:enum:analysisBackendPreferenceAuto"
 msgstr "自動"
 
 msgid "TextureCompressor:enum:analysisBackendPreferenceCPU"
-msgstr "軟體"
+msgstr ""
 
 msgid "TextureCompressor:enum:resizeBackendPreferenceAuto"
 msgstr "自動"
 
 msgid "TextureCompressor:enum:resizeBackendPreferenceCPU"
-msgstr "軟體"
+msgstr ""
 
 msgid "TextureCompressor:enum:texturePropertyCategoryMain"
 msgstr "主紋理"
@@ -675,7 +654,7 @@ msgid "TextureCompressor:enum:texturePropertyCategoryOther"
 msgstr "其他"
 
 msgid "TextureCompressor:enum:skipReasonNone"
-msgstr "已略過"
+msgstr "未分析"
 
 msgid "TextureCompressor:enum:skipReasonTooSmall"
 msgstr "尺寸過小"

@@ -113,7 +113,7 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
 
             bool clicked = EditorDrawUtils.DrawColoredButton(
                 presetLabel,
-                AvatarCompressorLocalization.Tr("TextureCompressor:prop:customPreset:tooltip"),
+                null,
                 PresetColors.CustomPreset,
                 !isEditable,
                 height: 24f,

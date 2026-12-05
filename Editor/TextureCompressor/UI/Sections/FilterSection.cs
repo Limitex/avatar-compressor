@@ -108,17 +108,11 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
                 config.ProcessMainTextures
             );
             bool normal = EditorGUILayout.ToggleLeft(
-                AvatarCompressorLocalization.Content(
-                    "TextureCompressor:prop:normalMaps",
-                    "TextureCompressor:prop:normalMaps:tooltip"
-                ),
+                AvatarCompressorLocalization.Content("TextureCompressor:prop:normalMaps"),
                 config.ProcessNormalMaps
             );
             bool emission = EditorGUILayout.ToggleLeft(
-                AvatarCompressorLocalization.Content(
-                    "TextureCompressor:prop:emissionMaps",
-                    "TextureCompressor:prop:emissionMaps:tooltip"
-                ),
+                AvatarCompressorLocalization.Content("TextureCompressor:prop:emissionMaps"),
                 config.ProcessEmissionMaps
             );
             bool other = EditorGUILayout.ToggleLeft(

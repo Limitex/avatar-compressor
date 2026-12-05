@@ -126,7 +126,7 @@ bool IsTransparent(float4 pixel)
 }
 
 // Safe normalize: returns flat normal (0,0,1) for degenerate zero vectors.
-// Matches CPU NormalMapPreprocessor behavior (commit cfe11fa).
+// Matches CPU NormalMapPreprocessor behavior.
 float3 SafeNormalize(float3 v)
 {
     float len = length(v);

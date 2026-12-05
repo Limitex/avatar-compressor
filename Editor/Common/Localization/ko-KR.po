@@ -16,7 +16,7 @@ msgid "Common:label:close"
 msgstr "닫기"
 
 msgid "Common:message:avatarRootWarning"
-msgstr "다른 오브젝트에서도 작동하지만, 아바타의 루트에 추가하는 것을 권장합니다."
+msgstr "다른 오브젝트에서도 작동하지만, 아바타의 루트에 추가하는 것을 권장합니다. 하위 오브젝트에 두면 미리보기는 그 오브젝트와 하위 항목만 대상으로 합니다."
 
 msgid "Common:label:general"
 msgstr "일반"
@@ -31,37 +31,28 @@ msgid "Common:prop:enableLogging:tooltip"
 msgstr "빌드 및 미리보기 중 디버그 로그를 출력합니다"
 
 msgid "Common:prop:showLanguagePickerInInspector"
-msgstr ""
+msgstr "인스펙터에 언어 선택 표시"
 
 msgid "Common:prop:showLanguagePickerInInspector:tooltip"
-msgstr ""
-
-msgid "TextureCompressor:label:preferences"
-msgstr "텍스처 압축기"
+msgstr "컴프레서 컴포넌트와 사용자 지정 프리셋 인스펙터에 언어 선택을 표시합니다."
 
 msgid "TextureCompressor:prop:analysisBackend"
 msgstr "분석 처리 장치"
 
 msgid "TextureCompressor:prop:analysisBackend:tooltip"
-msgstr "텍스처의 복잡도를 분석할 때 사용할 처리 장치를 선택합니다"
+msgstr "자동은 GPU의 컴퓨트 셰이더로 텍스처를 분석하며, 사용할 수 없는 경우 CPU로 처리합니다."
 
-msgid "TextureCompressor:message:analysisBackendCpuHelp"
-msgstr "CPU로만 텍스처를 분석합니다. GPU 결과가 불안정하거나 문제 원인을 확인할 때 유용합니다."
+msgid "TextureCompressor:message:backendInUse"
+msgstr "현재 처리 장치: {0}"
 
-msgid "TextureCompressor:message:analysisBackendAutoHelp"
-msgstr "현재 처리 장치: {0}. GPU의 컴퓨트 셰이더로 텍스처를 분석하며, 사용할 수 없는 경우 CPU로 처리합니다."
+msgid "TextureCompressor:message:backendCpuGpuUnavailable"
+msgstr "CPU(GPU 사용 불가)"
 
 msgid "TextureCompressor:prop:resizeBackend"
 msgstr "크기 조정 처리 장치"
 
 msgid "TextureCompressor:prop:resizeBackend:tooltip"
-msgstr "텍스처 크기를 영역 평균 방식으로 조정할 때 사용할 처리 장치를 선택합니다"
-
-msgid "TextureCompressor:message:resizeBackendCpuHelp"
-msgstr "CPU로만 텍스처 크기를 조정하며, 영역 평균 방식을 사용합니다. GPU 결과가 불안정하거나 문제 원인을 확인할 때 유용합니다."
-
-msgid "TextureCompressor:message:resizeBackendAutoHelp"
-msgstr "현재 처리 장치: {0}. 영역 평균 방식으로 텍스처 크기를 조정하며, GPU의 컴퓨트 셰이더를 사용할 수 없으면 CPU로 처리합니다."
+msgstr "자동은 GPU의 컴퓨트 셰이더를 사용할 수 없으면 CPU로 처리합니다."
 
 msgid "Common:prop:fuzzySearch"
 msgstr "유사 검색"
@@ -76,7 +67,7 @@ msgid "Common:label:thumbnailHighlight:tooltip"
 msgstr "클릭하여 프로젝트 창에서 강조 표시"
 
 msgid "Common:message:githubFeedback"
-msgstr "버그나 아이디어가 있나요? 알려주세요! GitHub에서 Star도 눌러주시면 감사하겠습니다."
+msgstr "버그나 아이디어는 GitHub에 알려주세요."
 
 msgid "Common:button:openGitHub:tooltip"
 msgstr "GitHub 저장소 열기"
@@ -86,44 +77,44 @@ msgstr "압축 프리셋"
 
 msgid "TextureCompressor:label:presetHighQuality:tooltip"
 msgstr "최고 품질 유지\n"
-"압축 최소화"
+"축소 최소화"
 
 msgid "TextureCompressor:message:presetHighQualityDescription"
-msgstr "고품질 모드: 단색처럼 매우 단순한 텍스처만 약하게 압축해 품질을 최대한 유지합니다. 전시용 아바타나 VRAM 사용량이 부담되지 않는 경우에 적합합니다."
+msgstr "단색처럼 매우 단순한 텍스처만 1/2로 줄여 품질을 최대한 유지합니다."
 
 msgid "TextureCompressor:label:presetQuality:tooltip"
 msgstr "품질 우선\n"
-"약하게 압축"
+"약하게 축소"
 
 msgid "TextureCompressor:message:presetQualityDescription"
-msgstr "품질 우선 모드: 단색이나 단순한 그라데이션처럼 복잡도가 낮은 텍스처만 압축해 세부 표현을 최대한 유지합니다. 시각적 품질이 중요한 아바타에 적합합니다."
+msgstr "단색이나 단순한 그라데이션처럼 복잡도가 낮은 텍스처만 최대 1/4까지 줄여 세부 표현을 최대한 유지합니다."
 
 msgid "TextureCompressor:label:presetBalanced:tooltip"
 msgstr "품질과 용량을\n"
 "균형 있게"
 
 msgid "TextureCompressor:message:presetBalancedDescription"
-msgstr "균형 모드: 텍스처 품질을 유지하면서 VRAM 사용량을 줄입니다. 세밀한 텍스처는 유지하고 단순한 텍스처 위주로 압축합니다. 대부분의 경우에 권장합니다."
+msgstr "세밀한 텍스처는 유지하고 단순한 텍스처를 최대 1/8까지 줄입니다. 대부분의 경우에 권장합니다."
 
 msgid "TextureCompressor:label:presetAggressive:tooltip"
 msgstr "용량 우선\n"
-"일부 품질 저하"
+"눈에 보이는 품질 저하"
 
 msgid "TextureCompressor:message:presetAggressiveDescription"
-msgstr "압축 우선 모드: 품질보다 용량 절약에 중점을 두어 대부분의 텍스처를 압축합니다. Quest용 아바타나 VRAM 여유가 부족한 경우에 적합합니다."
+msgstr "품질보다 용량 절약에 중점을 두어 처리 대상 텍스처를 모두 1/2 이하로 줄이고, 단순한 텍스처는 1/8까지 줄입니다. 디테일 저하가 눈에 보입니다."
 
 msgid "TextureCompressor:label:presetMaximum:tooltip"
 msgstr "용량 최소화\n"
 "눈에 띄는 품질 저하"
 
 msgid "TextureCompressor:message:presetMaximumDescription"
-msgstr "최대 압축 모드: 모든 텍스처를 최대한 압축합니다. 품질이 크게 저하될 수 있으므로 용량 절약이 가장 중요할 때만 사용하세요."
+msgstr "처리 대상 텍스처를 모두 1/4~1/16로 줄입니다. 품질 저하가 뚜렷합니다."
 
 msgid "TextureCompressor:label:presetCustom:tooltip"
 msgstr "수동 설정"
 
 msgid "TextureCompressor:message:presetCustomDescription"
-msgstr "사용자 지정 모드: 모든 압축 옵션을 원하는 대로 세밀하게 조정할 수 있습니다."
+msgstr "값을 직접 설정하거나 사용자 지정 프리셋을 불러옵니다."
 
 msgid "TextureCompressor:prop:customEditMode"
 msgstr "편집 모드"
@@ -136,9 +127,6 @@ msgstr "프리셋 연결을 해제하고 설정을 직접 조정합니다"
 
 msgid "TextureCompressor:prop:customPreset"
 msgstr "사용자 지정 프리셋 ▼"
-
-msgid "TextureCompressor:prop:customPreset:tooltip"
-msgstr "메뉴에서 사용자 지정 프리셋을 선택합니다"
 
 msgid "TextureCompressor:label:customUseOnly"
 msgstr "사용자 지정 프리셋(읽기 전용)"
@@ -285,13 +273,13 @@ msgid "TextureCompressor:prop:highThreshold"
 msgstr "높음(디테일 유지)"
 
 msgid "TextureCompressor:prop:highThreshold:tooltip"
-msgstr "복잡도가 이 값 이상이면 압축을 최소화해 디테일을 유지합니다"
+msgstr "복잡도가 이 값 이상이면 축소를 최소화해 디테일을 유지합니다"
 
 msgid "TextureCompressor:prop:lowThreshold"
-msgstr "낮음(더 많이 압축)"
+msgstr "낮음(더 많이 축소)"
 
 msgid "TextureCompressor:prop:lowThreshold:tooltip"
-msgstr "복잡도가 이 값 이하이면 최대로 압축합니다"
+msgstr "복잡도가 이 값 이하이면 최대로 축소합니다"
 
 msgid "TextureCompressor:prop:minDivisor"
 msgstr "최소 축소 배수"
@@ -309,24 +297,21 @@ msgid "TextureCompressor:prop:maxResolution"
 msgstr "최대 해상도"
 
 msgid "TextureCompressor:prop:maxResolution:tooltip"
-msgstr "압축 후 텍스처의 최대 해상도입니다"
+msgstr "압축 후 텍스처의 가로·세로 각각의 최대 해상도입니다"
 
 msgid "TextureCompressor:prop:minResolution"
 msgstr "최소 해상도"
 
 msgid "TextureCompressor:prop:minResolution:tooltip"
-msgstr "압축 후 텍스처의 최소 해상도입니다"
+msgstr "축소 후 텍스처의 가로·세로 각각의 최소 해상도입니다"
 
 msgid "TextureCompressor:prop:forcePowerOfTwo"
 msgstr "2의 거듭제곱에 맞춤"
 
 msgid "TextureCompressor:prop:forcePowerOfTwo:tooltip"
-msgstr "활성화하면 가로·세로를 가장 가까운 2의 거듭제곱(256, 512, 1024 등)에 맞춥니다.\n"
+msgstr "활성화하면 축소한 가로·세로를 가장 가까운 2의 거듭제곱(256, 512, 1024 등)에 맞춥니다.\n"
 "비활성화하면 4의 배수로 올림합니다.\n"
 "어느 경우든 DXT/BC 압축을 지원하도록 출력 크기는 4의 배수로 유지됩니다."
-
-msgid "TextureCompressor:message:multipleOfFourHelp"
-msgstr "DXT/BC 압축 형식에 맞게 출력 텍스처의 가로·세로 크기를 항상 4의 배수로 조정합니다. 예: 150×150 → 152×152."
 
 msgid "TextureCompressor:prop:minSourceSize"
 msgstr "최소 원본 크기"
@@ -362,13 +347,13 @@ msgid "TextureCompressor:prop:bakeLiltoon"
 msgstr "색상 조정을 텍스처에 베이크"
 
 msgid "TextureCompressor:prop:bakeLiltoon:tooltip"
-msgstr "빌드할 때 메인 텍스처에 색조·채도·그라데이션 조정, 활성화된 두 번째·세 번째 레이어, 알파 마스크를 합쳐 굽습니다(베이크). 외곽선 텍스처에는 톤 보정을 반영합니다. 입력값이 애니메이션으로 바뀌면 해당 작업을 건너뜁니다. 설정이 고정되었거나 애니메이션에서 참조하는 텍스처는 베이크 대상과 입력에서 모두 제외합니다. 제외 필터에 해당하는 항목도 베이크하지 않습니다. 색상 값은 기존처럼 실행 중에 적용됩니다. lilToon이 필요합니다."
+msgstr "빌드할 때 메인 텍스처에 색조·채도·그라데이션 조정, 활성화된 두 번째·세 번째 레이어, 알파 마스크를 합쳐 굽습니다(베이크). 윤곽선 텍스처에는 톤 보정을 반영합니다. 입력값이 애니메이션으로 바뀌는 경우처럼 재현할 수 없는 작업은 건너뜁니다. 설정이 고정되었거나 애니메이션에서 참조하는 텍스처는 베이크 대상과 입력에서 모두 제외합니다. 제외 필터에 해당하는 항목도 베이크하지 않습니다. lilToon이 필요합니다."
 
 msgid "TextureCompressor:prop:reuseBakedMainForOutline"
 msgstr "베이크된 메인 텍스처를 윤곽선에 재사용"
 
 msgid "TextureCompressor:prop:reuseBakedMainForOutline:tooltip"
-msgstr "메인과 윤곽선이 원래 같은 텍스처를 사용한 경우에만 최종 베이크된 메인 텍스처를 윤곽선에 재사용합니다. 윤곽선의 색상과 투명도가 달라질 수 있습니다. 별도의 윤곽선 텍스처와 보호된 텍스처는 변경하지 않습니다."
+msgstr "메인과 윤곽선이 원래 같은 텍스처를 사용한 경우에만 최종 베이크된 메인 텍스처를 윤곽선에 재사용합니다. 윤곽선의 색상과 투명도가 달라질 수 있습니다."
 
 msgid "TextureCompressor:prop:removeUnused"
 msgstr "사용하지 않는 텍스처 정리"
@@ -388,14 +373,8 @@ msgstr "메인 텍스처(_MainTex, _BaseMap 등)를 처리 대상에 포함합�
 msgid "TextureCompressor:prop:normalMaps"
 msgstr "노멀 맵"
 
-msgid "TextureCompressor:prop:normalMaps:tooltip"
-msgstr "노멀 맵을 처리 대상에 포함합니다"
-
 msgid "TextureCompressor:prop:emissionMaps"
 msgstr "발광 맵"
-
-msgid "TextureCompressor:prop:emissionMaps:tooltip"
-msgstr "발광 맵을 처리 대상에 포함합니다"
 
 msgid "TextureCompressor:prop:otherTextures"
 msgstr "기타 텍스처"
@@ -479,7 +458,7 @@ msgid "TextureCompressor:button:previewGenerate"
 msgstr "압축 결과 미리보기"
 
 msgid "TextureCompressor:message:previewOutdated"
-msgstr "설정이나 대상 오브젝트가 변경되었습니다. '압축 결과 미리보기'를 눌러 결과를 갱신하세요."
+msgstr "설정이 변경되었습니다. '압축 결과 미리보기'를 눌러 결과를 갱신하세요."
 
 msgid "TextureCompressor:message:previewNoTextures"
 msgstr "현재 필터 조건에 맞는 텍스처가 없습니다."
@@ -554,25 +533,25 @@ msgid "TextureCompressor:label:previewReason"
 msgstr "제외 사유:"
 
 msgid "TextureCompressor:format:dxt1"
-msgstr "4 bpp, RGB 전용, 가장 빠름"
+msgstr "4 bpp, RGB 전용"
 
 msgid "TextureCompressor:format:dxt5"
-msgstr "8 bpp, RGBA, 고품질"
+msgstr ""
 
 msgid "TextureCompressor:format:bc5"
 msgstr "8 bpp, 노멀 맵"
 
 msgid "TextureCompressor:format:bc7"
-msgstr "8 bpp, 최고 품질"
+msgstr "8 bpp, 고품질"
 
 msgid "TextureCompressor:format:astc4x4"
-msgstr "8 bpp, 최고 품질"
+msgstr "8 bpp, 고품질"
 
 msgid "TextureCompressor:format:astc6x6"
-msgstr "3.56 bpp, 품질과 용량의 균형"
+msgstr ""
 
 msgid "TextureCompressor:format:astc8x8"
-msgstr "2 bpp, 용량 절약에 유리"
+msgstr ""
 
 msgid "TextureCompressor:label:presetSettings"
 msgstr "프리셋 설정"
@@ -653,13 +632,13 @@ msgid "TextureCompressor:enum:analysisBackendPreferenceAuto"
 msgstr "자동"
 
 msgid "TextureCompressor:enum:analysisBackendPreferenceCPU"
-msgstr "CPU(소프트웨어)"
+msgstr ""
 
 msgid "TextureCompressor:enum:resizeBackendPreferenceAuto"
 msgstr "자동"
 
 msgid "TextureCompressor:enum:resizeBackendPreferenceCPU"
-msgstr "CPU(소프트웨어)"
+msgstr ""
 
 msgid "TextureCompressor:enum:texturePropertyCategoryMain"
 msgstr "메인"
@@ -674,7 +653,7 @@ msgid "TextureCompressor:enum:texturePropertyCategoryOther"
 msgstr "기타"
 
 msgid "TextureCompressor:enum:skipReasonNone"
-msgstr "건너뜀"
+msgstr "분석되지 않음"
 
 msgid "TextureCompressor:enum:skipReasonTooSmall"
 msgstr "크기가 너무 작음"

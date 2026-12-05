@@ -93,7 +93,7 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void Resolve_ReadableUnityImportedDXTnmWithGentleNormals_ReturnsAG()
         {
-            // With gentle normals the RGB rules also match this layout (#124).
+            // With gentle normals the RGB rules also match this layout.
             var texture = NormalMapTestTextureFactory.CreateUnityImportedGentleBumpsAG(64);
             _createdObjects.Add(texture);
 

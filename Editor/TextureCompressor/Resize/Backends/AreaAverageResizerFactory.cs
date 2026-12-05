@@ -18,16 +18,10 @@ namespace dev.limitex.avatar.compressor.editor.texture
             return new CpuAreaAverageResizer();
         }
 
-        /// <summary>
-        /// Returns a display name indicating which backend Create would select
-        /// given the current system capabilities and the backend preference.
-        /// </summary>
-        public static string ResolveBackendName(ResizeBackendPreference backendPreference)
+        public static bool SelectsGpu(ResizeBackendPreference backendPreference)
         {
-            if (backendPreference == ResizeBackendPreference.CPU)
-                return "CPU";
-
-            return GpuAreaAverageResizer.IsGpuUsable(out _) ? "GPU" : "CPU (GPU unavailable)";
+            return backendPreference != ResizeBackendPreference.CPU
+                && GpuAreaAverageResizer.IsGpuUsable(out _);
         }
     }
 }

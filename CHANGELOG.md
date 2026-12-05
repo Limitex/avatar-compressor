@@ -9,11 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Added an opt-in child setting under **Bake lilToon Textures** to reuse the final baked main texture for outlines that originally shared its source. Outline tone correction is preserved at runtime; dedicated outline textures, protected or animated bindings, and other consumers such as backlighting are preserved. Affected build-time material clones also synchronize lilToon's `_BaseMap` and `_BaseColorMap` aliases and remove undeclared stale aliases.
+- Added an opt-in child setting under **Bake color adjustments into textures** to reuse the final baked main texture for outlines that originally shared its source. Outline tone correction is preserved at runtime; dedicated outline textures, protected or animated bindings, and other consumers such as backlighting are preserved. Affected build-time material clones also synchronize lilToon's `_BaseMap` and `_BaseColorMap` aliases and remove undeclared stale aliases.
 - Added NDMF-based editor localization for English, Simplified Chinese, Traditional Chinese, Japanese, and Korean, with shared language switching in inspectors and Preferences.
 - Added a Preferences option to show or hide Editor Languages in compressor and custom preset inspectors (shown by default).
 - **Live translation updates** - Apply language changes and translation catalog updates to open compressor inspectors, custom preset inspectors, and Preferences
   - Preview search results and counts follow the current translations, and texture type labels size to fit translated text
+
+### Changed
+
+- Corrected editor UI text in all five languages that described behavior incorrectly, including the preset descriptions and several tooltips. The CPU backend option in Preferences is now labeled "CPU" instead of "Software".
 
 ### Fixed
 

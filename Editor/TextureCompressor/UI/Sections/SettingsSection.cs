@@ -141,13 +141,6 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
                 nameof(TextureCompressor.ForcePowerOfTwo),
                 compactMode
             );
-            if (!compactMode)
-            {
-                EditorGUILayout.HelpBox(
-                    AvatarCompressorLocalization.Tr("TextureCompressor:message:multipleOfFourHelp"),
-                    MessageType.Info
-                );
-            }
 
             DrawSectionSpacing(compactMode);
 

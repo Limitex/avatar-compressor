@@ -120,11 +120,11 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         [Test]
-        public void GetInfo_BC7_MentionsHighQuality()
+        public void GetInfo_BC7_ReturnsCorrectInfo()
         {
             var result = TextureFormatUtils.GetInfo(TextureFormat.BC7);
 
-            Assert.That(result, Does.Contain("highest quality"));
+            Assert.That(result, Does.Contain("8 bpp"));
         }
 
         [Test]
@@ -136,19 +136,19 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         [Test]
-        public void GetInfo_ASTC6x6_MentionsBalanced()
+        public void GetInfo_ASTC6x6_ReturnsCorrectInfo()
         {
             var result = TextureFormatUtils.GetInfo(TextureFormat.ASTC_6x6);
 
-            Assert.That(result, Does.Contain("balanced"));
+            Assert.That(result, Does.Contain("3.56 bpp"));
         }
 
         [Test]
-        public void GetInfo_ASTC8x8_MentionsEfficient()
+        public void GetInfo_ASTC8x8_ReturnsCorrectInfo()
         {
             var result = TextureFormatUtils.GetInfo(TextureFormat.ASTC_8x8);
 
-            Assert.That(result, Does.Contain("efficient"));
+            Assert.That(result, Does.Contain("2 bpp"));
         }
 
         [Test]

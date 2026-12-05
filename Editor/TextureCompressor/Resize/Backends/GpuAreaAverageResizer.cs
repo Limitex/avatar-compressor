@@ -40,7 +40,7 @@ namespace dev.limitex.avatar.compressor.editor.texture
 
         /// <summary>
         /// Non-throwing availability probe shared by the factory's Create and
-        /// ResolveBackendName, so the preferences UI reports the backend Create
+        /// SelectsGpu, so the preferences UI reports the backend Create
         /// actually selects.
         /// </summary>
         internal static bool IsGpuUsable(out ComputeShader shader)
