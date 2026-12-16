@@ -53,8 +53,10 @@ namespace dev.limitex.avatar.compressor.tests
         #region ApplyPreset Tests
 
         [Test]
-        public void ApplyPreset_HighQuality_SetsCorrectValues()
+        public void ApplyPreset_HighQuality_SetsEveryPresetField()
         {
+            _config.TargetPlatform = CompressionPlatform.Desktop;
+
             _config.ApplyPreset(CompressorPreset.HighQuality);
 
             Assert.AreEqual(CompressorPreset.HighQuality, _config.Preset);
@@ -76,8 +78,10 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         [Test]
-        public void ApplyPreset_Quality_SetsCorrectValues()
+        public void ApplyPreset_Quality_SetsEveryPresetField()
         {
+            _config.TargetPlatform = CompressionPlatform.Desktop;
+
             _config.ApplyPreset(CompressorPreset.Quality);
 
             Assert.AreEqual(CompressorPreset.Quality, _config.Preset);
@@ -94,12 +98,15 @@ namespace dev.limitex.avatar.compressor.tests
             Assert.IsTrue(_config.ForcePowerOfTwo);
             Assert.AreEqual(512, _config.MinSourceSize);
             Assert.AreEqual(256, _config.SkipIfSmallerThan);
+            Assert.AreEqual(CompressionPlatform.Auto, _config.TargetPlatform);
             Assert.IsTrue(_config.UseHighQualityFormatForHighComplexity);
         }
 
         [Test]
-        public void ApplyPreset_Balanced_SetsCorrectValues()
+        public void ApplyPreset_Balanced_SetsEveryPresetField()
         {
+            _config.TargetPlatform = CompressionPlatform.Desktop;
+
             _config.ApplyPreset(CompressorPreset.Balanced);
 
             Assert.AreEqual(CompressorPreset.Balanced, _config.Preset);
@@ -116,12 +123,15 @@ namespace dev.limitex.avatar.compressor.tests
             Assert.IsTrue(_config.ForcePowerOfTwo);
             Assert.AreEqual(256, _config.MinSourceSize);
             Assert.AreEqual(128, _config.SkipIfSmallerThan);
+            Assert.AreEqual(CompressionPlatform.Auto, _config.TargetPlatform);
             Assert.IsTrue(_config.UseHighQualityFormatForHighComplexity);
         }
 
         [Test]
-        public void ApplyPreset_Aggressive_SetsCorrectValues()
+        public void ApplyPreset_Aggressive_SetsEveryPresetField()
         {
+            _config.TargetPlatform = CompressionPlatform.Desktop;
+
             _config.ApplyPreset(CompressorPreset.Aggressive);
 
             Assert.AreEqual(CompressorPreset.Aggressive, _config.Preset);
@@ -138,12 +148,15 @@ namespace dev.limitex.avatar.compressor.tests
             Assert.IsTrue(_config.ForcePowerOfTwo);
             Assert.AreEqual(128, _config.MinSourceSize);
             Assert.AreEqual(64, _config.SkipIfSmallerThan);
+            Assert.AreEqual(CompressionPlatform.Auto, _config.TargetPlatform);
             Assert.IsFalse(_config.UseHighQualityFormatForHighComplexity);
         }
 
         [Test]
-        public void ApplyPreset_Maximum_SetsCorrectValues()
+        public void ApplyPreset_Maximum_SetsEveryPresetField()
         {
+            _config.TargetPlatform = CompressionPlatform.Desktop;
+
             _config.ApplyPreset(CompressorPreset.Maximum);
 
             Assert.AreEqual(CompressorPreset.Maximum, _config.Preset);
@@ -160,6 +173,7 @@ namespace dev.limitex.avatar.compressor.tests
             Assert.IsTrue(_config.ForcePowerOfTwo);
             Assert.AreEqual(64, _config.MinSourceSize);
             Assert.AreEqual(32, _config.SkipIfSmallerThan);
+            Assert.AreEqual(CompressionPlatform.Auto, _config.TargetPlatform);
             Assert.IsFalse(_config.UseHighQualityFormatForHighComplexity);
         }
 
@@ -285,38 +299,34 @@ namespace dev.limitex.avatar.compressor.tests
 
         #region Enum Value Tests
 
+        // The component stores these enums as integers in scenes and prefabs, so changing a value
+        // would silently switch the setting of existing avatars.
         [Test]
-        public void CompressorPreset_AllValuesAreDefined()
+        public void CompressorPreset_SerializedValues_StayStable()
         {
-            var values = System.Enum.GetValues(typeof(CompressorPreset));
-
-            Assert.That(values, Contains.Item(CompressorPreset.HighQuality));
-            Assert.That(values, Contains.Item(CompressorPreset.Quality));
-            Assert.That(values, Contains.Item(CompressorPreset.Balanced));
-            Assert.That(values, Contains.Item(CompressorPreset.Aggressive));
-            Assert.That(values, Contains.Item(CompressorPreset.Maximum));
-            Assert.That(values, Contains.Item(CompressorPreset.Custom));
+            Assert.AreEqual(0, (int)CompressorPreset.HighQuality);
+            Assert.AreEqual(1, (int)CompressorPreset.Quality);
+            Assert.AreEqual(2, (int)CompressorPreset.Balanced);
+            Assert.AreEqual(3, (int)CompressorPreset.Aggressive);
+            Assert.AreEqual(4, (int)CompressorPreset.Maximum);
+            Assert.AreEqual(5, (int)CompressorPreset.Custom);
         }
 
         [Test]
-        public void AnalysisStrategyType_AllValuesAreDefined()
+        public void AnalysisStrategyType_SerializedValues_StayStable()
         {
-            var values = System.Enum.GetValues(typeof(AnalysisStrategyType));
-
-            Assert.That(values, Contains.Item(AnalysisStrategyType.Fast));
-            Assert.That(values, Contains.Item(AnalysisStrategyType.HighAccuracy));
-            Assert.That(values, Contains.Item(AnalysisStrategyType.Perceptual));
-            Assert.That(values, Contains.Item(AnalysisStrategyType.Combined));
+            Assert.AreEqual(0, (int)AnalysisStrategyType.Fast);
+            Assert.AreEqual(1, (int)AnalysisStrategyType.HighAccuracy);
+            Assert.AreEqual(2, (int)AnalysisStrategyType.Perceptual);
+            Assert.AreEqual(3, (int)AnalysisStrategyType.Combined);
         }
 
         [Test]
-        public void CompressionPlatform_AllValuesAreDefined()
+        public void CompressionPlatform_SerializedValues_StayStable()
         {
-            var values = System.Enum.GetValues(typeof(CompressionPlatform));
-
-            Assert.That(values, Contains.Item(CompressionPlatform.Auto));
-            Assert.That(values, Contains.Item(CompressionPlatform.Desktop));
-            Assert.That(values, Contains.Item(CompressionPlatform.Mobile));
+            Assert.AreEqual(0, (int)CompressionPlatform.Auto);
+            Assert.AreEqual(1, (int)CompressionPlatform.Desktop);
+            Assert.AreEqual(2, (int)CompressionPlatform.Mobile);
         }
 
         #endregion
@@ -511,26 +521,22 @@ namespace dev.limitex.avatar.compressor.tests
             Assert.AreEqual(1, TextureCompressor.GetClosestValidDivisor(1));
         }
 
-        [Test]
-        public void GetClosestValidDivisor_3_Returns2Or4()
+        // 3 is as far from 2 as from 4, and the method returns 2. 6 is as far from 4 as from 8,
+        // and the method returns 4.
+        [TestCase(3, 2)]
+        [TestCase(6, 4)]
+        public void GetClosestValidDivisor_TiedBetweenTwoDivisors_ReturnsSmaller(
+            int divisor,
+            int expected
+        )
         {
-            // 3 is equidistant from 2 and 4, implementation returns 2
-            var result = TextureCompressor.GetClosestValidDivisor(3);
-            Assert.That(result, Is.EqualTo(2).Or.EqualTo(4));
+            Assert.AreEqual(expected, TextureCompressor.GetClosestValidDivisor(divisor));
         }
 
         [Test]
         public void GetClosestValidDivisor_5_Returns4()
         {
             Assert.AreEqual(4, TextureCompressor.GetClosestValidDivisor(5));
-        }
-
-        [Test]
-        public void GetClosestValidDivisor_6_Returns4Or8()
-        {
-            // 6 is equidistant from 4 and 8
-            var result = TextureCompressor.GetClosestValidDivisor(6);
-            Assert.That(result, Is.EqualTo(4).Or.EqualTo(8));
         }
 
         [Test]
@@ -572,7 +578,7 @@ namespace dev.limitex.avatar.compressor.tests
             _config.SetFrozenSettings(guid, settings);
 
             var result = _config.GetFrozenSettings(guid);
-            Assert.That(result.Divisor, Is.EqualTo(2).Or.EqualTo(4));
+            Assert.AreEqual(2, result.Divisor);
         }
 
         [Test]
@@ -604,7 +610,7 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         [Test]
-        public void ApplyPreset_AllPresets_AreApplicable()
+        public void ApplyPreset_EachPreset_SetsPresetProperty()
         {
             var presets = new[]
             {

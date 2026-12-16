@@ -19,8 +19,15 @@ namespace dev.limitex.avatar.compressor.tests
         [SetUp]
         public void SetUp()
         {
-            // Default: minSourceSize=64, skipIfSmallerThan=0, process all texture types
-            _collector = new TextureCollector(64, 0, true, true, true, true, true);
+            _collector = new TextureCollector(
+                minSourceSize: 64,
+                skipIfSmallerThan: 0,
+                processMainTextures: true,
+                processNormalMaps: true,
+                processEmissionMaps: true,
+                processOtherTextures: true,
+                skipUnknownUncompressedTextures: true
+            );
             _createdObjects = new List<Object>();
             _createdAssetPaths = new List<string>();
 
@@ -418,11 +425,9 @@ namespace dev.limitex.avatar.compressor.tests
 
             var result = _collector.Collect(root);
 
-            // Standard shader has _DetailNormalMap property
-            if (result.Count > 0)
-            {
-                Assert.IsTrue(result[texture].IsNormalMap);
-            }
+            Assert.IsTrue(result.ContainsKey(texture));
+            Assert.IsTrue(result[texture].IsNormalMap);
+            Assert.AreEqual(TexturePropertyCategory.Normal, result[texture].TextureType);
         }
 
         [Test]
@@ -440,11 +445,8 @@ namespace dev.limitex.avatar.compressor.tests
 
             var result = collector.Collect(root);
 
-            // MetallicGlossMap is classified as "Other" texture type
-            if (result.Count > 0)
-            {
-                Assert.AreEqual(TexturePropertyCategory.Other, result[texture].TextureType);
-            }
+            Assert.IsTrue(result.ContainsKey(texture));
+            Assert.AreEqual(TexturePropertyCategory.Other, result[texture].TextureType);
         }
 
         [Test]
@@ -462,11 +464,8 @@ namespace dev.limitex.avatar.compressor.tests
 
             var result = collector.Collect(root);
 
-            // OcclusionMap is classified as "Other" texture type
-            if (result.Count > 0)
-            {
-                Assert.AreEqual(TexturePropertyCategory.Other, result[texture].TextureType);
-            }
+            Assert.IsTrue(result.ContainsKey(texture));
+            Assert.AreEqual(TexturePropertyCategory.Other, result[texture].TextureType);
         }
 
         #endregion
@@ -566,7 +565,7 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         [Test]
-        public void CollectFromMaterials_NullMaterials_HandlesGracefully()
+        public void CollectFromMaterials_NullMaterials_LeavesDictionaryEmpty()
         {
             var existingTextures = new Dictionary<Texture2D, TextureInfo>();
 
@@ -575,7 +574,7 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         [Test]
-        public void CollectFromMaterials_NullTexturesDictionary_HandlesGracefully()
+        public void CollectFromMaterials_NullTexturesDictionary_DoesNotThrow()
         {
             var material = CreateMaterial();
             var texture = CreateTexture(128, 128);
@@ -659,7 +658,7 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         [Test]
-        public void CollectFromMaterials_RendererIsNull_HandlesGracefully()
+        public void CollectFromMaterials_MaterialWithoutRenderer_StoresNullRendererInReference()
         {
             var material = CreateMaterial();
             var texture = CreateTexture(128, 128);
@@ -931,10 +930,10 @@ namespace dev.limitex.avatar.compressor.tests
         #region ExcludedTexture Tests
 
         [Test]
-        public void Constructor_WithExcludedTextures_AcceptsParameter()
+        public void CollectFromMaterials_ExcludedTexturesWithNullEntry_StillSkipsListedTextures()
         {
-            var texture1 = CreateTexture(64, 64);
-            var texture2 = CreateTexture(128, 128);
+            var texture1 = CreateTexture(128, 128);
+            var texture2 = CreateTexture(256, 256);
 
             var collector = new TextureCollector(
                 64,
@@ -945,48 +944,19 @@ namespace dev.limitex.avatar.compressor.tests
                 true,
                 false,
                 null,
-                new[] { texture1, texture2 }
+                new[] { texture1, null, texture2 }
             );
 
-            Assert.IsNotNull(collector);
-        }
+            var material = CreateMaterial();
+            material.SetTexture("_MainTex", texture1);
+            material.SetTexture("_BumpMap", texture2);
 
-        [Test]
-        public void Constructor_WithNullExcludedTextures_DoesNotThrow()
-        {
-            Assert.DoesNotThrow(() =>
-            {
-                var collector = new TextureCollector(
-                    64,
-                    0,
-                    true,
-                    true,
-                    true,
-                    true,
-                    false,
-                    null,
-                    (IEnumerable<Texture2D>)null
-                );
-            });
-        }
+            var textures = new Dictionary<Texture2D, TextureInfo>();
+            collector.CollectFromMaterials(new[] { material }, textures, collectAll: true);
 
-        [Test]
-        public void Constructor_WithEmptyExcludedTextures_DoesNotThrow()
-        {
-            Assert.DoesNotThrow(() =>
-            {
-                var collector = new TextureCollector(
-                    64,
-                    0,
-                    true,
-                    true,
-                    true,
-                    true,
-                    false,
-                    null,
-                    new Texture2D[0]
-                );
-            });
+            Assert.AreEqual(2, textures.Count);
+            Assert.AreEqual(SkipReason.ExcludedTexture, textures[texture1].SkipReason);
+            Assert.AreEqual(SkipReason.ExcludedTexture, textures[texture2].SkipReason);
         }
 
         [Test]
@@ -1073,7 +1043,7 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         [Test]
-        public void CollectFromMaterials_MixedExcludedAndNonExcluded_FiltersCorrectly()
+        public void CollectFromMaterials_MixedExcludedAndNonExcluded_SkipsOnlyExcludedTexture()
         {
             var excludedTexture = CreateTexture(512, 512);
             var normalTexture = CreateTexture(256, 256);
@@ -1108,25 +1078,49 @@ namespace dev.limitex.avatar.compressor.tests
         #region FrozenSkip Tests
 
         [Test]
-        public void Constructor_WithFrozenTextures_AcceptsParameter()
+        public void CollectAll_TextureWithFrozenSkipGuid_HasFrozenSkipReason()
         {
-            var frozenTextures = new[]
-            {
-                new FrozenTextureSettings(
-                    "a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4",
-                    1,
-                    FrozenTextureFormat.Auto,
-                    true
-                ),
-                new FrozenTextureSettings(
-                    "b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5",
-                    2,
-                    FrozenTextureFormat.DXT5,
-                    false
-                ),
-            };
+            var texture = CreateTexture(128, 128);
+            var collector = CreateCollectorWithFrozen(texture, skip: true);
+            var root = CreateRootWithMainTexture(texture);
 
-            var collector = new TextureCollector(
+            var result = collector.CollectAll(root);
+
+            Assert.AreEqual(1, result.Count);
+            Assert.IsFalse(result[texture].IsProcessed);
+            Assert.AreEqual(SkipReason.FrozenSkip, result[texture].SkipReason);
+        }
+
+        [Test]
+        public void Collect_TextureWithFrozenSkipGuid_IsNotCollected()
+        {
+            var texture = CreateTexture(128, 128);
+            var collector = CreateCollectorWithFrozen(texture, skip: true);
+            var root = CreateRootWithMainTexture(texture);
+
+            var result = collector.Collect(root);
+
+            Assert.AreEqual(0, result.Count);
+        }
+
+        [Test]
+        public void Collect_FrozenTextureWithoutSkip_IsProcessed()
+        {
+            var texture = CreateTexture(128, 128);
+            var collector = CreateCollectorWithFrozen(texture, skip: false);
+            var root = CreateRootWithMainTexture(texture);
+
+            var result = collector.Collect(root);
+
+            Assert.AreEqual(1, result.Count);
+            Assert.IsTrue(result[texture].IsProcessed);
+            Assert.AreEqual(SkipReason.None, result[texture].SkipReason);
+        }
+
+        private TextureCollector CreateCollectorWithFrozen(Texture2D texture, bool skip)
+        {
+            string guid = AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(texture));
+            return new TextureCollector(
                 64,
                 0,
                 true,
@@ -1134,88 +1128,21 @@ namespace dev.limitex.avatar.compressor.tests
                 true,
                 true,
                 true,
-                excludedPathPrefixes: null,
-                excludedTextures: null,
-                frozenTextures: frozenTextures
+                frozenTextures: new[]
+                {
+                    new FrozenTextureSettings(guid, 2, FrozenTextureFormat.Auto, skip),
+                }
             );
-
-            Assert.IsNotNull(collector);
         }
 
-        [Test]
-        public void Constructor_WithNullFrozenTextures_DoesNotThrow()
+        private GameObject CreateRootWithMainTexture(Texture2D texture)
         {
-            Assert.DoesNotThrow(() =>
-            {
-                var collector = new TextureCollector(64, 0, true, true, true, true, true);
-            });
-        }
-
-        [Test]
-        public void Constructor_WithEmptyFrozenTextures_DoesNotThrow()
-        {
-            Assert.DoesNotThrow(() =>
-            {
-                var collector = new TextureCollector(
-                    64,
-                    0,
-                    true,
-                    true,
-                    true,
-                    true,
-                    true,
-                    excludedPathPrefixes: null,
-                    excludedTextures: null,
-                    frozenTextures: new FrozenTextureSettings[0]
-                );
-            });
-        }
-
-        [Test]
-        public void CollectAll_TextureWithFrozenSkipGuid_HasFrozenSkipReason()
-        {
-            // Note: In-memory textures don't have asset GUIDs, so this tests
-            // the SkipReason enum value exists and can be assigned
-            var info = new TextureInfo { IsProcessed = false, SkipReason = SkipReason.FrozenSkip };
-
-            Assert.AreEqual(SkipReason.FrozenSkip, info.SkipReason);
-            Assert.IsFalse(info.IsProcessed);
-        }
-
-        [Test]
-        public void SkipReason_FrozenSkip_IsDefined()
-        {
-            var values = System.Enum.GetValues(typeof(SkipReason));
-
-            Assert.That(values, Contains.Item(SkipReason.FrozenSkip));
-        }
-
-        [Test]
-        public void SkipReason_AllValuesAreDefined()
-        {
-            var values = System.Enum.GetValues(typeof(SkipReason));
-
-            Assert.That(values, Contains.Item(SkipReason.None));
-            Assert.That(values, Contains.Item(SkipReason.TooSmall));
-            Assert.That(values, Contains.Item(SkipReason.FilteredByType));
-            Assert.That(values, Contains.Item(SkipReason.FrozenSkip));
-            Assert.That(values, Contains.Item(SkipReason.RuntimeGenerated));
-            Assert.That(values, Contains.Item(SkipReason.ExcludedPath));
-            Assert.That(values, Contains.Item(SkipReason.ExcludedTexture));
-            Assert.That(values, Contains.Item(SkipReason.UnknownUncompressedProperty));
-        }
-
-        [Test]
-        public void SkipReason_UnknownUncompressedProperty_IsDefined()
-        {
-            var info = new TextureInfo
-            {
-                IsProcessed = false,
-                SkipReason = SkipReason.UnknownUncompressedProperty,
-            };
-
-            Assert.AreEqual(SkipReason.UnknownUncompressedProperty, info.SkipReason);
-            Assert.IsFalse(info.IsProcessed);
+            var root = CreateGameObject("Root");
+            var renderer = root.AddComponent<MeshRenderer>();
+            var material = CreateMaterial();
+            material.SetTexture("_MainTex", texture);
+            renderer.sharedMaterial = material;
+            return root;
         }
 
         #endregion
@@ -1373,7 +1300,7 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         [Test]
-        public void CollectAll_SkipEnabledCollector_UnknownUncompressedProperty_HasCorrectSkipReason()
+        public void CollectAll_SkipEnabledCollector_UnknownUncompressedProperty_RecordsItsSkipReason()
         {
             var root = CreateGameObject("Root");
             var renderer = root.AddComponent<MeshRenderer>();
@@ -1670,11 +1597,10 @@ namespace dev.limitex.avatar.compressor.tests
 
             var result = collector.CollectAll(root);
 
-            // The unknown property must not upgrade the FilteredByType skip because
-            // the texture is uncompressed and the property is unknown.
             Assert.AreEqual(1, result.Count);
             Assert.IsTrue(result.ContainsKey(texture));
             Assert.IsFalse(result[texture].IsProcessed);
+            Assert.AreEqual(SkipReason.FilteredByType, result[texture].SkipReason);
         }
 
         [Test]
@@ -1991,12 +1917,18 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         [Test]
-        public void Collect_MultipleReplacedTextures_AllResolvedCorrectly()
+        public void Collect_MultipleReplacedTextures_ResolvesEachToItsOwnOriginal()
         {
             var originalMain = CreateTexture(128, 128);
             var originalNormal = CreateTexture(128, 128);
             var runtimeMain = CreateRuntimeTexture(128, 128);
             var runtimeNormal = CreateRuntimeTexture(128, 128);
+            string mainGuid = AssetDatabase.AssetPathToGUID(
+                AssetDatabase.GetAssetPath(originalMain)
+            );
+            string normalGuid = AssetDatabase.AssetPathToGUID(
+                AssetDatabase.GetAssetPath(originalNormal)
+            );
 
             var registry = new ObjectRegistry(null);
             using (new ObjectRegistryScope(registry))
@@ -2018,6 +1950,8 @@ namespace dev.limitex.avatar.compressor.tests
                 Assert.AreEqual(2, result.Count);
                 Assert.IsTrue(result[runtimeMain].IsProcessed);
                 Assert.IsTrue(result[runtimeNormal].IsProcessed);
+                Assert.AreEqual(mainGuid, result[runtimeMain].AssetGuid);
+                Assert.AreEqual(normalGuid, result[runtimeNormal].AssetGuid);
                 Assert.IsTrue(result[runtimeNormal].IsNormalMap);
             }
         }

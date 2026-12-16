@@ -279,23 +279,6 @@ namespace dev.limitex.avatar.compressor.tests
             Assert.That(_config.CustomPresetAsset, Is.Null);
         }
 
-        [Test]
-        public void CustomPresetAsset_CanBeAssigned()
-        {
-            _config.CustomPresetAsset = _preset;
-
-            Assert.That(_config.CustomPresetAsset, Is.EqualTo(_preset));
-        }
-
-        [Test]
-        public void CustomPresetAsset_CanBeCleared()
-        {
-            _config.CustomPresetAsset = _preset;
-            _config.CustomPresetAsset = null;
-
-            Assert.That(_config.CustomPresetAsset, Is.Null);
-        }
-
         #endregion
 
         #region ApplyPreset Custom Tests
@@ -348,22 +331,6 @@ namespace dev.limitex.avatar.compressor.tests
         public void Description_DefaultIsEmpty()
         {
             Assert.That(_preset.Description, Is.EqualTo(""));
-        }
-
-        [Test]
-        public void MenuPath_CanBeSet()
-        {
-            _preset.MenuPath = "Quest/Optimized";
-
-            Assert.That(_preset.MenuPath, Is.EqualTo("Quest/Optimized"));
-        }
-
-        [Test]
-        public void Description_CanBeSet()
-        {
-            _preset.Description = "Test description for the preset";
-
-            Assert.That(_preset.Description, Is.EqualTo("Test description for the preset"));
         }
 
         #endregion

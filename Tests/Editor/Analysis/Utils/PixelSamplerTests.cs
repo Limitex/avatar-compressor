@@ -33,9 +33,8 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void SampleIfNeeded_ExactlyAtLimit_ReturnsOriginal()
         {
-            // MaxSampledPixels = 262144 (512x512)
-            int width = 512;
             int height = 512;
+            int width = AnalysisConstants.MaxSampledPixels / height;
             Color[] pixels = CreateUniformPixels(width, height, Color.blue);
 
             PixelSampler.SampleIfNeeded(
@@ -143,7 +142,7 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         [Test]
-        public void SampleIfNeeded_LargeTexture_SamplesCorrectPixelCount()
+        public void SampleIfNeeded_LargeTexture_PixelCountMatchesSampledSize()
         {
             int width = 1024;
             int height = 1024;
@@ -164,9 +163,8 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void SampleIfNeeded_JustAboveLimit_PerformsSampling()
         {
-            // Just above limit (513x512 = 262656 > 262144)
-            int width = 513;
             int height = 512;
+            int width = AnalysisConstants.MaxSampledPixels / height + 1;
             Color[] pixels = CreateUniformPixels(width, height, Color.cyan);
 
             PixelSampler.SampleIfNeeded(
@@ -186,7 +184,7 @@ namespace dev.limitex.avatar.compressor.tests
         #region SampleIfNeeded Tests - Pixel Value Preservation
 
         [Test]
-        public void SampleIfNeeded_SamplesFromCorrectPositions()
+        public void SampleIfNeeded_Gradient_KeepsCornerColorsAtCorners()
         {
             int width = 1024;
             int height = 1024;
@@ -249,7 +247,7 @@ namespace dev.limitex.avatar.compressor.tests
         #region SampleIfNeeded Tests - Edge Cases
 
         [Test]
-        public void SampleIfNeeded_NonSquareTexture_HandlesCorrectly()
+        public void SampleIfNeeded_WideTexture_KeepsAspectRatioWithinPixelBudget()
         {
             int width = 2048;
             int height = 512;
@@ -266,10 +264,14 @@ namespace dev.limitex.avatar.compressor.tests
 
             Assert.AreNotSame(pixels, sampledPixels);
             Assert.LessOrEqual(sampledWidth * sampledHeight, AnalysisConstants.MaxSampledPixels);
+            Assert.That(
+                (float)sampledWidth / sampledHeight,
+                Is.EqualTo((float)width / height).Within(0.05f)
+            );
         }
 
         [Test]
-        public void SampleIfNeeded_TallTexture_HandlesCorrectly()
+        public void SampleIfNeeded_TallTexture_KeepsAspectRatioWithinPixelBudget()
         {
             int width = 256;
             int height = 2048;
@@ -286,6 +288,10 @@ namespace dev.limitex.avatar.compressor.tests
 
             Assert.AreNotSame(pixels, sampledPixels);
             Assert.LessOrEqual(sampledWidth * sampledHeight, AnalysisConstants.MaxSampledPixels);
+            Assert.That(
+                (float)sampledHeight / sampledWidth,
+                Is.EqualTo((float)height / width).Within(0.05f)
+            );
         }
 
         #endregion

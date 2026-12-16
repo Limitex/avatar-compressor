@@ -117,7 +117,7 @@ namespace dev.limitex.avatar.compressor.tests
 
             var result = strategy.Analyze(data);
 
-            Assert.That(result.Score, Is.InRange(0f, 1f));
+            Assert.That(result.Score, Is.EqualTo(AverageOfSubStrategies(data)).Within(0.001f));
         }
 
         [Test]
@@ -128,7 +128,7 @@ namespace dev.limitex.avatar.compressor.tests
 
             var result = strategy.Analyze(data);
 
-            Assert.That(result.Score, Is.InRange(0f, 1f));
+            Assert.That(result.Score, Is.EqualTo(AverageOfSubStrategies(data)).Within(0.001f));
         }
 
         [Test]
@@ -171,14 +171,16 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         [Test]
-        public void NormalMapAnalyzer_VariedNormals_ReturnsHigherComplexity()
+        public void NormalMapAnalyzer_VariedNormals_ScoresHigherThanFlatNormals()
         {
             var analyzer = new NormalMapAnalyzer();
-            var data = CreateVariedNormalMapData(64, 64);
+            var variedData = CreateVariedNormalMapData(64, 64);
+            var flatData = CreateFlatNormalMapData(64, 64);
 
-            var result = analyzer.Analyze(data);
+            var variedResult = analyzer.Analyze(variedData);
+            var flatResult = analyzer.Analyze(flatData);
 
-            Assert.That(result.Score, Is.GreaterThan(0f));
+            Assert.That(variedResult.Score, Is.GreaterThan(flatResult.Score));
         }
 
         [Test]
@@ -246,6 +248,15 @@ namespace dev.limitex.avatar.compressor.tests
                 OpaqueCount = count,
                 IsNormalMap = false,
             };
+        }
+
+        private static float AverageOfSubStrategies(ProcessedPixelData data)
+        {
+            return (
+                    new FastAnalysisStrategy().Analyze(data).Score
+                    + new HighAccuracyStrategy().Analyze(data).Score
+                    + new PerceptualStrategy().Analyze(data).Score
+                ) / 3f;
         }
 
         private static ProcessedPixelData CreateFlatNormalMapData(int width, int height)

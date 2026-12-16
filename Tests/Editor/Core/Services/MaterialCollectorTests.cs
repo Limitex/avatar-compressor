@@ -101,7 +101,7 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         [Test]
-        public void CollectFromRenderers_SingleMaterial_HasCorrectSourceType()
+        public void CollectFromRenderers_SingleMaterial_HasRendererSourceType()
         {
             var root = CreateGameObject("Root");
             var renderer = root.AddComponent<MeshRenderer>();
@@ -114,7 +114,7 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         [Test]
-        public void CollectFromRenderers_SingleMaterial_HasCorrectSourceObject()
+        public void CollectFromRenderers_SingleMaterial_HasRendererAsSourceObject()
         {
             var root = CreateGameObject("Root");
             var renderer = root.AddComponent<MeshRenderer>();
@@ -423,19 +423,27 @@ namespace dev.limitex.avatar.compressor.tests
         #region CollectFromComponents - EditorOnly Skip Tests
 
         [Test]
-        public void CollectFromComponents_EditorOnlyTagged_Skips()
+        public void CollectFromComponents_EditorOnlyTagged_SkipsItsMaterialReferences()
         {
             var root = CreateGameObject("Root");
             var editorOnlyChild = CreateGameObject("EditorOnlyChild");
+            var normalChild = CreateGameObject("NormalChild");
             editorOnlyChild.transform.SetParent(root.transform);
+            normalChild.transform.SetParent(root.transform);
             editorOnlyChild.tag = "EditorOnly";
 
-            editorOnlyChild.AddComponent<BoxCollider>();
+            var editorOnlyMaterial = CreateMaterial();
+            var normalMaterial = CreateMaterial();
+            editorOnlyChild.AddComponent<Skybox>().material = editorOnlyMaterial;
+            var normalSkybox = normalChild.AddComponent<Skybox>();
+            normalSkybox.material = normalMaterial;
 
             var result = MaterialCollector.CollectFromComponents(root);
 
-            // Even if there were material references, EditorOnly objects should be skipped
-            Assert.AreEqual(0, result.Count);
+            Assert.AreEqual(1, result.Count);
+            Assert.AreEqual(normalMaterial, result[0].Material);
+            Assert.AreEqual(MaterialSourceType.Component, result[0].SourceType);
+            Assert.AreEqual(normalSkybox, result[0].SourceObject);
         }
 
         #endregion
@@ -467,17 +475,31 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         [Test]
-        public void CollectAll_CombinesAllSources()
+        public void CollectAll_RendererAndComponentMaterials_ReturnsBothWithTheirSourceTypes()
         {
             var root = CreateGameObject("Root");
             var renderer = root.AddComponent<MeshRenderer>();
             var rendererMaterial = CreateMaterial();
             renderer.sharedMaterial = rendererMaterial;
+            var componentChild = CreateGameObject("ComponentChild");
+            componentChild.transform.SetParent(root.transform);
+            var skybox = componentChild.AddComponent<Skybox>();
+            var componentMaterial = CreateMaterial();
+            skybox.material = componentMaterial;
 
             var result = MaterialCollector.CollectAll(root);
 
-            // Should at least contain the renderer material
-            Assert.IsTrue(result.Any(r => r.Material == rendererMaterial));
+            Assert.AreEqual(2, result.Count);
+            Assert.IsTrue(
+                result.Any(r =>
+                    r.Material == rendererMaterial && r.SourceType == MaterialSourceType.Renderer
+                )
+            );
+            Assert.IsTrue(
+                result.Any(r =>
+                    r.Material == componentMaterial && r.SourceType == MaterialSourceType.Component
+                )
+            );
         }
 
         #endregion
@@ -622,7 +644,7 @@ namespace dev.limitex.avatar.compressor.tests
         #region Integration Tests
 
         [Test]
-        public void CollectFromRenderers_IntegrationWithMaterialCloner_Works()
+        public void CollectFromRenderers_PassedToCloneAndReplace_RendererUsesClone()
         {
             var root = CreateGameObject("Root");
             var renderer = root.AddComponent<MeshRenderer>();
@@ -631,16 +653,15 @@ namespace dev.limitex.avatar.compressor.tests
 
             var references = MaterialCollector.CollectFromRenderers(root);
             var clonedMaterials = MaterialCloner.CloneAndReplace(references);
-
-            Assert.AreEqual(1, clonedMaterials.Count);
-            Assert.IsTrue(clonedMaterials.ContainsKey(material));
-            Assert.AreNotSame(material, renderer.sharedMaterial);
-
-            // Clean up cloned material
             foreach (var kvp in clonedMaterials)
             {
                 _createdObjects.Add(kvp.Value);
             }
+
+            Assert.AreEqual(1, clonedMaterials.Count);
+            Assert.IsTrue(clonedMaterials.ContainsKey(material));
+            Assert.AreNotSame(material, renderer.sharedMaterial);
+            Assert.AreSame(clonedMaterials[material], renderer.sharedMaterial);
         }
 
         #endregion

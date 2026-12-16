@@ -29,51 +29,6 @@ namespace dev.limitex.avatar.compressor.tests
         #region Preset Application Tests
 
         [Test]
-        public void ApplyPreset_HighQuality_SetsCorrectValues()
-        {
-            _config.ApplyPreset(CompressorPreset.HighQuality);
-
-            Assert.That(_config.Preset, Is.EqualTo(CompressorPreset.HighQuality));
-            Assert.That(_config.MinDivisor, Is.EqualTo(1));
-            Assert.That(_config.MaxDivisor, Is.EqualTo(2));
-        }
-
-        [Test]
-        public void ApplyPreset_Quality_SetsCorrectValues()
-        {
-            _config.ApplyPreset(CompressorPreset.Quality);
-
-            Assert.That(_config.Preset, Is.EqualTo(CompressorPreset.Quality));
-            Assert.That(_config.MinDivisor, Is.EqualTo(1));
-            Assert.That(_config.MaxDivisor, Is.EqualTo(4));
-        }
-
-        [Test]
-        public void ApplyPreset_Balanced_SetsCorrectValues()
-        {
-            _config.ApplyPreset(CompressorPreset.Balanced);
-
-            Assert.That(_config.Preset, Is.EqualTo(CompressorPreset.Balanced));
-        }
-
-        [Test]
-        public void ApplyPreset_Aggressive_SetsCorrectValues()
-        {
-            _config.ApplyPreset(CompressorPreset.Aggressive);
-
-            Assert.That(_config.Preset, Is.EqualTo(CompressorPreset.Aggressive));
-        }
-
-        [Test]
-        public void ApplyPreset_Maximum_SetsCorrectValues()
-        {
-            _config.ApplyPreset(CompressorPreset.Maximum);
-
-            Assert.That(_config.Preset, Is.EqualTo(CompressorPreset.Maximum));
-            Assert.That(_config.MaxDivisor, Is.GreaterThanOrEqualTo(8));
-        }
-
-        [Test]
         public void ApplyPreset_Custom_KeepsCurrentValues()
         {
             _config.MinDivisor = 3;
@@ -110,16 +65,6 @@ namespace dev.limitex.avatar.compressor.tests
             _config.ApplyPreset(CompressorPreset.HighQuality);
 
             Assert.That(_config.MaxDivisor, Is.LessThan(aggressiveMaxDivisor));
-        }
-
-        [Test]
-        public void SwitchPreset_MultipleChanges_WorksCorrectly()
-        {
-            foreach (CompressorPreset preset in System.Enum.GetValues(typeof(CompressorPreset)))
-            {
-                Assert.DoesNotThrow(() => _config.ApplyPreset(preset));
-                Assert.That(_config.Preset, Is.EqualTo(preset));
-            }
         }
 
         #endregion

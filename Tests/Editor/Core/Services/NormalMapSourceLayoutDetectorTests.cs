@@ -66,28 +66,28 @@ namespace dev.limitex.avatar.compressor.tests
 
         #region Resolve - Ambiguous Formats (DXT5/BC7) Delegating to DetectDXTnmLike
 
+        // These use a mixed-Z texture because only pixel detection returns RGB for DXT5 and BC7.
+        // An AG texture would also pass if Resolve skipped detection and returned its AG default.
         [Test]
-        public void Resolve_DXT5Format_DelegatesDetection()
+        public void Resolve_DXT5Format_MixedZPixels_ReturnsRGB()
         {
-            // DXT5 with AG layout texture should detect AG
-            var texture = NormalMapTestTextureFactory.CreateSphereAG(32);
+            var texture = NormalMapTestTextureFactory.CreateMixedZ(32);
             _createdObjects.Add(texture);
 
             var result = NormalMapSourceLayoutDetector.Resolve(texture, TextureFormat.DXT5);
 
-            Assert.AreEqual(NormalMapPreprocessor.SourceLayout.AG, result);
+            Assert.AreEqual(NormalMapPreprocessor.SourceLayout.RGB, result);
         }
 
         [Test]
-        public void Resolve_BC7Format_DelegatesDetection()
+        public void Resolve_BC7Format_MixedZPixels_ReturnsRGB()
         {
-            // BC7 with AG layout texture should detect AG
-            var texture = NormalMapTestTextureFactory.CreateSphereAG(32);
+            var texture = NormalMapTestTextureFactory.CreateMixedZ(32);
             _createdObjects.Add(texture);
 
             var result = NormalMapSourceLayoutDetector.Resolve(texture, TextureFormat.BC7);
 
-            Assert.AreEqual(NormalMapPreprocessor.SourceLayout.AG, result);
+            Assert.AreEqual(NormalMapPreprocessor.SourceLayout.RGB, result);
         }
 
         [Test]
@@ -227,7 +227,7 @@ namespace dev.limitex.avatar.compressor.tests
 
         #endregion
 
-        #region DetectDXTnmLike - Branch 2: AG Without R/B Constants
+        #region DetectDXTnmLike - AG Without R/B Constants
 
         [Test]
         public void DetectDXTnmLike_AGLayoutWithoutRBConstants_ReturnsAG()
@@ -244,7 +244,7 @@ namespace dev.limitex.avatar.compressor.tests
 
         #endregion
 
-        #region DetectDXTnmLike - Branch 6: RG Clear Advantage
+        #region DetectDXTnmLike - RG Clear Advantage
 
         [Test]
         public void DetectDXTnmLike_RGBSphereWithOpaqueAlpha_ReturnsRG()

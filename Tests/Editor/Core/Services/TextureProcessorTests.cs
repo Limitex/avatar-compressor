@@ -127,16 +127,15 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         [Test]
-        public void CalculateNewDimensions_AsymmetricClamping_Works()
+        public void CalculateNewDimensions_OnlyWidthAboveMax_ClampsOnlyWidth()
         {
-            // Width needs clamping to max, height doesn't
             var result = _processor.CalculateNewDimensions(4096, 512, 1);
             Assert.AreEqual(2048, result.x);
             Assert.AreEqual(512, result.y);
         }
 
         [Test]
-        public void CalculateNewDimensions_CustomMinMax_Respected()
+        public void CalculateNewDimensions_CustomMaxResolution_ClampsToCustomMax()
         {
             var customResizer = new TextureProcessor(64, 512, true, ResizeBackendPreference.CPU);
             var result = customResizer.CalculateNewDimensions(1024, 1024, 1);
@@ -145,16 +144,31 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         [Test]
-        public void CalculateNewDimensions_NonPowerOfTwoSource_HandlesCorrectly()
+        public void CalculateNewDimensions_CustomMinResolution_ClampsToCustomMin()
         {
-            // 1000/2=500, closest power of 2 is 512
-            var result = _processor.CalculateNewDimensions(1000, 1000, 2);
-            Assert.That(result.x, Is.InRange(256, 512));
-            Assert.That(result.y, Is.InRange(256, 512));
+            var processor = new TextureProcessor(
+                minResolution: 64,
+                maxResolution: 1024,
+                forcePowerOfTwo: false,
+                resizeBackendPreference: ResizeBackendPreference.CPU
+            );
+
+            var result = processor.CalculateNewDimensions(128, 128, 4);
+
+            Assert.AreEqual(64, result.x);
+            Assert.AreEqual(64, result.y);
         }
 
         [Test]
-        public void CalculateNewDimensions_PortraitOrientation_Works()
+        public void CalculateNewDimensions_NonPowerOfTwoSource_RoundsToClosestPowerOfTwo()
+        {
+            var result = _processor.CalculateNewDimensions(1000, 1000, 2);
+            Assert.AreEqual(512, result.x);
+            Assert.AreEqual(512, result.y);
+        }
+
+        [Test]
+        public void CalculateNewDimensions_Portrait_PreservesAspectRatio()
         {
             var result = _processor.CalculateNewDimensions(256, 1024, 2);
             Assert.AreEqual(128, result.x);
@@ -162,7 +176,7 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         [Test]
-        public void CalculateNewDimensions_ExtremeAspectRatio_Works()
+        public void CalculateNewDimensions_ExtremeAspectRatioWithinLimits_ReturnsSourceSize()
         {
             var result = _processor.CalculateNewDimensions(2048, 64, 1);
             Assert.AreEqual(2048, result.x);
@@ -209,14 +223,12 @@ namespace dev.limitex.avatar.compressor.tests
         #region Power of Two Edge Cases
 
         [Test]
-        public void CalculateNewDimensions_PowerOfTwoMaxClamp_HandlesCorrectly()
+        public void CalculateNewDimensions_NonPowerOfTwoMax_ReturnsClosestPowerOfTwoWithinMax()
         {
-            // When result exceeds max and needs power of 2 adjustment
             var customResizer = new TextureProcessor(32, 300, true, ResizeBackendPreference.CPU);
             var result = customResizer.CalculateNewDimensions(1024, 1024, 1);
-            // Max is 300, closest power of 2 should be 256 or adjusted
-            Assert.That(result.x, Is.LessThanOrEqualTo(300));
-            Assert.That(result.y, Is.LessThanOrEqualTo(300));
+            Assert.AreEqual(256, result.x);
+            Assert.AreEqual(256, result.y);
         }
 
         [Test]
@@ -273,30 +285,6 @@ namespace dev.limitex.avatar.compressor.tests
             var result = _processor.CalculateNewDimensions(2049, 2049, 1);
             Assert.AreEqual(2048, result.x);
             Assert.AreEqual(2048, result.y);
-        }
-
-        #endregion
-
-        #region Constructor Tests
-
-        [Test]
-        public void Constructor_WithParameters_CreatesInstance()
-        {
-            var processor = new TextureProcessor(32, 2048, true, ResizeBackendPreference.CPU);
-            Assert.IsNotNull(processor);
-        }
-
-        [Test]
-        public void Constructor_WithCustomMinMax_CreatesInstance()
-        {
-            var processor = new TextureProcessor(
-                minResolution: 64,
-                maxResolution: 1024,
-                forcePowerOfTwo: false,
-                resizeBackendPreference: ResizeBackendPreference.CPU
-            );
-
-            Assert.IsNotNull(processor);
         }
 
         #endregion
@@ -385,7 +373,7 @@ namespace dev.limitex.avatar.compressor.tests
         #region ResizeTo Normal Map Tests
 
         [Test]
-        public void ResizeTo_NormalMap_ReturnsCorrectDimensions()
+        public void ResizeTo_NormalMap_ReturnsRequestedDimensions()
         {
             var sourceTexture = new Texture2D(512, 512, TextureFormat.RGBA32, false);
 
@@ -624,30 +612,22 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         [Test]
-        public void Resize_EnsuresDimensionsAreMultipleOf4()
+        public void Resize_NoDivisorAndSizeNotMultipleOf4_RoundsUpToMultipleOf4()
         {
-            // Using non-power-of-two processor
             var processorNoPow2 = new TextureProcessor(
                 32,
                 2048,
                 false,
                 ResizeBackendPreference.CPU
             );
-            var source = CreateTexture(300, 300);
-            var analysis = new TextureAnalysisResult(0.5f, 1, new Vector2Int(300, 300));
+            var source = CreateTexture(150, 150);
+            var analysis = new TextureAnalysisResult(0.5f, 1, new Vector2Int(150, 150));
 
             var result = ResizeSingle(processorNoPow2, source, analysis);
 
-            Assert.AreEqual(
-                0,
-                result.width % 4,
-                "Width should be multiple of 4 for DXT/BC compression compatibility"
-            );
-            Assert.AreEqual(
-                0,
-                result.height % 4,
-                "Height should be multiple of 4 for DXT/BC compression compatibility"
-            );
+            // DXT and BC formats store whole 4x4 blocks, so 150 rounds up to 152.
+            Assert.AreEqual(152, result.width);
+            Assert.AreEqual(152, result.height);
 
             Object.DestroyImmediate(source);
             Object.DestroyImmediate(result);

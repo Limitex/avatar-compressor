@@ -144,9 +144,8 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         [Test]
-        public void MultipleEvictions_WorkCorrectly()
+        public void Set_RepeatedlyPastCapacity_EvictsInInsertionOrder()
         {
-            // Fill cache to capacity
             for (int i = 1; i <= 4; i++)
             {
                 _mockTime = i;
@@ -200,9 +199,8 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         [Test]
-        public void Set_WithSameTimeForAllEntries_EvictsFirstInserted()
+        public void Set_WithSameTimeForAllEntries_StaysAtCapacity()
         {
-            // All entries have the same timestamp
             _mockTime = 1.0;
             _cache.Set(1, "value1");
             _cache.Set(2, "value2");

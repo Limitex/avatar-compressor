@@ -231,7 +231,7 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         [Test]
-        public void Resize_NonSquare_ReturnsCorrectDimensions()
+        public void Resize_NonSquareTarget_ReturnsRequestedDimensions()
         {
             var source = CreateSolidTexture(128, 64, Color.white);
 
@@ -264,7 +264,7 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         [Test]
-        public void Resize_MixedDownscaleAndUpscale_ReturnsCorrectDimensions()
+        public void Resize_MixedDownscaleAndUpscale_ReturnsRequestedSizeAndKeepsColor()
         {
             var source = CreateLinearSolidTexture(128, 16, new Color(0.25f, 0.5f, 0.75f, 1f));
 
@@ -290,7 +290,7 @@ namespace dev.limitex.avatar.compressor.tests
         public void Resize_LinearTexture_PreservesValuesAndLinearFlag()
         {
             var source = CreateLinearSolidTexture(64, 64, new Color(0.5f, 0.5f, 0.5f, 1f));
-            Assert.IsFalse(source.isDataSRGB, "sanity: linear source");
+            Assert.IsFalse(source.isDataSRGB, "Source should be linear");
 
             var result = _resizer.Resize(source, 16, 16, forceLinearOutput: false);
 
@@ -309,7 +309,7 @@ namespace dev.limitex.avatar.compressor.tests
         public void Resize_SrgbTexture_KeepsSrgbFlag()
         {
             var source = CreateSolidTexture(64, 64, Color.gray);
-            Assert.IsTrue(source.isDataSRGB, "sanity: default source is sRGB");
+            Assert.IsTrue(source.isDataSRGB, "Default source should be sRGB");
 
             var result = _resizer.Resize(source, 16, 16, forceLinearOutput: false);
 
@@ -327,7 +327,7 @@ namespace dev.limitex.avatar.compressor.tests
             var readable = CreateLinearSolidTexture(64, 64, color);
             var nonReadable = CreateLinearSolidTexture(64, 64, color);
             nonReadable.Apply(false, true);
-            Assert.IsFalse(nonReadable.isReadable, "sanity: second texture is non-readable");
+            Assert.IsFalse(nonReadable.isReadable, "Second texture should be non-readable");
 
             var a = _resizer.Resize(readable, 16, 16, forceLinearOutput: false);
             var b = _resizer.Resize(nonReadable, 16, 16, forceLinearOutput: false);
@@ -358,8 +358,8 @@ namespace dev.limitex.avatar.compressor.tests
             var midGray = new Color(128f / 255f, 128f / 255f, 128f / 255f, 1f);
             var source = CreateSolidTexture(64, 64, midGray);
             source.Apply(false, true);
-            Assert.IsFalse(source.isReadable, "sanity: source is non-readable");
-            Assert.IsTrue(source.isDataSRGB, "sanity: source is sRGB");
+            Assert.IsFalse(source.isReadable, "Source should be non-readable");
+            Assert.IsTrue(source.isDataSRGB, "Source should be sRGB");
 
             var previousSRGBWrite = GL.sRGBWrite;
             GL.sRGBWrite = false;
@@ -515,11 +515,12 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         [Test]
-        public void Resize_TallNonIntegralRatio_StreamsRowsCorrectly()
+        public void Resize_TallNonIntegralRatio_EachRowMatchesBoxAverage()
         {
-            // 1024 -> 333 output rows span several parallel row chunks with a
-            // fractional tap window; a mis-seamed chunk boundary or stale ring
-            // row shows up as a wrong row value.
+            // Shrinking 1024 rows to 333 splits the output into several parallel row chunks on a
+            // multi-core machine, and each output row covers a fractional number of source rows.
+            // A bad seam between chunks or a stale row in the ring buffer shows up as a wrong
+            // value in some row.
             const int width = 8;
             const int srcH = 1024;
             const int dstH = 333;
@@ -634,7 +635,7 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         [Test]
-        public void Resize_NormalMap_OpposingNormals_AveragesCorrectly()
+        public void Resize_NormalMap_OpposingNormals_AveragesXToZero()
         {
             var normalA = new Color(1f, 0.5f, 0.5f, 1f); // (1, 0, 0)
             var normalB = new Color(0f, 0.5f, 0.5f, 1f); // (-1, 0, 0)
@@ -724,7 +725,7 @@ namespace dev.limitex.avatar.compressor.tests
         #region Integration with TextureProcessor
 
         [Test]
-        public void TextureProcessor_WithCpuAreaAverageResizer_ReturnsCorrectDimensions()
+        public void TextureProcessor_WithCpuAreaAverageResizer_ResizesToRecommendedResolution()
         {
             var processor = new TextureProcessor(32, 2048, false, ResizeBackendPreference.CPU);
             var source = CreateSolidTexture(512, 512, Color.white);
@@ -741,10 +742,10 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         [Test]
-        public void TextureProcessor_AutoBackendPreference_ReturnsCorrectDimensions()
+        public void TextureProcessor_AutoBackendPreference_ResizesToRecommendedResolution()
         {
-            // Auto is exercised deliberately; assertions are dimension-only, so
-            // the test stays safe on machines whose GPU results are untrusted.
+            // Auto may pick the GPU backend. The test checks only dimensions, so it also passes on
+            // machines whose GPU results cannot be trusted.
             var processor = new TextureProcessor(32, 2048, false, ResizeBackendPreference.Auto);
             var source = CreateSolidTexture(256, 256, Color.white);
             var analysis = new TextureAnalysisResult(0.5f, 2, new Vector2Int(128, 128));

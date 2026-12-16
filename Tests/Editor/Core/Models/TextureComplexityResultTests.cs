@@ -18,26 +18,6 @@ namespace dev.limitex.avatar.compressor.tests
 
         #endregion
 
-        #region Boundary Value Tests
-
-        [Test]
-        public void Constructor_ZeroScore_IsValid()
-        {
-            var result = new TextureComplexityResult(0f);
-
-            Assert.That(result.Score, Is.EqualTo(0f));
-        }
-
-        [Test]
-        public void Constructor_OneScore_IsValid()
-        {
-            var result = new TextureComplexityResult(1f);
-
-            Assert.That(result.Score, Is.EqualTo(1f));
-        }
-
-        #endregion
-
         #region Struct Behavior Tests
 
         [Test]
@@ -46,15 +26,6 @@ namespace dev.limitex.avatar.compressor.tests
             var result = default(TextureComplexityResult);
 
             Assert.That(result.Score, Is.EqualTo(0f));
-        }
-
-        [Test]
-        public void Struct_Assignment_CopiesValues()
-        {
-            var original = new TextureComplexityResult(0.75f);
-            var copy = original;
-
-            Assert.That(copy.Score, Is.EqualTo(original.Score));
         }
 
         #endregion

@@ -326,7 +326,7 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         [Test]
-        public void CountMatches_WorksWithArray()
+        public void CountMatches_ArrayInput_CountsMatchingItems()
         {
             var search = new SearchBoxControl("test");
             var items = new[] { "test1", "test2", "other" };

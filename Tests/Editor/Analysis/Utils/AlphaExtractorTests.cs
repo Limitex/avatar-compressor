@@ -55,10 +55,9 @@ namespace dev.limitex.avatar.compressor.tests
             );
 
             Assert.AreEqual(0, opaqueCount);
-            // All grayscale values should be TransparentMarker (-1)
             foreach (float g in grayscale)
             {
-                Assert.That(g, Is.LessThan(0f));
+                Assert.That(AlphaExtractor.IsTransparent(g), Is.True);
             }
         }
 

@@ -167,7 +167,7 @@ namespace dev.limitex.avatar.compressor.tests
         [TestCase("_MetallicGlossMap", TexturePropertyCategory.Other)]
         [TestCase("_OcclusionMap", TexturePropertyCategory.Other)]
         [TestCase("_MatCapTex", TexturePropertyCategory.Other)]
-        public void GetCategory_ReturnsCorrectCategory(
+        public void GetCategory_KnownPropertyName_ReturnsMappedCategory(
             string propertyName,
             TexturePropertyCategory expected
         )

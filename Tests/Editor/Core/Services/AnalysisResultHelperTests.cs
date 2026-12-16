@@ -60,9 +60,11 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void BuildResult_Emission_AppliesBoostDivisor()
         {
-            // score 0.45 / 0.9 = 0.5
             var result = Build(score: 0.45f, isEmission: true);
-            Assert.That(result.NormalizedComplexity, Is.EqualTo(0.5f).Within(0.001f));
+            Assert.That(
+                result.NormalizedComplexity,
+                Is.EqualTo(0.45f / AnalysisConstants.EmissionScoreBoostDivisor).Within(0.001f)
+            );
         }
 
         [Test]

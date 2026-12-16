@@ -52,50 +52,6 @@ namespace dev.limitex.avatar.compressor.tests
 
         #endregion
 
-        #region Property Setters Tests
-
-        [Test]
-        public void TextureInfo_SetTextureType_Works()
-        {
-            var info = new TextureInfo { TextureType = TexturePropertyCategory.Main };
-
-            Assert.That(info.TextureType, Is.EqualTo(TexturePropertyCategory.Main));
-        }
-
-        [Test]
-        public void TextureInfo_SetIsNormalMap_Works()
-        {
-            var info = new TextureInfo { IsNormalMap = true };
-
-            Assert.That(info.IsNormalMap, Is.True);
-        }
-
-        [Test]
-        public void TextureInfo_SetIsEmission_Works()
-        {
-            var info = new TextureInfo { IsEmission = true };
-
-            Assert.That(info.IsEmission, Is.True);
-        }
-
-        [Test]
-        public void TextureInfo_SetIsProcessed_Works()
-        {
-            var info = new TextureInfo { IsProcessed = false };
-
-            Assert.That(info.IsProcessed, Is.False);
-        }
-
-        [Test]
-        public void TextureInfo_SetSkipReason_Works()
-        {
-            var info = new TextureInfo { SkipReason = SkipReason.TooSmall };
-
-            Assert.That(info.SkipReason, Is.EqualTo(SkipReason.TooSmall));
-        }
-
-        #endregion
-
         #region References Collection Tests
 
         [Test]
@@ -135,18 +91,6 @@ namespace dev.limitex.avatar.compressor.tests
             Assert.That(reference.Material, Is.Null);
             Assert.That(reference.PropertyName, Is.Null);
             Assert.That(reference.Renderer, Is.Null);
-        }
-
-        #endregion
-
-        #region Property Setters Tests
-
-        [Test]
-        public void MaterialTextureReference_SetPropertyName_Works()
-        {
-            var reference = new MaterialTextureReference { PropertyName = "_BumpMap" };
-
-            Assert.That(reference.PropertyName, Is.EqualTo("_BumpMap"));
         }
 
         #endregion

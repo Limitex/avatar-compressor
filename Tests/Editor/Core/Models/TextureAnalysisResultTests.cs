@@ -48,42 +48,6 @@ namespace dev.limitex.avatar.compressor.tests
 
         #endregion
 
-        #region Boundary Value Tests
-
-        [Test]
-        public void Constructor_ZeroComplexity_IsValid()
-        {
-            var result = new TextureAnalysisResult(0f, 1, new Vector2Int(1024, 1024));
-
-            Assert.That(result.NormalizedComplexity, Is.EqualTo(0f));
-        }
-
-        [Test]
-        public void Constructor_MaxComplexity_IsValid()
-        {
-            var result = new TextureAnalysisResult(1f, 1, new Vector2Int(1024, 1024));
-
-            Assert.That(result.NormalizedComplexity, Is.EqualTo(1f));
-        }
-
-        [Test]
-        public void Constructor_MinDivisor_IsValid()
-        {
-            var result = new TextureAnalysisResult(0.5f, 1, new Vector2Int(1024, 1024));
-
-            Assert.That(result.RecommendedDivisor, Is.EqualTo(1));
-        }
-
-        [Test]
-        public void Constructor_LargeDivisor_IsValid()
-        {
-            var result = new TextureAnalysisResult(0.1f, 16, new Vector2Int(64, 64));
-
-            Assert.That(result.RecommendedDivisor, Is.EqualTo(16));
-        }
-
-        #endregion
-
         #region Struct Behavior Tests
 
         [Test]
@@ -94,17 +58,6 @@ namespace dev.limitex.avatar.compressor.tests
             Assert.That(result.NormalizedComplexity, Is.EqualTo(0f));
             Assert.That(result.RecommendedDivisor, Is.EqualTo(0));
             Assert.That(result.RecommendedResolution, Is.EqualTo(Vector2Int.zero));
-        }
-
-        [Test]
-        public void Struct_Assignment_CopiesValues()
-        {
-            var original = new TextureAnalysisResult(0.75f, 2, new Vector2Int(512, 512));
-            var copy = original;
-
-            Assert.That(copy.NormalizedComplexity, Is.EqualTo(original.NormalizedComplexity));
-            Assert.That(copy.RecommendedDivisor, Is.EqualTo(original.RecommendedDivisor));
-            Assert.That(copy.RecommendedResolution, Is.EqualTo(original.RecommendedResolution));
         }
 
         #endregion

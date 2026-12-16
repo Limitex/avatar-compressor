@@ -96,8 +96,15 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         [Test]
-        public void AnalyzeBatch_MixedTextureTypes_HandlesCorrectly()
+        public void AnalyzeBatch_MixedTextureTypes_RoutesOnlyNormalMapsToNormalMapAnalyzer()
         {
+            const float standardScore = 0.25f;
+            const float normalMapScore = 0.75f;
+            var backend = new CpuAnalysisBackend(
+                new FixedScoreAnalyzer(standardScore),
+                new FixedScoreAnalyzer(normalMapScore),
+                _processor
+            );
             var mainTex = TrackTexture(CreateNoiseTexture(64, 64, 10));
             var normalTex = TrackTexture(CreateFlatNormalMapTexture(64, 64));
             var emissionTex = TrackTexture(CreateNoiseTexture(64, 64, 20));
@@ -117,9 +124,12 @@ namespace dev.limitex.avatar.compressor.tests
                 },
             };
 
-            var result = _backend.AnalyzeBatch(textures);
+            var result = backend.AnalyzeBatch(textures);
 
             Assert.AreEqual(3, result.Count);
+            Assert.AreEqual(standardScore, result[mainTex]);
+            Assert.AreEqual(normalMapScore, result[normalTex]);
+            Assert.AreEqual(standardScore, result[emissionTex]);
         }
 
         #endregion
@@ -504,6 +514,21 @@ namespace dev.limitex.avatar.compressor.tests
             public TextureComplexityResult Analyze(ProcessedPixelData data)
             {
                 throw new System.Exception("Simulated analysis failure");
+            }
+        }
+
+        private class FixedScoreAnalyzer : ITextureComplexityAnalyzer
+        {
+            private readonly float _score;
+
+            public FixedScoreAnalyzer(float score)
+            {
+                _score = score;
+            }
+
+            public TextureComplexityResult Analyze(ProcessedPixelData data)
+            {
+                return new TextureComplexityResult(_score);
             }
         }
 

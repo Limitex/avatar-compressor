@@ -94,7 +94,7 @@ namespace dev.limitex.avatar.compressor.tests
         #region GetInfo Tests
 
         [Test]
-        public void GetInfo_DXT1_ReturnsCorrectInfo()
+        public void GetInfo_DXT1_DescribesRGBAt4Bpp()
         {
             var result = TextureFormatUtils.GetInfo(TextureFormat.DXT1);
 
@@ -103,7 +103,7 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         [Test]
-        public void GetInfo_DXT5_ReturnsCorrectInfo()
+        public void GetInfo_DXT5_DescribesRGBAAt8Bpp()
         {
             var result = TextureFormatUtils.GetInfo(TextureFormat.DXT5);
 
@@ -120,7 +120,7 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         [Test]
-        public void GetInfo_BC7_ReturnsCorrectInfo()
+        public void GetInfo_BC7_Describes8Bpp()
         {
             var result = TextureFormatUtils.GetInfo(TextureFormat.BC7);
 
@@ -128,7 +128,7 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         [Test]
-        public void GetInfo_ASTC4x4_ReturnsCorrectInfo()
+        public void GetInfo_ASTC4x4_Describes8Bpp()
         {
             var result = TextureFormatUtils.GetInfo(TextureFormat.ASTC_4x4);
 
@@ -136,7 +136,7 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         [Test]
-        public void GetInfo_ASTC6x6_ReturnsCorrectInfo()
+        public void GetInfo_ASTC6x6_Describes3Point56Bpp()
         {
             var result = TextureFormatUtils.GetInfo(TextureFormat.ASTC_6x6);
 
@@ -144,7 +144,7 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         [Test]
-        public void GetInfo_ASTC8x8_ReturnsCorrectInfo()
+        public void GetInfo_ASTC8x8_Describes2Bpp()
         {
             var result = TextureFormatUtils.GetInfo(TextureFormat.ASTC_8x8);
 

@@ -61,13 +61,14 @@ namespace dev.limitex.avatar.compressor.tests
             if (Shader.Find("lilToon") == null)
                 Assert.Ignore("lilToon is not installed; installed-path sentinel skipped.");
             if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null)
-                Assert.Ignore("No graphics device; the baker deliberately disables itself.");
+                Assert.Ignore("No graphics device, so the baker turns itself off.");
 
             Assert.IsTrue(
                 new LilToonTextureBaker().IsAvailable,
-                "lilToon is installed but the baker is unavailable — the baker shader is "
-                    + "missing, the version constant is unreadable, or this lilToon is newer "
-                    + "than the tested version and the mapping must be re-checked."
+                "lilToon is installed, but the baker is unavailable. The baker shader may be "
+                    + "missing, the version constant may be unreadable, or this lilToon may be "
+                    + "newer than the tested version, in which case the property mapping has to "
+                    + "be checked again."
             );
         }
 
@@ -149,8 +150,8 @@ namespace dev.limitex.avatar.compressor.tests
             Assert.That(
                 baker.IsAvailable,
                 Is.False,
-                "lilToon is not installed (its shader did not resolve), yet the baker reported "
-                    + "itself available. The optional-dependency guard is broken."
+                "The lilToon shader was not found, yet the baker reported itself as available. "
+                    + "The optional-dependency guard is broken."
             );
 
             var material = new Material(Shader.Find("Standard"));
@@ -1321,12 +1322,11 @@ namespace dev.limitex.avatar.compressor.tests
         private static void RequireGraphicsDevice()
         {
             if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null)
-                Assert.Ignore("No graphics device; the baker deliberately disables itself.");
+                Assert.Ignore("No graphics device, so the blit cannot run.");
         }
 
-        // llvmpipe (GameCI's software rasterizer) does not round-trip bytes through the
-        // material-blit sRGB raster path, so byte-exact assertions are only meaningful on
-        // a GPU renderer — same skip as NormalMapResizePipelineTests' blit precision tests.
+        // Software rasterizers do not keep the bytes exact through the sRGB path of a material
+        // blit, so the byte comparison is unreliable there.
         private static void RequireGpuRasterizer()
         {
             if (SystemInfo.graphicsDeviceName.Contains("llvmpipe"))

@@ -66,9 +66,9 @@ namespace dev.limitex.avatar.compressor.tests
             var result = ResizeToSize(source, 32, 32, isNormalMap: true);
             _createdObjects.Add(result);
 
+            Assert.AreEqual(32, result.width);
+            Assert.AreEqual(32, result.height);
             var resultPixels = result.GetPixels32();
-
-            // Downsampled flat normal should still be approximately flat
             Assert.That(resultPixels[0].r, Is.InRange((byte)120, (byte)136));
             Assert.That(resultPixels[0].g, Is.InRange((byte)120, (byte)136));
             Assert.That(resultPixels[0].b, Is.InRange((byte)240, (byte)255));
@@ -111,25 +111,6 @@ namespace dev.limitex.avatar.compressor.tests
         #region Resize via Analysis Path
 
         [Test]
-        public void Resize_NormalMap_ViaAnalysis_Works()
-        {
-            var source = NormalMapTestTextureFactory.CreateFlat(64);
-            _createdObjects.Add(source);
-
-            var analysis = new TextureAnalysisResult(0.5f, 2, new Vector2Int(32, 32));
-
-            var result = ResizeSingle(source, analysis, isNormalMap: true);
-            _createdObjects.Add(result);
-
-            Assert.AreEqual(32, result.width);
-            Assert.AreEqual(32, result.height);
-
-            var pixels = result.GetPixels32();
-            Assert.That(pixels[0].r, Is.InRange((byte)120, (byte)136));
-            Assert.That(pixels[0].g, Is.InRange((byte)120, (byte)136));
-        }
-
-        [Test]
         public void Resize_NormalMap_NoDivisor_StillUsesLinearSpace()
         {
             var source = NormalMapTestTextureFactory.CreateFlat(64);
@@ -151,10 +132,10 @@ namespace dev.limitex.avatar.compressor.tests
 
         #endregion
 
-        #region Non-Normal Map (Regression)
+        #region Color Textures
 
         [Test]
-        public void Resize_NonNormalMap_StillWorks()
+        public void Resize_SRGBColorTexture_KeepsSRGBFlagAndColor()
         {
             var source = new Texture2D(64, 64, TextureFormat.RGBA32, false);
             _createdObjects.Add(source);
@@ -166,31 +147,16 @@ namespace dev.limitex.avatar.compressor.tests
             source.SetPixels32(pixels);
             source.Apply();
 
-            var result = ResizeToSize(source, 32, 32);
+            var result = ResizeToSize(source, 32, 32, isNormalMap: false);
             _createdObjects.Add(result);
 
             Assert.AreEqual(32, result.width);
             Assert.AreEqual(32, result.height);
-        }
-
-        [Test]
-        public void Resize_DefaultParameter_TreatsAsNonNormalMap()
-        {
-            var source = new Texture2D(64, 64, TextureFormat.RGBA32, false);
-            _createdObjects.Add(source);
-            var pixels = new Color32[64 * 64];
-            for (int i = 0; i < pixels.Length; i++)
-            {
-                pixels[i] = new Color32(200, 100, 50, 255);
-            }
-            source.SetPixels32(pixels);
-            source.Apply();
-
-            var result = ResizeToSize(source, 32, 32);
-            _createdObjects.Add(result);
-
-            Assert.AreEqual(32, result.width);
-            Assert.AreEqual(32, result.height);
+            Assert.IsTrue(result.isDataSRGB, "A color texture should stay sRGB-flagged");
+            var resultPixel = result.GetPixels32()[0];
+            Assert.That(resultPixel.r, Is.InRange((byte)199, (byte)201));
+            Assert.That(resultPixel.g, Is.InRange((byte)99, (byte)101));
+            Assert.That(resultPixel.b, Is.InRange((byte)49, (byte)51));
         }
 
         #endregion

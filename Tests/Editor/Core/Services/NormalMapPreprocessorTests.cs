@@ -375,9 +375,8 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         [Test]
-        public void PrepareForCompression_FromDXTnm_FlatNormal_ProducesCorrectOutput()
+        public void PrepareForCompression_FromDXTnm_FlatNormal_WritesFlatNormalToRGB()
         {
-            // DXT5 (DXTnm) flat normal in AG layout
             var texture = NormalMapTestTextureFactory.CreateFlatAG(8);
             _createdObjects.Add(texture);
 
@@ -436,7 +435,7 @@ namespace dev.limitex.avatar.compressor.tests
         #region PrepareForCompression - Z Reconstruction Accuracy
 
         [Test]
-        public void PrepareForCompression_FlatNormal_SetsCorrectZ()
+        public void PrepareForCompression_FlatNormal_WritesZNearOne()
         {
             var texture = NormalMapTestTextureFactory.CreateFlat(8);
             _createdObjects.Add(texture);
@@ -448,11 +447,10 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         [Test]
-        public void PrepareForCompression_TiltedNormal_CalculatesCorrectZ()
+        public void PrepareForCompression_TiltedNormal_ReconstructsZFromXY()
         {
-            // Create a tilted normal: X=0.5, Y=0 encoded as R=191, G=128, B=~219
-            byte encodedX = (byte)Mathf.Clamp((0.5f * 0.5f + 0.5f) * 255f, 0f, 255f); // 191
-            byte encodedY = (byte)Mathf.Clamp((0f * 0.5f + 0.5f) * 255f, 0f, 255f); // 128
+            byte encodedX = (byte)Mathf.Clamp((0.5f * 0.5f + 0.5f) * 255f, 0f, 255f);
+            byte encodedY = (byte)Mathf.Clamp((0f * 0.5f + 0.5f) * 255f, 0f, 255f);
             byte encodedZ = (byte)
                 Mathf.Clamp((Mathf.Sqrt(1f - 0.25f) * 0.5f + 0.5f) * 255f, 0f, 255f);
             var texture = CreateSinglePixelTexture(encodedX, encodedY, encodedZ, 255);

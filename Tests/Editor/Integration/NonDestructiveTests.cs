@@ -677,22 +677,21 @@ namespace dev.limitex.avatar.compressor.tests
 
         #region Frozen Texture Non-Destructive Tests
 
-        /// <summary>
-        /// Tests that the compression process remains non-destructive when frozen settings exist.
-        /// Note: This test uses runtime-created textures which don't have asset paths,
-        /// so frozen lookup won't match. This test verifies that the presence of frozen
-        /// settings in the config doesn't break the non-destructive behavior.
-        /// For full frozen functionality testing, integration tests with actual asset files are needed.
-        /// </summary>
         [Test]
-        public void Compress_WithFrozenSettingsInConfig_NonDestructiveBehaviorMaintained()
+        public void Compress_WithFrozenTexture_AppliesFrozenSettingsToCopyAndKeepsOriginal()
         {
+            var root = CreateRootGameObject("Root");
+            var renderer = root.AddComponent<MeshRenderer>();
+            var originalMaterial = CreateMaterial("OriginalMaterial");
+            var originalTexture = CreateTexture(256, 256);
+            originalMaterial.SetTexture("_MainTex", originalTexture);
+            renderer.sharedMaterial = originalMaterial;
+
             var config = CreateConfig();
-            // Add frozen settings to config (won't match runtime textures due to no asset GUID)
             config.FrozenTextures.Add(
                 new FrozenTextureSettings
                 {
-                    TextureGuid = "00000000000000000000000000000001",
+                    TextureGuid = GetAssetGuid(originalTexture),
                     Divisor = 2,
                     Format = FrozenTextureFormat.DXT5,
                     Skip = false,
@@ -700,6 +699,36 @@ namespace dev.limitex.avatar.compressor.tests
             );
             var service = CreateService(config);
 
+            var originalPixels = originalTexture.GetPixels();
+            var originalFormat = originalTexture.format;
+
+            service.Compress(root, false);
+
+            AssertCompressionWasPerformed(renderer, originalMaterial, originalTexture);
+            var textureOnClone = (Texture2D)renderer.sharedMaterial.GetTexture("_MainTex");
+            Assert.AreEqual(
+                originalTexture.width / 2,
+                textureOnClone.width,
+                "The copy should use the frozen divisor"
+            );
+            Assert.AreEqual(
+                TextureFormat.DXT5,
+                textureOnClone.format,
+                "The copy should use the frozen format"
+            );
+
+            Assert.AreEqual(256, originalTexture.width);
+            Assert.AreEqual(originalFormat, originalTexture.format);
+            CollectionAssert.AreEqual(
+                originalPixels,
+                originalTexture.GetPixels(),
+                "Original texture should remain unchanged when frozen settings apply to it"
+            );
+        }
+
+        [Test]
+        public void Compress_WithFrozenSkipTexture_ClonesMaterialAndKeepsOriginalTexture()
+        {
             var root = CreateRootGameObject("Root");
             var renderer = root.AddComponent<MeshRenderer>();
             var originalMaterial = CreateMaterial("OriginalMaterial");
@@ -707,44 +736,15 @@ namespace dev.limitex.avatar.compressor.tests
             originalMaterial.SetTexture("_MainTex", originalTexture);
             renderer.sharedMaterial = originalMaterial;
 
-            var originalPixels = originalTexture.GetPixels();
-
-            service.Compress(root, false);
-
-            // Verify compression was performed (frozen settings don't affect this texture)
-            AssertCompressionWasPerformed(renderer, originalMaterial, originalTexture);
-
-            // Original texture should remain unchanged
-            CollectionAssert.AreEqual(
-                originalPixels,
-                originalTexture.GetPixels(),
-                "Original texture should remain unchanged when frozen settings exist in config"
-            );
-        }
-
-        /// <summary>
-        /// Tests that frozen skip settings don't break the material cloning process.
-        /// </summary>
-        [Test]
-        public void Compress_WithFrozenSkipSettingsInConfig_MaterialStillCloned()
-        {
             var config = CreateConfig();
-            // Add frozen skip settings (dummy GUID that won't match any real texture)
             config.FrozenTextures.Add(
                 new FrozenTextureSettings
                 {
-                    TextureGuid = "00000000000000000000000000000002",
+                    TextureGuid = GetAssetGuid(originalTexture),
                     Skip = true,
                 }
             );
             var service = CreateService(config);
-
-            var root = CreateRootGameObject("Root");
-            var renderer = root.AddComponent<MeshRenderer>();
-            var originalMaterial = CreateMaterial("OriginalMaterial");
-            var originalTexture = CreateTexture(256, 256);
-            originalMaterial.SetTexture("_MainTex", originalTexture);
-            renderer.sharedMaterial = originalMaterial;
 
             var originalPixels = originalTexture.GetPixels();
 
@@ -753,10 +753,13 @@ namespace dev.limitex.avatar.compressor.tests
             Assert.AreNotSame(
                 originalMaterial,
                 renderer.sharedMaterial,
-                "Material should be cloned even with frozen skip settings in config"
+                "Material should be cloned even when its only texture is frozen with Skip"
             );
-
-            // Original texture should remain unchanged
+            Assert.AreSame(
+                originalTexture,
+                renderer.sharedMaterial.GetTexture("_MainTex"),
+                "Cloned material should keep the original texture when it is frozen with Skip"
+            );
             CollectionAssert.AreEqual(
                 originalPixels,
                 originalTexture.GetPixels(),
@@ -1217,11 +1220,15 @@ namespace dev.limitex.avatar.compressor.tests
             return loadedTexture;
         }
 
+        private static string GetAssetGuid(Texture2D texture)
+        {
+            return AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(texture));
+        }
+
         /// <summary>
-        /// Verifies that compression was actually performed by checking that
-        /// the renderer uses a cloned material.
-        /// Note: Texture compression may be skipped based on preset settings (e.g., MinSourceSize),
-        /// so we only verify texture compression when explicitly requested.
+        /// Checks that the renderer now uses a cloned material. When verifyTextureCompression is
+        /// true, it also checks that the clone holds a compressed copy in _MainTex. Pass false
+        /// when the settings may skip the texture.
         /// </summary>
         private void AssertCompressionWasPerformed(
             Renderer renderer,
@@ -1244,19 +1251,17 @@ namespace dev.limitex.avatar.compressor.tests
             if (verifyTextureCompression)
             {
                 var textureOnClone = renderer.sharedMaterial.GetTexture("_MainTex") as Texture2D;
-                if (textureOnClone != null)
-                {
-                    Assert.AreNotSame(
-                        originalTexture,
-                        textureOnClone,
-                        "Cloned material should use compressed texture, not original"
-                    );
-                    Assert.That(
-                        textureOnClone.name,
-                        Does.Contain(CompressedSuffix),
-                        $"Compressed texture should have '{CompressedSuffix}' suffix"
-                    );
-                }
+                Assert.IsNotNull(textureOnClone, "Cloned material should keep a _MainTex texture");
+                Assert.AreNotSame(
+                    originalTexture,
+                    textureOnClone,
+                    "Cloned material should use compressed texture, not original"
+                );
+                Assert.That(
+                    textureOnClone.name,
+                    Does.Contain(CompressedSuffix),
+                    $"Compressed texture should have '{CompressedSuffix}' suffix"
+                );
             }
         }
 

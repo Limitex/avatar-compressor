@@ -150,7 +150,7 @@ namespace dev.limitex.avatar.compressor.tests
             var midGrayB = new Color(160f / 255f, 160f / 255f, 160f / 255f, 1f);
             var source = Track(CreateCheckerboardTexture(64, 64, midGrayA, midGrayB));
             source.Apply(false, true);
-            Assert.IsFalse(source.isReadable, "sanity: source must be non-readable");
+            Assert.IsFalse(source.isReadable, "Source should be non-readable");
 
             var cpuResult = Track(_cpuResizer.Resize(source, 16, 16, forceLinearOutput: false));
             var gpuResult = Track(_gpuResizer.Resize(source, 16, 16, forceLinearOutput: false));

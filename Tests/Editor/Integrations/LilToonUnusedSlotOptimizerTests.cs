@@ -39,16 +39,17 @@ namespace dev.limitex.avatar.compressor.tests
             Assert.That(
                 new LilToonUnusedSlotOptimizer().IsAvailable,
                 Is.True,
-                "lilToon is installed (its shader resolved) but the reflection bridge to "
-                    + "lilMaterialUtils.RemoveUnusedTexture did not — likely TypeName/MethodName "
-                    + "drift, a lilToon API change, or a failed VPM resolve. Every availability-gated "
-                    + "real-API test below would otherwise skip silently."
+                "The lilToon shader was found, but the reflection bridge to "
+                    + "lilMaterialUtils.RemoveUnusedTexture did not resolve. The type or method name "
+                    + "may be out of date, the lilToon API may have changed, or the package may have "
+                    + "failed to resolve. Without this check, every real-API test would be skipped."
             );
         }
 
-        // The absent path can't run in the lilToon-pinned project, so these run in the minimal CI
-        // variant. Shader-gated + Assert (not Assume) so a wrongly-available bridge fails, not skips.
-        #region lilToon absent (runs in the minimal CI variant)
+        // These tests only run in a project without lilToon. They look up the lilToon shader and
+        // fail with Assert, so a bridge that wrongly reports itself as available fails the test
+        // instead of skipping it.
+        #region lilToon absent (runs only in a project without lilToon)
 
         [Test]
         public void IsAvailable_False_WhenLilToonIsAbsent()
@@ -59,9 +60,9 @@ namespace dev.limitex.avatar.compressor.tests
             Assert.That(
                 new LilToonUnusedSlotOptimizer().IsAvailable,
                 Is.False,
-                "lilToon is not installed (its shader did not resolve), yet the reflection bridge "
-                    + "reported the API available. The optional-dependency guard is broken: the "
-                    + "feature would invoke a type that should be absent instead of passing through."
+                "The lilToon shader was not found, yet the reflection bridge reported the API as "
+                    + "available. The optional-dependency guard is broken, so the feature would call "
+                    + "a type that should be absent."
             );
         }
 
@@ -277,7 +278,8 @@ namespace dev.limitex.avatar.compressor.tests
                     Assert.That(
                         material.GetTexture("_EmissionMap"),
                         Is.Null,
-                        "lilToon should clear an off, non-animated slot — otherwise this test proves nothing."
+                        "lilToon should clear a slot whose feature is off and not animated. "
+                            + "Otherwise this test proves nothing."
                     );
 
                     Assert.That(
@@ -518,7 +520,7 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         [Test]
-        public void ShouldPreserveAudioLinkMask_HandlesNullArguments()
+        public void ShouldPreserveAudioLinkMask_False_WhenMaterialIsNull()
         {
             Assert.That(
                 LilToonUnusedSlotOptimizer.ShouldPreserveAudioLinkMask(
@@ -527,8 +529,12 @@ namespace dev.limitex.avatar.compressor.tests
                 ),
                 Is.False
             );
+        }
 
-            // A null animated array must not disable the static spectrum-mask preservation.
+        [Test]
+        public void ShouldPreserveAudioLinkMask_NullAnimatedProperties_StillAppliesStaticUvModeRules()
+        {
+            // A null animated array must not turn off the static spectrum-mask preservation.
             WithAudioLinkMaterial(
                 useAudioLink: 1f,
                 uvMode: 4f,

@@ -111,7 +111,7 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         [Test]
-        public void CloneAndReplace_SingleMaterial_CloneHasCorrectName()
+        public void CloneAndReplace_SingleMaterial_NamesCloneWithCloneSuffix()
         {
             var root = CreateGameObject("Root");
             var renderer = root.AddComponent<MeshRenderer>();

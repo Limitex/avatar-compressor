@@ -222,7 +222,7 @@ namespace dev.limitex.avatar.compressor.tests
 
         #endregion
 
-        #region Long Pattern Tests (32+ characters - fuzzy matching not supported)
+        #region Long Pattern Tests (over 31 characters, exact match only)
 
         [Test]
         public void Match_LongPatternExactMatch_ReturnsTrue()
@@ -261,18 +261,16 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         [Test]
-        public void Match_PatternAt31Chars_FuzzyStillWorks()
+        public void Match_PatternAt31Chars_AllowsOneError()
         {
-            // Pattern exactly at 31 chars should still support fuzzy matching
             string pattern31 = "abcdefghijklmnopqrstuvwxyz12345"; // 31 chars
             string textWithError = "prefix_abcdefghijklmnopqrstuvwxyz1X345_suffix";
             Assert.IsTrue(FuzzyMatcher.Match(textWithError, pattern31, maxErrors: 1));
         }
 
         [Test]
-        public void Match_PatternAt32Chars_FuzzyNotSupported()
+        public void Match_PatternAt32Chars_RequiresExactMatch()
         {
-            // Pattern at 32 chars exceeds limit - fuzzy not supported
             string pattern32 = "abcdefghijklmnopqrstuvwxyz123456"; // 32 chars
             string textWithError = "prefix_abcdefghijklmnopqrstuvwxyz1X3456_suffix";
             Assert.IsFalse(FuzzyMatcher.Match(textWithError, pattern32, maxErrors: 1));
