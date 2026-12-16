@@ -93,7 +93,7 @@ namespace dev.limitex.avatar.compressor.editor.texture
             if (result == null && _fallback != null)
             {
                 Debug.LogWarning(
-                    $"[TextureCompressor] GPU resize failed for '{source.name}'; "
+                    $"[Texture Compressor] GPU resize failed for '{source.name}'; "
                         + "falling back to CPU area averaging"
                 );
                 result = _fallback.Resize(source, targetWidth, targetHeight, forceLinearOutput);
@@ -192,7 +192,7 @@ namespace dev.limitex.avatar.compressor.editor.texture
             catch (System.Exception e)
             {
                 Debug.LogWarning(
-                    $"[TextureCompressor] GPU area average resize failed for '{source.name}': {e.Message}"
+                    $"[Texture Compressor] GPU area average resize failed for '{source.name}': {e.Message}"
                 );
                 return null;
             }
@@ -214,7 +214,7 @@ namespace dev.limitex.avatar.compressor.editor.texture
             if (!rt.Create())
             {
                 Debug.LogWarning(
-                    $"[TextureCompressor] Failed to allocate {width}x{height} UAV RenderTexture"
+                    $"[Texture Compressor] Failed to allocate {width}x{height} UAV RenderTexture"
                 );
                 Object.DestroyImmediate(rt);
                 return null;
@@ -239,7 +239,7 @@ namespace dev.limitex.avatar.compressor.editor.texture
             catch (System.Exception e)
             {
                 Debug.LogWarning(
-                    $"[TextureCompressor] Failed to destroy RenderTexture: {e.Message}"
+                    $"[Texture Compressor] Failed to destroy RenderTexture: {e.Message}"
                 );
             }
         }

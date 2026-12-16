@@ -66,7 +66,7 @@ namespace dev.limitex.avatar.compressor.editor.texture.integrations
             if (_removeUnusedTexture.Status == OptionalStaticMethod.ResolutionStatus.MethodNotFound)
             {
                 Debug.LogWarning(
-                    $"[LAC Texture Compressor] lilToon is installed, but {TypeName}.{MethodName}"
+                    $"[Texture Compressor] lilToon is installed, but {TypeName}.{MethodName}"
                         + "(Material, params string[]) was not found (requires lilToon 1.8.0 or "
                         + "newer). Unused texture slot removal is skipped."
                 );
@@ -102,7 +102,7 @@ namespace dev.limitex.avatar.compressor.editor.texture.integrations
             )
             {
                 Debug.LogWarning(
-                    "[LAC Texture Compressor] lilToon unused-texture removal failed: "
+                    "[Texture Compressor] lilToon unused-texture removal failed: "
                         + $"{error.Message}. Unused-slot detection is disabled "
                         + "for the rest of this build."
                 );

@@ -192,9 +192,8 @@ namespace dev.limitex.avatar.compressor.editor.texture
             }
             catch (System.Exception e)
             {
-                // Assume alpha exists on error to preserve quality
                 Debug.LogWarning(
-                    $"[TextureCompressor] Alpha detection failed, assuming alpha exists: {e.Message}"
+                    $"[Texture Compressor] Alpha detection failed, assuming alpha exists: {e.Message}"
                 );
                 return true;
             }

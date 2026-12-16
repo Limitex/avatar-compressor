@@ -152,7 +152,7 @@ namespace dev.limitex.avatar.compressor.editor.texture
                         ReleaseBuffer(resultBuffer);
                         ReleaseBuffer(intermediateBuffer);
                         Debug.LogWarning(
-                            $"[TextureCompressor] GPU analysis failed for '{texture.name}': {e.Message}"
+                            $"[Texture Compressor] GPU analysis failed for '{texture.name}': {e.Message}"
                         );
                         results[texture] = AnalysisConstants.DefaultComplexityScore;
                     }
@@ -170,7 +170,7 @@ namespace dev.limitex.avatar.compressor.editor.texture
                     else
                     {
                         Debug.LogWarning(
-                            $"[TextureCompressor] GPU readback failed for '{pending.Tex.name}', using default score"
+                            $"[Texture Compressor] GPU readback failed for '{pending.Tex.name}', using default score"
                         );
                         results[pending.Tex] = AnalysisConstants.DefaultComplexityScore;
                     }
@@ -499,7 +499,7 @@ namespace dev.limitex.avatar.compressor.editor.texture
             catch (System.Exception e)
             {
                 Debug.LogWarning(
-                    $"[TextureCompressor] Failed to release ComputeBuffer: {e.Message}"
+                    $"[Texture Compressor] Failed to release ComputeBuffer: {e.Message}"
                 );
             }
         }

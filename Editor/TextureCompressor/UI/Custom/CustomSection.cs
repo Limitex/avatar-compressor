@@ -494,7 +494,7 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
             AssetDatabase.SaveAssets();
 
             Debug.Log(
-                $"[Avatar Compressor] Saved settings to preset: {config.CustomPresetAsset.name}"
+                $"[Texture Compressor] Saved settings to preset: {config.CustomPresetAsset.name}"
             );
         }
 
@@ -536,7 +536,7 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
             EditorUtility.SetDirty(config);
 
             EditorGUIUtility.PingObject(newPreset);
-            Debug.Log($"[Avatar Compressor] Created new preset: {path}");
+            Debug.Log($"[Texture Compressor] Created new preset: {path}");
         }
 
         private static void UnlinkPreset(TextureCompressor config)

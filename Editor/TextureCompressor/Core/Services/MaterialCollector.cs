@@ -114,7 +114,7 @@ namespace dev.limitex.avatar.compressor.editor.texture
             catch (Exception ex)
             {
                 Debug.LogWarning(
-                    $"[MaterialCollector] Failed to collect materials from animations: {ex.Message}"
+                    $"[Texture Compressor] Failed to collect materials from animations: {ex.Message}"
                 );
             }
 

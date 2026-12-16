@@ -284,7 +284,7 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
                 }
                 EditorUtility.SetDirty(config);
                 Debug.Log(
-                    $"[TextureCompressor] Converted {converted} frozen texture entries from path to GUID."
+                    $"[Texture Compressor] Converted {converted} frozen texture entries from path to GUID."
                 );
             }
             EditorGUILayout.EndHorizontal();

@@ -55,7 +55,7 @@ namespace dev.limitex.avatar.compressor.editor.texture
                 if (pixels == null || pixels.Length == 0)
                 {
                     Debug.LogWarning(
-                        $"[TextureCompressor] No pixel data for '{texture.name}', using default analysis"
+                        $"[Texture Compressor] No pixel data for '{texture.name}', using default analysis"
                     );
                     results[texture] = AnalysisConstants.DefaultComplexityScore;
                     continue;
@@ -119,7 +119,7 @@ namespace dev.limitex.avatar.compressor.editor.texture
                     catch (System.Exception e)
                     {
                         Debug.LogWarning(
-                            $"[TextureCompressor] CPU analysis failed for '{item.TextureName}': {e.Message}"
+                            $"[Texture Compressor] CPU analysis failed for '{item.TextureName}': {e.Message}"
                         );
                         results[item.Texture] = AnalysisConstants.DefaultComplexityScore;
                     }

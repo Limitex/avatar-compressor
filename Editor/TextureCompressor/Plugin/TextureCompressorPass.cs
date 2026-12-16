@@ -72,7 +72,7 @@ namespace dev.limitex.avatar.compressor.editor.texture
             if (components.Length > 1)
             {
                 Debug.LogWarning(
-                    $"[LAC Texture Compressor] Multiple TextureCompressor components found ({components.Length}). "
+                    $"[Texture Compressor] Multiple TextureCompressor components found ({components.Length}). "
                         + "Only the first component's settings will be used.",
                     components[0]
                 );
@@ -86,8 +86,8 @@ namespace dev.limitex.avatar.compressor.editor.texture
                 if (!RuntimeUtil.IsAvatarRoot(component.transform))
                 {
                     Debug.LogWarning(
-                        $"[LAC Texture Compressor] Component on '{component.gameObject.name}' is not on the avatar root. "
-                            + "It is recommended to place the component on the avatar root GameObject.",
+                        $"[Texture Compressor] Component on '{component.gameObject.name}' is not on the avatar root. "
+                            + "Placing it on the avatar root GameObject is recommended.",
                         component
                     );
                 }
@@ -120,7 +120,7 @@ namespace dev.limitex.avatar.compressor.editor.texture
             catch (Exception ex)
             {
                 Debug.LogWarning(
-                    $"[LAC Texture Compressor] Failed to update animation references: {ex.Message}. "
+                    $"[Texture Compressor] Failed to update animation references: {ex.Message}. "
                         + "Some animation curves may reference original materials/textures."
                 );
             }

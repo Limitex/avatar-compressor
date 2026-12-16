@@ -162,7 +162,7 @@ namespace dev.limitex.avatar.compressor.editor.texture.integrations
                 if (version.HasValue)
                 {
                     Debug.LogWarning(
-                        "[LAC Texture Compressor] No graphics device is available "
+                        "[Texture Compressor] No graphics device is available "
                             + "(-nographics); texture baking is disabled for this build."
                     );
                 }
@@ -172,7 +172,7 @@ namespace dev.limitex.avatar.compressor.editor.texture.integrations
             if (version.HasValue && version.Value > SupportedVersionMax)
             {
                 Debug.LogWarning(
-                    "[LAC Texture Compressor] lilToon version "
+                    "[Texture Compressor] lilToon version "
                         + $"{version.Value} is newer than the tested version "
                         + $"({SupportedVersionMax}). Texture baking is disabled for this build."
                 );
@@ -185,7 +185,7 @@ namespace dev.limitex.avatar.compressor.editor.texture.integrations
             if (version.HasValue && _bakerShader == null)
             {
                 Debug.LogWarning(
-                    "[LAC Texture Compressor] lilToon is installed, but the baker shader "
+                    "[Texture Compressor] lilToon is installed, but the baker shader "
                         + $"'{BakerShaderName}' was not found or is not supported. "
                         + "Texture baking is disabled for this build."
                 );
@@ -197,7 +197,7 @@ namespace dev.limitex.avatar.compressor.editor.texture.integrations
             {
                 _bakerShader = null;
                 Debug.LogWarning(
-                    "[LAC Texture Compressor] The lilToon baker shader is present, but "
+                    "[Texture Compressor] The lilToon baker shader is present, but "
                         + "lilToon's version constant could not be read, so the "
                         + "supported-version guard cannot run. Texture baking is disabled "
                         + "for this build."

@@ -58,7 +58,7 @@ namespace dev.limitex.avatar.compressor.editor
                 catch (System.Exception e)
                 {
                     Debug.LogError(
-                        $"[AvatarCompressor] Skipping preferences section '{type.FullName}': {e}"
+                        $"[Avatar Compressor] Skipping preferences section '{type.FullName}': {e}"
                     );
                 }
             }

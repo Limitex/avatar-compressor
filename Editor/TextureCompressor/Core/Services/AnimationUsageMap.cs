@@ -128,7 +128,7 @@ namespace dev.limitex.avatar.compressor.editor.texture
             catch (Exception ex)
             {
                 Debug.LogWarning(
-                    $"[LAC Texture Compressor] Failed to scan animations for unused-slot detection: {ex.Message}. "
+                    $"[Texture Compressor] Failed to scan animations for unused-slot detection: {ex.Message}. "
                         + "Unused-slot detection will be skipped (all slots treated as used)."
                 );
                 return null;

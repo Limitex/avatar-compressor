@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Corrected editor UI text in all five languages that described behavior incorrectly, including the preset descriptions and several tooltips. The CPU backend option in Preferences is now labeled "CPU" instead of "Software".
+- Console messages now start with `[Texture Compressor]`, or with `[Avatar Compressor]` when they come from the editor code shared by all compressors.
 
 ### Fixed
 

@@ -151,9 +151,10 @@ namespace dev.limitex.avatar.compressor.editor.texture
                         _buildContextWarningShown = true;
                         Debug.LogWarning(
                             $"[{Name}] Material '{material.name}' is an asset file ({assetPath}). "
-                                + "This suggests usage outside NDMF build context. "
-                                + "While original asset files will NOT be modified, the Renderer's material "
-                                + "references will be changed. For non-destructive workflow, use the NDMF plugin."
+                                + "This suggests usage outside an NDMF build. "
+                                + "The asset files themselves are not modified, "
+                                + "but the Renderer's material references will be changed. "
+                                + "Use the NDMF plugin for a non-destructive workflow."
                         );
                         return;
                     }
@@ -344,7 +345,7 @@ namespace dev.limitex.avatar.compressor.editor.texture
                 {
                     var frozenInfo =
                         formatOverride.HasValue && formatOverride.Value != FrozenTextureFormat.Auto
-                            ? " [FROZEN]"
+                            ? " [frozen]"
                             : "";
                     Debug.Log(
                         $"[{Name}] {originalTexture.name}: "
@@ -367,8 +368,9 @@ namespace dev.limitex.avatar.compressor.editor.texture
                 {
                     _streamingMipmapsWarningShown = true;
                     Debug.LogWarning(
-                        $"[{Name}] Could not enable streaming mipmaps: "
-                            + "property 'm_StreamingMipmaps' not found. This may indicate a Unity version difference."
+                        $"[{Name}] Could not enable streaming mipmaps because the property "
+                            + "'m_StreamingMipmaps' was not found. "
+                            + "This Unity version may store the setting differently."
                     );
                 }
 

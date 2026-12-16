@@ -107,7 +107,7 @@ namespace dev.limitex.avatar.compressor.editor
             if (!AssetDatabase.IsValidFolder(LocalizationFolder))
             {
                 Debug.LogWarning(
-                    "[AvatarCompressor] Localization folder not found; UI will show raw keys."
+                    "[Avatar Compressor] Localization folder not found; UI will show raw keys."
                 );
                 return new List<(string, Func<string, string>)>();
             }
@@ -143,7 +143,7 @@ namespace dev.limitex.avatar.compressor.editor
                 if (problem != null)
                 {
                     Debug.LogWarning(
-                        $"[AvatarCompressor] Skipping localization file '{path}': {problem}."
+                        $"[Avatar Compressor] Skipping localization file '{path}': {problem}."
                     );
                     continue;
                 }

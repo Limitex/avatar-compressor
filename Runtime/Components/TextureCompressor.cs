@@ -90,7 +90,7 @@ namespace dev.limitex.avatar.compressor
             if (!IsValidDivisor(settings.Divisor))
             {
                 Debug.LogWarning(
-                    $"[TextureCompressor] Invalid divisor {settings.Divisor} for frozen texture. Using closest valid value."
+                    $"[Texture Compressor] Invalid divisor {settings.Divisor} for frozen texture. Using closest valid value."
                 );
                 settings.Divisor = GetClosestValidDivisor(settings.Divisor);
             }

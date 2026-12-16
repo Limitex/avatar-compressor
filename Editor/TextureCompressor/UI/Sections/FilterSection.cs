@@ -178,7 +178,7 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
                     )
                     {
                         Debug.LogWarning(
-                            $"[LAC] Texture '{newValue.name}' is already in the excluded list."
+                            $"[Texture Compressor] Texture '{newValue.name}' is already in the excluded list."
                         );
                         return false;
                     }

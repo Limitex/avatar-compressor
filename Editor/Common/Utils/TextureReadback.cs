@@ -61,7 +61,7 @@ namespace dev.limitex.avatar.compressor.editor
                 catch (System.Exception e)
                 {
                     Debug.LogWarning(
-                        $"[TextureCompressor] Failed to read back texture '{source.name}': {e.Message}"
+                        $"[Avatar Compressor] Failed to read back texture '{source.name}': {e.Message}"
                     );
                     return null;
                 }

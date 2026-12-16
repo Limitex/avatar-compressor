@@ -115,7 +115,7 @@ namespace dev.limitex.avatar.compressor.editor.texture
                 catch (System.Exception e)
                 {
                     Debug.LogWarning(
-                        $"[TextureCompressor] Failed to resize texture '{source.name}': {e.Message}"
+                        $"[Texture Compressor] Failed to resize texture '{source.name}': {e.Message}"
                     );
                     return null;
                 }
@@ -144,7 +144,7 @@ namespace dev.limitex.avatar.compressor.editor.texture
                 catch (System.Exception e)
                 {
                     Debug.LogWarning(
-                        $"[TextureCompressor] Failed to read pixels from readable texture: {e.Message}"
+                        $"[Texture Compressor] Failed to read pixels from readable texture: {e.Message}"
                     );
                     return new Color[0];
                 }

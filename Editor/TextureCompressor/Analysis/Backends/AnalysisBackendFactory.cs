@@ -37,7 +37,7 @@ namespace dev.limitex.avatar.compressor.editor.texture
                 catch (System.Exception e)
                 {
                     Debug.LogWarning(
-                        $"[AvatarCompressor] GPU analysis backend initialization failed, "
+                        $"[Texture Compressor] GPU analysis backend initialization failed, "
                             + $"falling back to CPU: {e}"
                     );
                 }
