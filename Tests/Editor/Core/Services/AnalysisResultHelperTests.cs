@@ -68,7 +68,7 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void BuildResult_EmissionHighScore_ClampsToOne()
         {
-            // score 0.95 / 0.9 = 1.0556... → clamped to 1.0
+            // Dividing this score by the boost divisor gives a value above 1.
             var result = Build(score: 0.95f, isEmission: true);
             Assert.That(result.NormalizedComplexity, Is.EqualTo(1f));
         }
@@ -76,7 +76,6 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void BuildResult_EmissionAndNormalMap_NoBoost()
         {
-            // When both isEmission and isNormalMap, no boost is applied
             var result = Build(score: 0.45f, isEmission: true, isNormalMap: true);
             Assert.That(result.NormalizedComplexity, Is.EqualTo(0.45f).Within(0.001f));
         }

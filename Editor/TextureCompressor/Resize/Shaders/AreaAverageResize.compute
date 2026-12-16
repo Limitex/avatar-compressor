@@ -14,11 +14,11 @@ uint _DstHeight;
 float _ScaleX;
 float _ScaleY;
 
-// When set (sRGB source whose output stays sRGB), the vertical kernel
-// re-encodes the averaged linear values back to sRGB so the readback bytes
-// match the source encoding. Cleared for linear sources and for forced-linear
-// output (normal maps). The GPU auto-decodes sRGB textures to linear on load,
-// so both passes average in linear space either way.
+// Set when the source is sRGB and the output stays sRGB. The vertical kernel then encodes the
+// averaged linear values back to sRGB so the readback bytes use the source's encoding. It is
+// cleared for linear sources and for output forced to linear, such as normal maps. The GPU decodes
+// sRGB textures to linear when a kernel reads them, so both passes average in linear space in
+// every case.
 uint _ReencodeSRGB;
 
 float3 LinearToSRGB(float3 c)
@@ -31,11 +31,10 @@ float3 LinearToSRGB(float3 c)
     );
 }
 
-// Resamples one axis for a single output index: box filter over the covered
-// source interval when downscaling, 2-tap bilinear interpolation when
-// upscaling (a box interval covers at most one source pixel there, which
-// would degenerate to nearest-neighbor replication).
-// Must match CpuAreaAverageResizer.BuildPlan.
+// Resamples one axis for a single output index. Downscaling uses a box filter over the source
+// interval that the output pixel covers. Upscaling uses 2-tap bilinear interpolation, because a
+// box interval there covers at most one source pixel and would only repeat it like nearest
+// neighbor. Must match CpuAreaAverageResizer.BuildPlan.
 float4 ResampleAxis(
     Texture2D<float4> tex,
     uint dstIndex,
@@ -47,9 +46,8 @@ float4 ResampleAxis(
 {
     float4 result = float4(0, 0, 0, 0);
 
-    // Each tap is clamped to [0,1] BEFORE weighting so HDR sources average the
-    // same as the CPU backend's 8-bit-clamped input (clamp-then-average, not
-    // average-then-clamp).
+    // Each tap is clamped to [0,1] before it is weighted. The CPU backend averages 8-bit input
+    // that is already clamped, so HDR sources only give the same result when the clamp comes first.
     if (scale < 1.0)
     {
         float c = (dstIndex + 0.5) * scale - 0.5;

@@ -10,32 +10,33 @@ namespace dev.limitex.avatar.compressor.editor
     /// <remarks>
     /// <para>
     /// This is the shared mechanism for integrations with packages that cannot be compile-time
-    /// dependencies (see <c>Editor/TextureCompressor/Integrations</c>). Reflection is deliberate:
-    /// asmdef Version Defines only react to packages registered in a manifest, while packages such
-    /// as lilToon are also distributed as <c>.unitypackage</c> straight into <c>Assets/</c>, and a
-    /// change in the external API must degrade to a skipped feature instead of a compile error in
-    /// the user's project.
+    /// dependencies (see <c>Editor/TextureCompressor/Integrations</c>). It uses reflection
+    /// because asmdef Version Defines only react to packages registered in a manifest, and
+    /// packages such as lilToon are also installed as a <c>.unitypackage</c> straight into
+    /// <c>Assets/</c>. With reflection, a change in the external API only turns the feature off
+    /// and never breaks compilation of the user's project.
     /// </para>
     /// <para>
-    /// <see cref="Status"/> reports how resolution went, letting callers distinguish "package not
-    /// installed" (expected: stay silent) from "package installed but incompatible" (surprising:
-    /// warn the user). A failed invocation disables the method for the lifetime of this instance
-    /// (<see cref="IsAvailable"/> becomes false) so a broken external API degrades to a single
-    /// warning rather than throwing at every call site — callers typically create one instance
-    /// per build, scoping the disable to that build.
+    /// <see cref="Status"/> tells callers whether the package is missing, which is normal and
+    /// needs no message, or installed but incompatible, which deserves a warning. A failed
+    /// invocation disables the method for the lifetime of this instance and
+    /// <see cref="IsAvailable"/> becomes false. A broken external API then produces only one
+    /// warning. Callers usually create one instance per build, which limits the disable to that
+    /// build.
     /// </para>
     /// </remarks>
     internal sealed class OptionalStaticMethod
     {
         internal enum ResolutionStatus
         {
-            /// <summary>The declaring type does not exist: the package is not installed.</summary>
+            /// <summary>The declaring type does not exist, so the package is not installed.</summary>
             TypeNotFound,
 
-            /// <summary>The type exists but no method matched: incompatible package version.</summary>
+            /// <summary>
+            /// The type exists but no method matches, so the installed version is incompatible.
+            /// </summary>
             MethodNotFound,
 
-            /// <summary>The method was resolved and can be invoked.</summary>
             Resolved,
         }
 
@@ -65,24 +66,22 @@ namespace dev.limitex.avatar.compressor.editor
         }
 
         /// <summary>
-        /// How constructor-time resolution went. Fixed at construction: a later invocation
-        /// failure turns <see cref="IsAvailable"/> false but does not change this value, so it
-        /// always answers "was the package there, and did its API match" rather than "is the
-        /// method currently usable".
+        /// The result of resolving the method in the constructor. A later invocation failure
+        /// turns <see cref="IsAvailable"/> false but leaves this value unchanged, so it only
+        /// tells whether the package was there and whether its API matched.
         /// </summary>
         public ResolutionStatus Status { get; }
 
         /// <summary>
-        /// True while the method can be invoked: resolution succeeded and no invocation has
-        /// failed yet.
+        /// True when resolution succeeded and no invocation has failed yet.
         /// </summary>
         public bool IsAvailable => _method != null;
 
         /// <summary>
-        /// Invokes the method. Returns false without invoking when <see cref="IsAvailable"/> is
-        /// false (<paramref name="error"/> stays null). When the call itself throws, the method
-        /// is disabled for the lifetime of this instance and <paramref name="error"/> carries the
-        /// unwrapped exception so the caller can log it once.
+        /// Returns false without invoking when <see cref="IsAvailable"/> is false, and
+        /// <paramref name="error"/> stays null. When the call throws, the method is disabled
+        /// for the lifetime of this instance and <paramref name="error"/> holds the unwrapped
+        /// exception so the caller can log it once.
         /// </summary>
         public bool TryInvoke(object[] arguments, out object result, out Exception error)
         {
@@ -106,9 +105,9 @@ namespace dev.limitex.avatar.compressor.editor
         }
 
         /// <summary>
-        /// Resolves a type from any loaded assembly, or null when the declaring package is not
-        /// installed. Shared with integrations that need more than a static method from the
-        /// optional package (e.g. reading a constant field).
+        /// Searches every loaded assembly and returns null when the package is not installed.
+        /// Integrations also call it directly when they need more than a static method from the
+        /// package, such as reading a constant field.
         /// </summary>
         public static Type FindType(string fullName)
         {

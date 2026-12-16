@@ -4,15 +4,12 @@ using UnityEngine;
 
 namespace dev.limitex.avatar.compressor.editor.texture.ui
 {
-    /// <summary>
-    /// Handles edit mode transitions with user confirmation dialogs.
-    /// Coordinates between PresetEditorState and the UI layer.
-    /// </summary>
     internal static class PresetEditTransition
     {
         /// <summary>
-        /// Validates edit state consistency and auto-exits edit mode if the preset became locked.
-        /// Call this at the start of UI drawing to ensure state is valid.
+        /// Leaves edit mode when the preset can no longer be edited directly, for example after it
+        /// was locked. The preset's settings are applied again, so unsaved edits are lost. Call it
+        /// before drawing the custom preset UI.
         /// </summary>
         public static void EnsureValidEditState(TextureCompressor config)
         {
@@ -34,11 +31,9 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
         }
 
         /// <summary>
-        /// Attempts to transition to edit mode, showing a confirmation dialog if unlinking is required.
-        /// Uses appropriate dialog messages based on the preset's restriction type.
-        /// Handles Undo registration and SetDirty automatically when unlinking.
+        /// When the preset has to be unlinked before editing, the user is asked to confirm first.
+        /// After an unlink, the current GUI pass ends through <see cref="GUIUtility.ExitGUI"/>.
         /// </summary>
-        /// <param name="config">The TextureCompressor configuration.</param>
         public static void TryEnterEditMode(TextureCompressor config)
         {
             if (config == null)

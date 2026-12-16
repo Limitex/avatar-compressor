@@ -7,10 +7,10 @@ namespace dev.limitex.avatar.compressor.editor.texture
     /// Clears texture slots that an external shader integration can prove are unused at runtime.
     /// </summary>
     /// <remarks>
-    /// This is the boundary between the build pipeline and an optional, externally-owned shader
-    /// package. Implementations wrap that package via reflection so the project compiles whether or
-    /// not it is installed; when it is absent they report <see cref="IsAvailable"/> = false and do
-    /// nothing. See the <c>Integrations</c> folder for concrete implementations.
+    /// The shader package behind an implementation is optional and is not a compile-time
+    /// dependency. Implementations call it through reflection, so the project compiles whether or
+    /// not the package is installed. When it is missing, <see cref="IsAvailable"/> is false and the
+    /// optimizer does nothing. Implementations live in the <c>Integrations</c> folder.
     /// </remarks>
     internal interface IUnusedSlotOptimizer
     {
@@ -20,16 +20,16 @@ namespace dev.limitex.avatar.compressor.editor.texture
         bool IsAvailable { get; }
 
         /// <summary>
-        /// Clears, in place, the texture slots that are provably unused on the given material.
-        /// Implementations decide which slots qualify and are expected to no-op on materials they
-        /// do not recognize. <paramref name="animatedProperties"/> lists material property names
-        /// driven by animation, which must never be treated as unused.
+        /// Clears the texture slots on the material that are provably unused. The material is
+        /// changed in place. Implementations decide which slots qualify and do nothing to
+        /// materials they do not recognize. <paramref name="animatedProperties"/> lists material
+        /// property names driven by animation, and those must never be treated as unused.
         /// </summary>
         /// <remarks>
-        /// Implementations may only <em>clear</em> slots (set them to <c>null</c>), never rebind
-        /// them to a different texture: <see cref="UnusedSlotPruner"/> restores protected slots
-        /// and counts dropped textures by comparing against a pre-call snapshot, and both assume
-        /// a slot is either untouched or nulled.
+        /// Implementations may set a slot to <c>null</c> but must not bind a different texture to
+        /// it. <see cref="UnusedSlotPruner"/> compares each slot with a snapshot taken before the
+        /// call to restore protected slots and count dropped textures, and that comparison assumes
+        /// a slot is either unchanged or null.
         /// </remarks>
         void ClearUnusedSlots(Material material, IReadOnlyCollection<string> animatedProperties);
     }

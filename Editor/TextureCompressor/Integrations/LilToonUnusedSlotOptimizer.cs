@@ -6,42 +6,38 @@ using UnityEngine;
 namespace dev.limitex.avatar.compressor.editor.texture.integrations
 {
     /// <summary>
-    /// Bridges to lilToon's official unused-texture remover
-    /// (<c>lilToon.lilMaterialUtils.RemoveUnusedTexture</c>) through reflection.
+    /// Clears unused texture slots by calling lilToon's own
+    /// <c>lilToon.lilMaterialUtils.RemoveUnusedTexture</c> through reflection.
     /// </summary>
     /// <remarks>
     /// <para>
-    /// lilToon is an optional, external package and is not a declared dependency of this project,
-    /// so it cannot be referenced at compile time. The API is resolved through
-    /// <see cref="OptionalStaticMethod"/>, which keeps the build green whether or not lilToon is
-    /// installed: when its types are absent, <see cref="IsAvailable"/> is false and every call is
-    /// a no-op (the unused-slot feature simply passes through).
+    /// lilToon is an optional package that this project does not declare as a dependency, so it
+    /// cannot be referenced at compile time. Looking the method up through
+    /// <see cref="OptionalStaticMethod"/> lets the project compile whether or not lilToon is
+    /// installed. When lilToon is missing, <see cref="IsAvailable"/> is false and every call does
+    /// nothing.
     /// </para>
     /// <para>
-    /// Delegating to lilToon's own API means the toggle → texture map is always lilToon's
-    /// authoritative, maintained logic rather than a copy that can drift. <c>RemoveUnusedTexture</c>
-    /// self-guards on the shader name, so it is safe to call on every material and only acts on
-    /// lilToon ones.
+    /// Calling lilToon's own method keeps the mapping from feature toggles to textures in step
+    /// with the installed lilToon. <c>RemoveUnusedTexture</c> checks the shader name itself, so it
+    /// can be called on every material and only changes lilToon materials.
     /// </para>
     /// <para>
-    /// Behavioral details of the lilToon API to be aware of: it also strips all serialized
-    /// properties not declared by the material's current shader (a bigger mutation than just
-    /// clearing texture slots — safe here because it only ever runs on build-time clones), and it
-    /// consults <c>animatedProperties</c> only for feature <em>toggles</em>. A slot whose texture
-    /// binding is animated but whose toggle is statically off is still cleared here; the texture
-    /// itself is kept in the build by <see cref="UnusedSlotPruner"/>, which restores slots holding
-    /// animation-referenced textures. The one inverted case (<c>_AudioLinkMask</c>) is guarded by
-    /// <see cref="ShouldPreserveAudioLinkMask"/>.
+    /// <c>RemoveUnusedTexture</c> also removes every serialized property that the material's
+    /// current shader does not declare. That changes more than the texture slots, which is
+    /// acceptable because the call only runs on build-time clones. It looks at
+    /// <c>animatedProperties</c> only for feature toggles, so a slot whose texture is animated
+    /// but whose toggle is off in the material is still cleared. <see cref="UnusedSlotPruner"/>
+    /// then keeps such a texture in the build by restoring slots that hold textures referenced by
+    /// animations.
     /// </para>
     /// <para>
-    /// Verified against lilToon source 1.8.0 through 2.3.2 (<c>lilMaterialUtils.cs</c>): the
-    /// <c>(Material, params string[])</c> overload first appears in 1.8.0, the AudioLink handling
-    /// is unchanged across that range, and <c>_AudioLinkMask</c> is the only slot where
-    /// <c>animatedProps</c> membership <em>clears</em> instead of protects. Other slots that
-    /// deviate from the plain toggle pattern (outline/fur slots cleared by shader name, the
-    /// two-toggle <c>_AudioLinkLocalMap</c>, the strength-gated <c>_MainGradationTex</c>, the
-    /// Cubemap <c>_ReflectionCubeTex</c>) all consult <c>animatedProps</c> the protective way or
-    /// not at all, so they need no compensation here.
+    /// <c>_AudioLinkMask</c> needs its own handling, described in
+    /// <see cref="ShouldPreserveAudioLinkMask"/>. The other slots that do not follow the plain
+    /// toggle pattern are the outline and fur slots that lilToon clears by shader name, the
+    /// two-toggle <c>_AudioLinkLocalMap</c>, the strength-gated <c>_MainGradationTex</c> and the
+    /// cubemap <c>_ReflectionCubeTex</c>. lilToon consults <c>animatedProperties</c> for them in
+    /// the protective way or not at all, so they need no compensation here.
     /// </para>
     /// </remarks>
     internal sealed class LilToonUnusedSlotOptimizer : IUnusedSlotOptimizer
@@ -64,9 +60,9 @@ namespace dev.limitex.avatar.compressor.editor.texture.integrations
                 typeof(string[])
             );
 
-            // TypeNotFound means lilToon is not installed: documented silent pass-through.
-            // MethodNotFound must be distinguished from it: the user has the feature toggle on and
-            // lilToon present, so a silent no-op would look like success.
+            // TypeNotFound means lilToon is not installed, and the feature then does nothing
+            // without a warning. MethodNotFound means lilToon is installed and the user turned the
+            // feature on, so doing nothing silently would look like success.
             if (_removeUnusedTexture.Status == OptionalStaticMethod.ResolutionStatus.MethodNotFound)
             {
                 Debug.LogWarning(
@@ -94,9 +90,9 @@ namespace dev.limitex.avatar.compressor.editor.texture.integrations
                 ? material.GetTexture(AudioLinkMaskProperty)
                 : null;
 
-            // A failed invocation self-disables (IsAvailable turns false), so a broken lilToon API
-            // degrades to this one warning instead of throwing or spamming for the rest of the
-            // build. The guard above guarantees error is non-null here.
+            // After a failed call OptionalStaticMethod disables itself and IsAvailable turns
+            // false. A broken lilToon API logs this warning once, and later materials return at
+            // the guard above. That guard also means error is never null here.
             if (
                 !_removeUnusedTexture.TryInvoke(
                     new object[] { material, animated },
@@ -118,13 +114,11 @@ namespace dev.limitex.avatar.compressor.editor.texture.integrations
 
         /// <summary>
         /// lilToon's <c>RemoveUnusedTexture</c> keeps <c>_AudioLinkMask</c> only when
-        /// <c>_AudioLinkUVMode</c> is statically 3 (Mask), but the shader samples the mask in
-        /// modes 3 <em>and</em> 4 (Spectrum Mask), and it also treats an <em>animated</em> UV mode
-        /// as a reason to clear the mask — the inverse of every other slot, where presence in
-        /// <c>animatedProps</c> protects the texture. So the mask must be preserved whenever the
-        /// AudioLink feature can be active (toggle statically on, or animated) and the mask can be
-        /// sampled at runtime (mode statically 4, or the mode is animated and can land on 3/4).
-        /// Static mode 3 needs no preservation: lilToon keeps it itself.
+        /// <c>_AudioLinkUVMode</c> is set to 3 (Mask) in the material. The shader also samples the
+        /// mask in mode 4 (Spectrum Mask). It even clears the mask when the UV mode is
+        /// animated, although an animated property usually protects a texture. So the mask is kept
+        /// whenever AudioLink can be active, with its toggle on or animated, and the mode is 4 or
+        /// is animated. Mode 3 needs nothing here because lilToon keeps the mask itself.
         /// </summary>
         public static bool ShouldPreserveAudioLinkMask(
             Material material,

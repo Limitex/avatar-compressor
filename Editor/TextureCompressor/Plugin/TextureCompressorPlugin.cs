@@ -7,9 +7,6 @@ using nadena.dev.ndmf.animator;
 
 namespace dev.limitex.avatar.compressor.editor.texture
 {
-    /// <summary>
-    /// NDMF plugin that integrates TextureCompressorService into the avatar build pipeline.
-    /// </summary>
     internal sealed class TextureCompressorPlugin : Plugin<TextureCompressorPlugin>
     {
         public override string DisplayName => "LAC Texture Compressor";

@@ -254,7 +254,7 @@ namespace dev.limitex.avatar.compressor.tests
             Color[] pixels = new Color[count];
             float[] grayscale = new float[count];
 
-            // Flat normal pointing up: (0, 0, 1) encoded as (0.5, 0.5, 1.0)
+            // A flat normal (0, 0, 1) is stored as the color (0.5, 0.5, 1.0).
             Color flatNormal = new Color(0.5f, 0.5f, 1f, 1f);
 
             for (int i = 0; i < count; i++)
@@ -283,7 +283,6 @@ namespace dev.limitex.avatar.compressor.tests
 
             for (int i = 0; i < count; i++)
             {
-                // Random normals encoded as RGB
                 float r = (float)random.NextDouble();
                 float g = (float)random.NextDouble();
                 float b = (float)random.NextDouble() * 0.5f + 0.5f; // Z always positive

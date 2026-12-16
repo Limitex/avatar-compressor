@@ -3,31 +3,20 @@ using System.Collections.Generic;
 namespace dev.limitex.avatar.compressor.editor.texture
 {
     /// <summary>
-    /// Known texture property names from common VRChat shaders.
-    /// Provides both property recognition (known vs unknown) and category classification
-    /// (Main, Normal, Emission, Other) from a single source of truth.
+    /// Texture property names of common VRChat shaders, each with its category.
     ///
-    /// Each property is defined once per shader with its category, eliminating the risk
-    /// of a property being "known" but missing a category assignment (or vice versa).
+    /// The "skip unknown uncompressed textures" option uses this list to decide which properties
+    /// are known. An uncompressed texture on an unknown property may hold non-visual data, such
+    /// as SPS bake data, masks or lookup tables, and compression could corrupt it.
     ///
-    /// Property recognition is used by the "skip unknown uncompressed textures" safety feature.
-    /// Uncompressed textures assigned to unknown properties may contain non-visual data
-    /// (e.g., SPS bake data, masks, lookup tables), where compression could corrupt the data.
+    /// The categories drive the per-type processing toggles, which let users turn compression
+    /// on or off for main, normal, emission and other textures.
     ///
-    /// Category classification is used by per-type processing toggles to let users
-    /// selectively enable or disable compression for each texture category.
-    ///
-    /// Sources verified against actual repositories:
-    ///   - Unity Standard / URP / HDRP (built-in shader documentation)
-    ///   - lilToon (https://github.com/lilxyzw/lilToon)
-    ///   - Poiyomi Toon Shader (https://github.com/poiyomi/PoiyomiToonShader)
-    ///   - UTS2 (https://github.com/unity3d-jp/UnityChanToonShaderVer2_Project)
+    /// The property names come from the property declarations of Unity's Standard, URP and HDRP
+    /// shaders, lilToon, Poiyomi Toon Shader and Unity-Chan Toon Shader 2 (UTS).
     /// </summary>
     internal static class TexturePropertyDefinitions
     {
-        /// <summary>
-        /// Unity Standard / URP / HDRP texture properties.
-        /// </summary>
         private static readonly (
             string Name,
             TexturePropertyCategory Category
@@ -70,9 +59,6 @@ namespace dev.limitex.avatar.compressor.editor.texture
             ("_TransmissionMaskMap", TexturePropertyCategory.Other),
         };
 
-        /// <summary>
-        /// lilToon shader texture properties.
-        /// </summary>
         private static readonly (
             string Name,
             TexturePropertyCategory Category
@@ -138,9 +124,6 @@ namespace dev.limitex.avatar.compressor.editor.texture
             ("_MainGradationTex", TexturePropertyCategory.Other),
         };
 
-        /// <summary>
-        /// Poiyomi Toon Shader texture properties.
-        /// </summary>
         private static readonly (
             string Name,
             TexturePropertyCategory Category
@@ -157,7 +140,8 @@ namespace dev.limitex.avatar.compressor.editor.texture
             ("_BlueTexture", TexturePropertyCategory.Other),
             ("_GreenTexture", TexturePropertyCategory.Other),
             ("_RedTexture", TexturePropertyCategory.Other),
-            ("_RedTexure", TexturePropertyCategory.Other), // typo variant in v7.3
+            // Some Poiyomi versions misspell _RedTexture this way.
+            ("_RedTexure", TexturePropertyCategory.Other),
             ("_BackFaceTexture", TexturePropertyCategory.Other),
             ("_BackFaceMask", TexturePropertyCategory.Other),
             ("_DetailTex", TexturePropertyCategory.Other),
@@ -320,9 +304,6 @@ namespace dev.limitex.avatar.compressor.editor.texture
             ("_VideoGameboyRamp", TexturePropertyCategory.Other),
         };
 
-        /// <summary>
-        /// UTS2 (UnityChanToonShader) texture properties.
-        /// </summary>
         private static readonly (
             string Name,
             TexturePropertyCategory Category
@@ -351,9 +332,8 @@ namespace dev.limitex.avatar.compressor.editor.texture
         };
 
         /// <summary>
-        /// Maps each known property name to its category.
-        /// Built from per-shader definitions; the first shader to register a property
-        /// determines its category (Unity → lilToon → Poiyomi → UTS).
+        /// When several shaders declare the same property name, the shader registered first in
+        /// the static constructor decides its category.
         /// </summary>
         private static readonly Dictionary<string, TexturePropertyCategory> CategoryMap;
 
@@ -377,17 +357,13 @@ namespace dev.limitex.avatar.compressor.editor.texture
             }
         }
 
-        /// <summary>
-        /// Returns true if the given property name is a known, compressible texture property.
-        /// </summary>
         public static bool IsKnownTextureProperty(string propertyName)
         {
             return propertyName != null && CategoryMap.ContainsKey(propertyName);
         }
 
         /// <summary>
-        /// Returns the category for the given texture property name.
-        /// Properties not in the known set return Other.
+        /// Returns Other for property names that are not in the list.
         /// </summary>
         public static TexturePropertyCategory GetCategory(string propertyName)
         {

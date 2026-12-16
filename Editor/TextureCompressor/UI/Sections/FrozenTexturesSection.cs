@@ -6,26 +6,18 @@ using UnityEngine;
 
 namespace dev.limitex.avatar.compressor.editor.texture.ui
 {
-    /// <summary>
-    /// Draws the frozen textures section for manual texture overrides.
-    /// Owns its own search box and all UI state.
-    /// </summary>
     internal sealed class FrozenTexturesSection
     {
         private readonly SearchBoxControl _searchBox = new();
         private bool _showSection = true;
         private Vector2 _scrollPosition;
 
-        /// <summary>
-        /// Draws the frozen textures section with search filtering.
-        /// </summary>
         public void Draw(TextureCompressor config)
         {
             int frozenCount = config.FrozenTextures.Count;
             bool isSearching = _searchBox.IsSearching;
             int filteredCount = _searchBox.CountMatches(config.FrozenTextures, MatchesFrozenSearch);
 
-            // Show filtered count in header when searching
             string headerText =
                 isSearching && filteredCount != frozenCount
                     ? AvatarCompressorLocalization.Tr(
@@ -52,10 +44,8 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
                 return;
             }
 
-            // Search box for frozen textures
             _searchBox.Draw(filteredCount, frozenCount);
 
-            // Show "no results" message when searching with no matches
             if (isSearching && filteredCount == 0)
             {
                 EditorGUILayout.HelpBox(
@@ -69,7 +59,6 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
 
             DrawLegacyPathMigrationUI(config);
 
-            // Only use ScrollView when there are many visible items (3+)
             bool useScrollView = filteredCount >= 3;
 
             if (useScrollView)
@@ -84,7 +73,6 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
             {
                 var frozen = config.FrozenTextures[i];
 
-                // Skip items that don't match search
                 if (isSearching && !MatchesFrozenSearch(frozen))
                     continue;
 
@@ -96,7 +84,6 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
                 EditorGUILayout.EndScrollView();
             }
 
-            // Show hidden count when searching
             if (isSearching && filteredCount < frozenCount)
             {
                 EditorDrawUtils.DrawHiddenCount(frozenCount - filteredCount);
@@ -113,7 +100,6 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
 
             EditorGUILayout.BeginHorizontal(EditorStyles.helpBox);
 
-            // Resolve path from GUID for display and loading (cached)
             string assetPath = GuidPathCache.GetPath(frozen.TextureGuid);
             var texture = !string.IsNullOrEmpty(assetPath)
                 ? AssetDatabase.LoadAssetAtPath<Texture2D>(assetPath)
@@ -130,7 +116,6 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
 
             EditorGUILayout.BeginVertical();
 
-            // Header row with texture name and unfreeze button
             EditorGUILayout.BeginHorizontal();
 
             string textureName = !string.IsNullOrEmpty(assetPath)
@@ -154,7 +139,6 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
 
             EditorGUILayout.EndHorizontal();
 
-            // Warning if texture asset is missing
             if (texture == null)
             {
                 var savedColor = GUI.color;
@@ -168,7 +152,6 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
                 GUI.color = savedColor;
             }
 
-            // Skip checkbox
             EditorGUI.BeginChangeCheck();
             bool skip = EditorGUILayout.Toggle(
                 AvatarCompressorLocalization.Tr("TextureCompressor:prop:frozenSkipCompression"),
@@ -181,10 +164,8 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
                 EditorUtility.SetDirty(config);
             }
 
-            // Disable divisor and format controls when skip is enabled
             EditorGUI.BeginDisabledGroup(frozen.Skip);
 
-            // Divisor selection
             EditorGUILayout.BeginHorizontal();
             EditorGUILayout.LabelField(
                 AvatarCompressorLocalization.Tr("TextureCompressor:prop:frozenDivisor"),
@@ -211,7 +192,6 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
 
             EditorGUILayout.EndHorizontal();
 
-            // Format selection
             EditorGUILayout.BeginHorizontal();
             EditorGUILayout.LabelField(
                 AvatarCompressorLocalization.Tr("TextureCompressor:prop:frozenFormat"),
@@ -238,7 +218,7 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
             EditorGUILayout.EndVertical();
             EditorGUILayout.EndHorizontal();
 
-            // Handle removal after layout is complete
+            // Remove the entry only after its layout groups have been closed.
             if (shouldRemove)
             {
                 Undo.RecordObject(config, "Unfreeze Texture");

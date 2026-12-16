@@ -24,7 +24,6 @@ namespace dev.limitex.avatar.compressor.tests
             _createdObjects = new List<Object>();
             _createdAssetPaths = new List<string>();
 
-            // Ensure test folder exists
             if (!AssetDatabase.IsValidFolder(TestAssetFolder))
             {
                 AssetDatabase.CreateFolder("Assets", "_LAC_TMP");
@@ -43,7 +42,6 @@ namespace dev.limitex.avatar.compressor.tests
             }
             _createdObjects.Clear();
 
-            // Delete created asset files
             foreach (var path in _createdAssetPaths)
             {
                 if (
@@ -56,7 +54,6 @@ namespace dev.limitex.avatar.compressor.tests
             }
             _createdAssetPaths.Clear();
 
-            // Clean up test folder if empty
             if (AssetDatabase.IsValidFolder(TestAssetFolder))
             {
                 var remaining = AssetDatabase.FindAssets("", new[] { TestAssetFolder });
@@ -348,7 +345,6 @@ namespace dev.limitex.avatar.compressor.tests
 
             Assert.AreEqual(1, result.Count);
             Assert.IsTrue(result.ContainsKey(sharedTexture));
-            // Should have 2 references
             Assert.AreEqual(2, result[sharedTexture].References.Count);
         }
 
@@ -406,9 +402,8 @@ namespace dev.limitex.avatar.compressor.tests
 
         #region Texture Type Classification Tests
 
-        // Note: _BaseMap, _NormalMap, _EmissiveMap are URP shader properties.
-        // Standard shader uses _MainTex, _BumpMap, _EmissionMap instead.
-        // Tests for those properties are covered by single texture tests above.
+        // These materials use the Standard shader, so URP names such as _BaseMap cannot be
+        // set on them. TexturePropertyDefinitionsTests covers the categories of those names.
 
         [Test]
         public void Collect_DetailNormalMapProperty_ClassifiedAsNormal()
@@ -539,7 +534,6 @@ namespace dev.limitex.avatar.compressor.tests
             var material = CreateMaterial();
             var sharedTexture = CreateTexture(128, 128);
 
-            // Use same texture as both main and bump map
             material.SetTexture("_MainTex", sharedTexture);
             material.SetTexture("_BumpMap", sharedTexture);
             renderer.sharedMaterial = material;
@@ -547,7 +541,6 @@ namespace dev.limitex.avatar.compressor.tests
             var result = _collector.Collect(root);
 
             Assert.AreEqual(1, result.Count);
-            // Should be classified as normal map (priority)
             Assert.IsTrue(result[sharedTexture].IsNormalMap);
         }
 
@@ -630,11 +623,9 @@ namespace dev.limitex.avatar.compressor.tests
             var renderer = root.AddComponent<MeshRenderer>();
             renderer.sharedMaterial = existingMaterial;
 
-            // First collect from renderer
             var textures = _collector.Collect(root);
             Assert.AreEqual(1, textures.Count);
 
-            // Now add additional material
             var additionalMaterial = CreateMaterial();
             var additionalTexture = CreateTexture(128, 128);
             additionalMaterial.SetTexture("_MainTex", additionalTexture);
@@ -661,7 +652,6 @@ namespace dev.limitex.avatar.compressor.tests
             Assert.AreEqual(1, textures.Count);
             Assert.AreEqual(1, textures[sharedTexture].References.Count);
 
-            // Add second material with same texture
             _collector.CollectFromMaterials(new Material[] { material2 }, textures);
 
             Assert.AreEqual(1, textures.Count);
@@ -679,7 +669,8 @@ namespace dev.limitex.avatar.compressor.tests
             _collector.CollectFromMaterials(new Material[] { material }, textures);
 
             Assert.AreEqual(1, textures.Count);
-            // Renderer should be null for animation-referenced materials
+            // Materials passed to CollectFromMaterials come from animations, so they have
+            // no renderer to record.
             Assert.IsNull(textures[texture].References[0].Renderer);
         }
 
@@ -707,7 +698,6 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void CollectFromMaterials_WithCollectAllTrue_IncludesSkippedTextures()
         {
-            // Use collector that skips small textures
             var collector = new TextureCollector(256, 0, true, true, true, true, true);
 
             var material = CreateMaterial();
@@ -726,7 +716,6 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void CollectFromMaterials_WithCollectAllFalse_ExcludesSkippedTextures()
         {
-            // Use collector that skips small textures
             var collector = new TextureCollector(256, 0, true, true, true, true, true);
 
             var material = CreateMaterial();
@@ -751,14 +740,12 @@ namespace dev.limitex.avatar.compressor.tests
             material.SetTexture("_MainTex", texture);
 
             var textures = new Dictionary<Texture2D, TextureInfo>();
-            // Pass same material multiple times
             _collector.CollectFromMaterials(
                 new Material[] { material, material, material },
                 textures
             );
 
             Assert.AreEqual(1, textures.Count);
-            // Should have only 1 reference since Distinct() is used
             Assert.AreEqual(1, textures[texture].References.Count);
         }
 
@@ -903,8 +890,7 @@ namespace dev.limitex.avatar.compressor.tests
 
             var result = _collector.CollectAll(root);
 
-            // Even CollectAll should skip EditorOnly objects
-            // because they are stripped from build
+            // EditorOnly objects are stripped from the build, so CollectAll leaves them out too.
             Assert.AreEqual(0, result.Count);
         }
 
@@ -926,7 +912,6 @@ namespace dev.limitex.avatar.compressor.tests
             var normalMaterial = CreateMaterial();
             var sharedTexture = CreateTexture(128, 128);
 
-            // Same texture used by both materials
             editorOnlyMaterial.SetTexture("_MainTex", sharedTexture);
             normalMaterial.SetTexture("_MainTex", sharedTexture);
 
@@ -937,7 +922,6 @@ namespace dev.limitex.avatar.compressor.tests
 
             Assert.AreEqual(1, result.Count);
             Assert.IsTrue(result.ContainsKey(sharedTexture));
-            // Should only have 1 reference (from normal child)
             Assert.AreEqual(1, result[sharedTexture].References.Count);
             Assert.AreEqual(normalMaterial, result[sharedTexture].References[0].Material);
         }
@@ -1306,14 +1290,14 @@ namespace dev.limitex.avatar.compressor.tests
             var root = CreateGameObject("Root");
             var renderer = root.AddComponent<MeshRenderer>();
             var material = CreateMaterialWithUnknownProperty();
-            var texture = CreateTexture(128, 128); // RGBA32 - uncompressed
+            var texture = CreateTexture(128, 128);
 
             material.SetTexture("_CustomDataMap", texture);
             renderer.sharedMaterial = material;
 
             var result = collector.Collect(root);
 
-            // RGBA32 is uncompressed, so it should be skipped on unknown properties
+            // CreateTexture makes an RGBA32 texture, which is uncompressed.
             Assert.AreEqual(0, result.Count);
         }
 
@@ -1332,7 +1316,7 @@ namespace dev.limitex.avatar.compressor.tests
 
             var root = CreateGameObject("Root");
             var renderer = root.AddComponent<MeshRenderer>();
-            var material = CreateMaterial(); // Standard shader - _MainTex is known
+            var material = CreateMaterial();
             var texture = CreateRGBTexture(128, 128);
 
             material.SetTexture("_MainTex", texture);
@@ -1375,7 +1359,6 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void Collect_SkipEnabledCollector_SkipsUnknownUncompressedProperty()
         {
-            // _collector is initialized with skipUnknownUncompressedTextures=true
             var root = CreateGameObject("Root");
             var renderer = root.AddComponent<MeshRenderer>();
             var material = CreateMaterialWithUnknownProperty();
@@ -1431,7 +1414,7 @@ namespace dev.limitex.avatar.compressor.tests
 
             var result = collector.Collect(root);
 
-            // DXT5 is a compressed format, so it should not be skipped
+            // DXT5 is already compressed, so the unknown-property check does not apply.
             Assert.AreEqual(1, result.Count);
         }
 
@@ -1458,7 +1441,7 @@ namespace dev.limitex.avatar.compressor.tests
 
             var result = collector.Collect(root);
 
-            // Single-channel formats have no alpha and are likely data textures — should be skipped
+            // R8 is an uncompressed format, so the unknown-property check skips it.
             Assert.AreEqual(0, result.Count);
         }
 
@@ -1478,7 +1461,6 @@ namespace dev.limitex.avatar.compressor.tests
             var root = CreateGameObject("Root");
             var renderer = root.AddComponent<MeshRenderer>();
 
-            // Create a shader with both a known (_MainTex) and unknown (_CustomDataMap) property
             var shader = ShaderUtil.CreateShaderAsset(
                 "Shader \"Hidden/Test/"
                     + System.Guid.NewGuid().ToString("N")
@@ -1502,8 +1484,7 @@ namespace dev.limitex.avatar.compressor.tests
 
             var result = collector.Collect(root);
 
-            // Texture is referenced by a known property, so it should be processed
-            // even though it is also referenced by an unknown property
+            // One reference from a known property is enough for the texture to be processed.
             Assert.AreEqual(1, result.Count);
             Assert.IsTrue(result.ContainsKey(texture));
             Assert.IsTrue(result[texture].IsProcessed);
@@ -1525,9 +1506,8 @@ namespace dev.limitex.avatar.compressor.tests
             var root = CreateGameObject("Root");
             var renderer = root.AddComponent<MeshRenderer>();
 
-            // Create a shader with both unknown and known properties.
-            // The unknown property is listed first to exercise the upgrade path
-            // when CollectAll adds skipped textures to the dictionary.
+            // The unknown property is declared first, so CollectAll records the texture as
+            // skipped and _MainTex then has to upgrade it.
             var shader = ShaderUtil.CreateShaderAsset(
                 "Shader \"Hidden/Test/"
                     + System.Guid.NewGuid().ToString("N")
@@ -1551,8 +1531,6 @@ namespace dev.limitex.avatar.compressor.tests
 
             var result = collector.CollectAll(root);
 
-            // Even though the texture was initially encountered on an unknown property,
-            // the known property (_MainTex) should upgrade it to processed
             Assert.AreEqual(1, result.Count);
             Assert.IsTrue(result.ContainsKey(texture));
             Assert.IsTrue(result[texture].IsProcessed);
@@ -1562,7 +1540,8 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void CollectAll_SameTextureOnUnknownAndDisabledKnownProperty_StaysSkipped()
         {
-            // Main textures disabled — known property should not upgrade
+            // Main textures are disabled, so _MainTex cannot upgrade the texture that
+            // _CustomDataMap skipped.
             var collector = new TextureCollector(
                 64,
                 0,
@@ -1599,7 +1578,6 @@ namespace dev.limitex.avatar.compressor.tests
 
             var result = collector.CollectAll(root);
 
-            // Known property type is disabled, so the upgrade should not trigger
             Assert.AreEqual(1, result.Count);
             Assert.IsTrue(result.ContainsKey(texture));
             Assert.IsFalse(result[texture].IsProcessed);
@@ -1609,7 +1587,6 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void Collect_SameTextureOnUnknownAndDisabledKnownProperty_IsSkipped()
         {
-            // Main textures disabled — known property should not upgrade
             var collector = new TextureCollector(
                 64,
                 0,
@@ -1646,16 +1623,17 @@ namespace dev.limitex.avatar.compressor.tests
 
             var result = collector.Collect(root);
 
-            // Both properties fail: unknown+uncompressed and disabled type — texture is excluded
+            // _CustomDataMap fails the unknown-property check and _MainTex fails the type filter,
+            // so neither reference lets the texture through.
             Assert.AreEqual(0, result.Count);
         }
 
         [Test]
         public void CollectAll_FilteredByTypeThenUnknownUncompressed_StaysSkipped()
         {
-            // Regression: a texture first skipped as FilteredByType (disabled Main)
-            // must NOT be upgraded by a later unknown+uncompressed property even when
-            // processOtherTextures is enabled and skipUnknownUncompressedTextures is on.
+            // _MainTex is declared first and skips the texture as FilteredByType because main
+            // textures are disabled. _CustomDataMap comes second and cannot upgrade it, because
+            // an uncompressed texture on an unknown property fails its own check.
             var collector = new TextureCollector(
                 64,
                 0,
@@ -1669,8 +1647,6 @@ namespace dev.limitex.avatar.compressor.tests
             var root = CreateGameObject("Root");
             var renderer = root.AddComponent<MeshRenderer>();
 
-            // _MainTex is listed first (disabled type → FilteredByType),
-            // _CustomDataMap is listed second (unknown + uncompressed).
             var shader = ShaderUtil.CreateShaderAsset(
                 "Shader \"Hidden/Test/"
                     + System.Guid.NewGuid().ToString("N")
@@ -1704,7 +1680,6 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void Collect_FilteredByTypeThenUnknownUncompressed_IsSkipped()
         {
-            // Same scenario as above but using Collect (non-collectAll mode).
             var collector = new TextureCollector(
                 64,
                 0,
@@ -1741,16 +1716,14 @@ namespace dev.limitex.avatar.compressor.tests
 
             var result = collector.Collect(root);
 
-            // Texture should not appear — both properties fail property-dependent checks.
             Assert.AreEqual(0, result.Count);
         }
 
         [Test]
         public void CollectAll_OtherDisabledWithSkipEnabled_UnknownPropertyGetsFilteredByType()
         {
-            // When processOtherTextures is false, unknown properties should be
-            // FilteredByType regardless of skipUnknownUncompressedTextures setting,
-            // because the type check runs before the unknown-uncompressed check.
+            // With processOtherTextures off, an unknown property is skipped as FilteredByType
+            // whatever skipUnknownUncompressedTextures says, because the type check runs first.
             var collector = new TextureCollector(
                 64,
                 0,
@@ -1810,8 +1783,8 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void Collect_ReplacedTexture_ResolvesOriginalAssetPath()
         {
-            // Simulate: an upstream NDMF plugin replaced the original asset texture
-            // with a runtime copy. ObjectRegistry maps the runtime copy back to the original.
+            // This mimics an upstream NDMF plugin that replaced the asset texture with a
+            // runtime copy and registered the replacement in ObjectRegistry.
             var originalAssetTexture = CreateTexture(128, 128);
             var runtimeReplacement = CreateRuntimeTexture(128, 128);
 
@@ -1830,8 +1803,8 @@ namespace dev.limitex.avatar.compressor.tests
 
                 var result = collector.Collect(root);
 
-                // The runtime texture should be collected and processed
-                // because the registry maps it back to an asset with a valid path
+                // The registry maps the runtime copy back to an asset that has a path,
+                // so the copy is processed.
                 Assert.AreEqual(1, result.Count);
                 Assert.IsTrue(result.ContainsKey(runtimeReplacement));
                 Assert.IsTrue(result[runtimeReplacement].IsProcessed);
@@ -1890,7 +1863,6 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void Collect_ReplacedTexture_NotRegistered_SkipsAsRuntimeGenerated()
         {
-            // Runtime texture exists but is not registered in ObjectRegistry
             var runtimeTexture = CreateRuntimeTexture(128, 128);
 
             var registry = new ObjectRegistry(null);
@@ -1923,7 +1895,8 @@ namespace dev.limitex.avatar.compressor.tests
             {
                 ObjectRegistry.RegisterReplacedObject(originalAssetTexture, runtimeReplacement);
 
-                // The original asset is in the test folder — exclude it
+                // The original asset lives in the test folder, so excluding that folder
+                // must also skip the runtime replacement.
                 var collector = new TextureCollector(
                     64,
                     0,
@@ -2141,20 +2114,16 @@ namespace dev.limitex.avatar.compressor.tests
             texture.SetPixels(pixels);
             texture.Apply();
 
-            // Save as asset to get a valid asset path
+            // The collector skips textures that have no asset path, so save it as an asset.
             string assetPath =
                 $"{TestAssetFolder}/TestTexture_{width}x{height}_{System.Guid.NewGuid():N}.asset";
             AssetDatabase.CreateAsset(texture, assetPath);
             _createdAssetPaths.Add(assetPath);
 
-            // Reload from asset to ensure it has a valid asset path
             var loadedTexture = AssetDatabase.LoadAssetAtPath<Texture2D>(assetPath);
             return loadedTexture;
         }
 
-        /// <summary>
-        /// Creates an RGB24 texture (no alpha channel) saved as an asset.
-        /// </summary>
         private Texture2D CreateRGBTexture(int width, int height)
         {
             var texture = new Texture2D(width, height, TextureFormat.RGB24, false);
@@ -2175,9 +2144,6 @@ namespace dev.limitex.avatar.compressor.tests
             return loadedTexture;
         }
 
-        /// <summary>
-        /// Creates a texture with a specific format saved as an asset.
-        /// </summary>
         private Texture2D CreateTextureWithFormat(int width, int height, TextureFormat format)
         {
             var texture = new Texture2D(width, height, format, false);
@@ -2191,7 +2157,8 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         /// <summary>
-        /// Creates a material with a shader that has only an unknown texture property (_CustomDataMap).
+        /// Creates a material whose shader declares a single texture property, _CustomDataMap,
+        /// which is not a known texture property.
         /// </summary>
         private Material CreateMaterialWithUnknownProperty()
         {
@@ -2210,9 +2177,6 @@ namespace dev.limitex.avatar.compressor.tests
             return material;
         }
 
-        /// <summary>
-        /// Creates a runtime texture without an asset path (for testing RuntimeGenerated skip).
-        /// </summary>
         private Texture2D CreateRuntimeTexture(int width, int height)
         {
             var texture = new Texture2D(width, height, TextureFormat.RGBA32, false);

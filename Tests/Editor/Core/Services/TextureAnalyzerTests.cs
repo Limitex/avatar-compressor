@@ -176,7 +176,6 @@ namespace dev.limitex.avatar.compressor.tests
 
             Assert.AreEqual(1, result.Count);
             Assert.IsTrue(result.ContainsKey(texture));
-            // Normal maps with flat normals should have low complexity
             Assert.That(result[texture], Is.LessThan(0.5f));
 
             Object.DestroyImmediate(texture);
@@ -208,7 +207,7 @@ namespace dev.limitex.avatar.compressor.tests
             var resultNormal = analyzer.AnalyzeBatch(texturesNormal);
             var resultEmission = analyzer.AnalyzeBatch(texturesEmission);
 
-            // Backend returns raw scores; emission boost is applied in the service layer
+            // The backend returns raw scores. The service layer applies the emission boost later.
             Assert.That(
                 resultEmission[textureEmission],
                 Is.EqualTo(resultNormal[textureNormal]).Within(0.001f)
@@ -420,7 +419,7 @@ namespace dev.limitex.avatar.compressor.tests
             var texture = new Texture2D(width, height, TextureFormat.RGBA32, false);
             var pixels = new Color[width * height];
 
-            // Flat normal pointing up: (0, 0, 1) encoded as (0.5, 0.5, 1.0)
+            // A flat normal (0, 0, 1) is stored as the color (0.5, 0.5, 1.0).
             Color flatNormal = new Color(0.5f, 0.5f, 1f, 1f);
 
             for (int i = 0; i < pixels.Length; i++)

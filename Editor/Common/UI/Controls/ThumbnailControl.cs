@@ -3,19 +3,15 @@ using UnityEngine;
 
 namespace dev.limitex.avatar.compressor.editor.ui
 {
-    /// <summary>
-    /// Provides clickable thumbnail drawing for textures.
-    /// </summary>
     internal static class ThumbnailControl
     {
         /// <summary>
-        /// Draws a clickable thumbnail that pings the asset in Project window when clicked.
+        /// Clicking the thumbnail pings the texture in the Project window.
         /// </summary>
-        /// <param name="texture">The texture to display (can be null).</param>
-        /// <param name="size">The size of the thumbnail.</param>
+        /// <param name="texture">May be null, which draws a blank thumbnail.</param>
         public static void DrawClickable(Texture2D texture, float size = 40f)
         {
-            // Temporarily enable GUI to allow clicking even when inside a disabled group
+            // Enable the GUI so the thumbnail stays clickable inside a disabled group.
             var wasEnabled = GUI.enabled;
             GUI.enabled = true;
 

@@ -121,7 +121,8 @@ namespace dev.limitex.avatar.compressor.editor
             );
         }
 
-        // Language headers can differ from NDMF locale codes (e.g. "zh"); use file names.
+        // The locale comes from the file name because the Language header of a .po file
+        // can differ from the NDMF locale code, for example "zh".
         internal static List<(string Language, Func<string, string> Lookup)> LoadLocalizations(
             IEnumerable<string> paths
         )
@@ -209,8 +210,9 @@ namespace dev.limitex.avatar.compressor.editor
             {
                 try
                 {
-                    // NDMF calls AssetDatabase.Refresh; wait until importing has finished.
-                    // Keep the guard set during Refresh so its notifications are coalesced.
+                    // NDMF calls AssetDatabase.Refresh here, so this runs from delayCall after
+                    // importing has finished. _reloadScheduled stays set during Refresh, so the
+                    // import callbacks it triggers do not schedule another reload.
                     nadena.dev.ndmf.localization.Localizer.ReloadLocalizations();
                 }
                 finally

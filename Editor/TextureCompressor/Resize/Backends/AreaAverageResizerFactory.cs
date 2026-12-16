@@ -2,9 +2,9 @@ namespace dev.limitex.avatar.compressor.editor.texture
 {
     internal static class AreaAverageResizerFactory
     {
-        // No default for the backend preference: production call sites resolve
-        // it from TextureCompressorPreferences, and tests must pick
-        // deterministically.
+        // The backend preference has no default value. Production code reads it from
+        // TextureCompressorPreferences, and tests have to choose a backend explicitly so their
+        // results are deterministic.
         public static ITextureResizer Create(ResizeBackendPreference backendPreference)
         {
             if (

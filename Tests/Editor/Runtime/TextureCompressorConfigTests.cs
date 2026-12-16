@@ -166,14 +166,12 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void ApplyPreset_Custom_DoesNotChangeValues()
         {
-            // Set custom values first
             _config.MinDivisor = 3;
             _config.MaxDivisor = 5;
             _config.MinResolution = 100;
 
             _config.ApplyPreset(CompressorPreset.Custom);
 
-            // Custom preset should not change values
             Assert.AreEqual(CompressorPreset.Custom, _config.Preset);
             Assert.AreEqual(3, _config.MinDivisor);
             Assert.AreEqual(5, _config.MaxDivisor);
@@ -556,7 +554,6 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void GetClosestValidDivisor_100_Returns16()
         {
-            // Values far beyond 16 should clamp to 16
             Assert.AreEqual(16, TextureCompressor.GetClosestValidDivisor(100));
         }
 

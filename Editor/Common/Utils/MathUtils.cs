@@ -2,14 +2,11 @@ using UnityEngine;
 
 namespace dev.limitex.avatar.compressor.editor
 {
-    /// <summary>
-    /// Common mathematical utility methods.
-    /// </summary>
     internal static class MathUtils
     {
         /// <summary>
-        /// Normalizes a value using expected percentile range.
-        /// Values below lowPercentile return 0, above highPercentile return 1.
+        /// Maps value linearly from the range between lowPercentile and highPercentile onto
+        /// 0 to 1. Values outside the range are clamped.
         /// </summary>
         public static float NormalizeWithPercentile(
             float value,

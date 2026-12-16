@@ -2,15 +2,8 @@ using UnityEngine;
 
 namespace dev.limitex.avatar.compressor.editor
 {
-    /// <summary>
-    /// Utility methods for component operations.
-    /// </summary>
     internal static class ComponentUtils
     {
-        /// <summary>
-        /// Safely destroys a component.
-        /// Uses DestroyImmediate in editor, Destroy at runtime.
-        /// </summary>
         public static void SafeDestroy(Object obj)
         {
             if (obj == null)
@@ -19,8 +12,8 @@ namespace dev.limitex.avatar.compressor.editor
         }
 
         /// <summary>
-        /// Checks if a GameObject or any of its parents has the EditorOnly tag.
-        /// Objects with EditorOnly tag are stripped from build.
+        /// Checks the parents too, because Unity strips everything under an EditorOnly
+        /// object from the build.
         /// </summary>
         public static bool IsEditorOnly(GameObject obj)
         {

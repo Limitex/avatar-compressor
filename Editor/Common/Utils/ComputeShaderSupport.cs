@@ -11,11 +11,10 @@ namespace dev.limitex.avatar.compressor.editor
     internal static class ComputeShaderSupport
     {
         /// <summary>
-        /// Software rasterizers advertise compute support but produce unreliable
-        /// results, and wrong-but-non-null GPU output cannot be caught by a
-        /// null-triggered CPU fallback. Bare "Mesa" is deliberately not matched —
-        /// real Linux GPUs run Mesa drivers; only known software implementations
-        /// are listed.
+        /// Software rasterizers report compute support but return unreliable results. The
+        /// CPU fallback only runs when the GPU path returns null, so it cannot catch a wrong
+        /// result. Only known software renderers are listed by name. "Mesa" alone is not
+        /// matched, because hardware drivers on Linux are Mesa as well.
         /// </summary>
         public static bool IsUnreliableComputeRenderer()
         {

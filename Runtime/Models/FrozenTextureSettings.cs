@@ -3,46 +3,37 @@ using UnityEngine.Serialization;
 
 namespace dev.limitex.avatar.compressor
 {
-    /// <summary>
-    /// Format options for frozen textures.
-    /// </summary>
     internal enum FrozenTextureFormat
     {
-        Auto, // Use automatic format selection
-        DXT1, // RGB only, 4 bpp (Desktop)
-        DXT5, // RGBA, 8 bpp (Desktop)
-        BC5, // Normal maps, 8 bpp (Desktop)
-        BC7, // Highest quality, 8 bpp (Desktop)
-        ASTC_4x4, // Mobile highest quality, 8 bpp
-        ASTC_6x6, // Mobile balanced, 3.56 bpp
-        ASTC_8x8, // Mobile efficient, 2 bpp
+        Auto,
+        DXT1, // RGB only (Desktop)
+        DXT5, // RGBA (Desktop)
+        BC5, // Normal maps (Desktop)
+        BC7, // Highest quality (Desktop)
+        ASTC_4x4, // Mobile, highest quality
+        ASTC_6x6, // Mobile, balanced
+        ASTC_8x8, // Mobile, smallest
     }
 
-    /// <summary>
-    /// Settings for a frozen texture with user-specified compression overrides.
-    /// </summary>
     [System.Serializable]
     internal sealed class FrozenTextureSettings
     {
         /// <summary>
-        /// GUID of the texture asset (stable identifier that survives renames/moves).
+        /// GUID of the texture asset. It stays the same when the asset is renamed or moved.
         /// </summary>
         // Preserve values from older scenes and prefabs so their paths can be migrated.
         [FormerlySerializedAs("TexturePath")]
         public string TextureGuid;
 
         /// <summary>
-        /// Resolution divisor (1 = no reduction, 2 = half, 4 = quarter, etc.)
+        /// Each side is divided by this value, so 1 keeps the original size.
         /// </summary>
         public int Divisor = 1;
 
-        /// <summary>
-        /// Compression format override.
-        /// </summary>
         public FrozenTextureFormat Format = FrozenTextureFormat.Auto;
 
         /// <summary>
-        /// If true, completely skip compression for this texture.
+        /// Leaves the texture as it is, with no resizing and no compression.
         /// </summary>
         public bool Skip = false;
 

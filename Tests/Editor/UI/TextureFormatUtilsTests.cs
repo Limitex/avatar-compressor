@@ -168,7 +168,6 @@ namespace dev.limitex.avatar.compressor.tests
         {
             var result = TextureFormatUtils.GetColor(TextureFormat.BC7);
 
-            // Green indicates high quality
             Assert.That(result.g, Is.GreaterThan(result.r));
         }
 
@@ -185,7 +184,6 @@ namespace dev.limitex.avatar.compressor.tests
         {
             var result = TextureFormatUtils.GetColor(TextureFormat.BC5);
 
-            // Cyan for normal maps
             Assert.That(result.b, Is.GreaterThan(result.r));
             Assert.That(result.g, Is.GreaterThan(result.r));
         }
@@ -195,7 +193,6 @@ namespace dev.limitex.avatar.compressor.tests
         {
             var result = TextureFormatUtils.GetColor(TextureFormat.DXT5);
 
-            // Yellow for balanced
             Assert.That(result.r, Is.GreaterThan(result.b));
             Assert.That(result.g, Is.GreaterThan(result.b));
         }
@@ -205,7 +202,6 @@ namespace dev.limitex.avatar.compressor.tests
         {
             var result = TextureFormatUtils.GetColor(TextureFormat.DXT1);
 
-            // Orange for efficient
             Assert.That(result.r, Is.GreaterThan(result.b));
             Assert.That(result.r, Is.GreaterThan(result.g));
         }

@@ -9,8 +9,9 @@ using UnityEngine.Rendering;
 namespace dev.limitex.avatar.compressor.tests
 {
     /// <summary>
-    /// Integration tests for the normal map preprocessing pipeline:
-    /// resize (via TextureProcessor) then preprocess (via NormalMapPreprocessor).
+    /// Runs normal maps through TextureProcessor.ResizeSingle and then NormalMapPreprocessor, in
+    /// the order the service uses. Some tests also compress the result with
+    /// EditorUtility.CompressTexture and read it back.
     /// </summary>
     [TestFixture]
     internal class NormalMapPreprocessorPipelineTests
@@ -44,7 +45,8 @@ namespace dev.limitex.avatar.compressor.tests
 
         private Texture2D ResizeToSize(Texture2D source, int newWidth, int newHeight)
         {
-            // Use divisor=2 to force the resize to use RecommendedResolution
+            // A divisor of 1 would keep the source size, so use 2 to make ResizeSingle resize to
+            // RecommendedResolution.
             var analysis = new TextureAnalysisResult(0.5f, 2, new Vector2Int(newWidth, newHeight));
             return _processor.ResizeSingle(source, analysis, isNormalMap: true);
         }
@@ -63,7 +65,7 @@ namespace dev.limitex.avatar.compressor.tests
             _preprocessor.PrepareForCompression(resized, TextureFormat.RGBA32, TextureFormat.BC5);
 
             var pixels = resized.GetPixels32();
-            // Flat normal: X=0 -> R~128, Y=0 -> G~128, Z=1 -> B~255
+            // A flat normal is stored as R and G near 128 and B near 255.
             Assert.That(pixels[0].r, Is.InRange((byte)124, (byte)132));
             Assert.That(pixels[0].g, Is.InRange((byte)124, (byte)132));
             Assert.That(pixels[0].b, Is.GreaterThan((byte)200));
@@ -107,7 +109,7 @@ namespace dev.limitex.avatar.compressor.tests
             _preprocessor.PrepareForCompression(resized, TextureFormat.RGBA32, TextureFormat.DXT5);
 
             var pixels = resized.GetPixels32();
-            // AG layout: X=0 -> A~128, Y=0 -> G~128, R=255, B=255
+            // In the AG layout a flat normal has A and G near 128, and R and B are set to 255.
             Assert.That(pixels[0].a, Is.InRange((byte)124, (byte)132));
             Assert.That(pixels[0].g, Is.InRange((byte)124, (byte)132));
             Assert.AreEqual(255, pixels[0].r);
@@ -226,21 +228,18 @@ namespace dev.limitex.avatar.compressor.tests
             var resized = ResizeToSize(source, 32, 32);
             _createdObjects.Add(resized);
 
-            // Save original pixels (as the service would)
+            // The service keeps the resized pixels like this so it can preprocess again for a
+            // fallback format when the first compression fails.
             var originalPixels = resized.GetPixels32();
 
-            // First pass: preprocess for BC5 (RG layout)
             _preprocessor.PrepareForCompression(resized, TextureFormat.RGBA32, TextureFormat.BC5);
 
-            // Restore original pixels
             resized.SetPixels32(originalPixels);
             resized.Apply();
 
-            // Second pass: preprocess for DXT5 (AG layout)
             _preprocessor.PrepareForCompression(resized, TextureFormat.RGBA32, TextureFormat.DXT5);
 
             var pixels = resized.GetPixels32();
-            // Should be in AG layout now
             Assert.AreEqual(255, pixels[0].r, "R should be 255 in AG layout");
             Assert.AreEqual(255, pixels[0].b, "B should be 255 in AG layout");
         }
@@ -456,7 +455,7 @@ namespace dev.limitex.avatar.compressor.tests
             float inputX = 0.6f;
             float inputY = 0.2f;
             float inputZ = Mathf.Sqrt(Mathf.Max(0f, 1f - inputX * inputX - inputY * inputY));
-            byte sourceAlpha = 51; // ~0.2
+            byte sourceAlpha = 51;
 
             for (int i = 0; i < pixels.Length; i++)
             {
@@ -555,7 +554,6 @@ namespace dev.limitex.avatar.compressor.tests
             );
 
             var pixels = resized.GetPixels32();
-            // After BC5 round-trip, flat normal should still be approximately (128, 128) in RG
             Assert.That(
                 pixels[0].r,
                 Is.InRange((byte)120, (byte)136),
@@ -590,9 +588,10 @@ namespace dev.limitex.avatar.compressor.tests
             {
                 float x = (pixels[i].r / 255f) * 2f - 1f;
                 float y = (pixels[i].g / 255f) * 2f - 1f;
-                // BC5 only stores RG; Z is reconstructed in shader
+                // BC5 stores only R and G, and the shader rebuilds Z from them. Compression error
+                // can push zSq slightly below zero.
                 float zSq = 1f - x * x - y * y;
-                if (zSq >= -0.1f) // Allow small negative due to compression error
+                if (zSq >= -0.1f)
                     validCount++;
             }
             float validRatio = (float)validCount / pixels.Length;
@@ -624,7 +623,6 @@ namespace dev.limitex.avatar.compressor.tests
             );
 
             var pixels = resized.GetPixels32();
-            // DXT5 AG layout: flat normal X=0 -> A~128, Y=0 -> G~128
             Assert.That(
                 pixels[0].a,
                 Is.InRange((byte)116, (byte)140),
@@ -653,9 +651,8 @@ namespace dev.limitex.avatar.compressor.tests
                 TextureCompressionQuality.Best
             );
 
+            // DXT5 stores X in alpha, and the gradient's X grows from left to right.
             var pixels = resized.GetPixels32();
-            // Verify gradient is monotonically increasing in X (alpha channel)
-            // Sample left edge vs right edge
             int leftIdx = 16 * 32 + 2;
             int rightIdx = 16 * 32 + 29;
             Assert.That(
@@ -691,7 +688,6 @@ namespace dev.limitex.avatar.compressor.tests
             );
 
             var pixels = resized.GetPixels32();
-            // Verify alpha still has variation (not all 255)
             bool hasLowAlpha = false;
             bool hasHighAlpha = false;
             for (int i = 0; i < pixels.Length; i++)
@@ -729,7 +725,6 @@ namespace dev.limitex.avatar.compressor.tests
             );
 
             var pixels = resized.GetPixels32();
-            // AG layout: flat normal X=0 -> A~128, Y=0 -> G~128
             Assert.That(
                 pixels[0].a,
                 Is.InRange((byte)116, (byte)140),
@@ -755,7 +750,7 @@ namespace dev.limitex.avatar.compressor.tests
             var resized = ResizeToSize(source, 32, 32);
             _createdObjects.Add(resized);
 
-            // AG source -> DXT5 target (same AG layout, but re-normalized)
+            // The layout stays AG, but the preprocessor still renormalizes every vector.
             _preprocessor.PrepareForCompression(
                 resized,
                 TextureFormat.DXT5,
@@ -769,7 +764,6 @@ namespace dev.limitex.avatar.compressor.tests
             );
 
             var pixels = resized.GetPixels32();
-            // Center pixel should be flat normal in AG layout
             int centerIdx = 16 * 32 + 16;
             Assert.That(
                 pixels[centerIdx].a,
@@ -792,7 +786,7 @@ namespace dev.limitex.avatar.compressor.tests
             var resized = ResizeToSize(source, 32, 32);
             _createdObjects.Add(resized);
 
-            // AG source -> BC5 target (converts from AG to RG layout)
+            // BC5 needs the RG layout, so X moves from alpha to red.
             _preprocessor.PrepareForCompression(
                 resized,
                 TextureFormat.DXT5,
@@ -806,7 +800,6 @@ namespace dev.limitex.avatar.compressor.tests
             );
 
             var pixels = resized.GetPixels32();
-            // Center pixel should be flat normal in RG layout
             int centerIdx = 16 * 32 + 16;
             Assert.That(
                 pixels[centerIdx].r,
@@ -833,10 +826,7 @@ namespace dev.limitex.avatar.compressor.tests
             var resized = ResizeToSize(source, 32, 32);
             _createdObjects.Add(resized);
 
-            // Save original pixels
             var originalPixels = resized.GetPixels32();
-
-            // First attempt: BC5
             _preprocessor.PrepareForCompression(resized, TextureFormat.RGBA32, TextureFormat.BC5);
 
             // Simulate fallback: restore and re-preprocess for DXT5
@@ -1014,7 +1004,6 @@ namespace dev.limitex.avatar.compressor.tests
 
             Assert.AreEqual(TextureFormat.BC7, resized.format);
 
-            // Verify normals are valid in RGB layout
             var pixels = resized.GetPixels();
             int sampleCount = Mathf.Min(500, pixels.Length);
             int step = Mathf.Max(1, pixels.Length / sampleCount);
@@ -1031,7 +1020,6 @@ namespace dev.limitex.avatar.compressor.tests
                 );
             }
 
-            // Verify alpha variation is preserved
             bool hasLowAlpha = false;
             bool hasHighAlpha = false;
             for (int i = 0; i < pixels.Length; i += step)
@@ -1088,7 +1076,8 @@ namespace dev.limitex.avatar.compressor.tests
         #region Helper Methods
 
         /// <summary>
-        /// Creates an actual compressed texture using EditorUtility.CompressTexture.
+        /// Compresses a linear copy of the source without any channel preprocessing, so the
+        /// compressed texture keeps the source's channel layout.
         /// </summary>
         private static Texture2D CreateActualCompressedTexture(
             Texture2D source,
@@ -1111,8 +1100,8 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         /// <summary>
-        /// Creates an actual compressed texture with proper AG channel layout preprocessing.
-        /// Unlike CreateActualCompressedTexture, this preprocesses RGB→AG before compression.
+        /// Moves the RGB source into the AG layout with NormalMapPreprocessor and then compresses
+        /// it, which is how a DXTnm normal map is stored.
         /// </summary>
         private Texture2D CreateAGCompressedTexture(Texture2D rgbSource, TextureFormat targetFormat)
         {
@@ -1133,8 +1122,8 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         /// <summary>
-        /// Asserts that compressed normal map data is valid.
-        /// BC5 only stores RG, so we reconstruct Z and verify unit length.
+        /// Checks that the X and Y stored in R and G leave room to rebuild Z, which needs
+        /// x² + y² to stay at or below 1. A small tolerance covers compression error.
         /// </summary>
         private void AssertCompressedNormalsAreValid(Texture2D texture, string testName)
         {
@@ -1175,7 +1164,8 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         /// <summary>
-        /// Asserts that DXT5/BC7 compressed normal map data is valid in AG layout (DXTnm format).
+        /// Same check as AssertCompressedNormalsAreValid, with X read from alpha and Y from green
+        /// as the DXTnm layout stores them.
         /// </summary>
         private void AssertDXTnmNormalsAreValid(Texture2D texture, string testName)
         {

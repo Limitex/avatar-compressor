@@ -3,10 +3,6 @@ using UnityEngine;
 
 namespace dev.limitex.avatar.compressor.editor.texture
 {
-    /// <summary>
-    /// Service for selecting texture compression formats based on platform and texture properties.
-    /// Provides format prediction without performing actual compression.
-    /// </summary>
     internal sealed class TextureFormatSelector
     {
         private readonly CompressionPlatform _targetPlatform;
@@ -25,13 +21,10 @@ namespace dev.limitex.avatar.compressor.editor.texture
         }
 
         /// <summary>
-        /// Predicts the compression format that would be used for a texture without actually compressing it.
-        /// Useful for preview functionality.
+        /// Picks a format from the platform, whether the texture is a normal map, its complexity
+        /// and its alpha. Frozen overrides and the source format are handled by
+        /// <see cref="ResolveTargetFormat"/>.
         /// </summary>
-        /// <param name="isNormalMap">Whether this texture is a normal map</param>
-        /// <param name="complexity">Normalized complexity value (0-1)</param>
-        /// <param name="hasAlpha">Whether the texture has significant alpha</param>
-        /// <returns>The predicted compression format</returns>
         public TextureFormat PredictFormat(bool isNormalMap, float complexity, bool hasAlpha)
         {
             var platform = ResolvePlatform(_targetPlatform);
@@ -47,8 +40,9 @@ namespace dev.limitex.avatar.compressor.editor.texture
         }
 
         /// <summary>
-        /// Resolves the target format for a texture, applying the full priority chain:
-        /// frozen format override → already compressed source → prediction from analysis.
+        /// A frozen format override comes first. Otherwise a source that is already compressed
+        /// keeps its format, and any other texture gets the format from
+        /// <see cref="PredictFormat"/>.
         /// </summary>
         public TextureFormat ResolveTargetFormat(
             TextureFormat sourceFormat,
@@ -65,9 +59,6 @@ namespace dev.limitex.avatar.compressor.editor.texture
             return PredictFormat(isNormalMap, complexity, hasAlpha);
         }
 
-        /// <summary>
-        /// Converts FrozenTextureFormat enum to Unity TextureFormat.
-        /// </summary>
         public static TextureFormat ConvertFrozenFormat(FrozenTextureFormat format)
         {
             return format switch
@@ -84,7 +75,8 @@ namespace dev.limitex.avatar.compressor.editor.texture
         }
 
         /// <summary>
-        /// Resolves the target platform from settings or auto-detects from build target.
+        /// Auto picks Mobile when the active build target is Android or iOS, and Desktop
+        /// otherwise.
         /// </summary>
         public static CompressionPlatform ResolvePlatform(CompressionPlatform setting)
         {
@@ -99,19 +91,16 @@ namespace dev.limitex.avatar.compressor.editor.texture
                 : CompressionPlatform.Desktop;
         }
 
-        /// <summary>
-        /// Selects compression format for Desktop (PC VRChat) - DXT/BC formats.
-        /// </summary>
         private TextureFormat SelectDesktopFormat(bool isNormalMap, float complexity, bool hasAlpha)
         {
             if (isNormalMap)
             {
-                // If normal map has alpha channel, use BC7 to preserve it
+                // BC5 has no alpha channel, so a normal map with alpha needs BC7.
                 if (hasAlpha)
                 {
                     return TextureFormat.BC7;
                 }
-                // BC5 is optimal for normal maps without alpha (2 channels, high quality)
+                // BC5 spends all its bits on the two channels a normal map needs.
                 return TextureFormat.BC5;
             }
             else if (
@@ -119,34 +108,27 @@ namespace dev.limitex.avatar.compressor.editor.texture
                 && complexity >= _highQualityComplexityThreshold
             )
             {
-                // BC7 for high complexity textures (highest quality, 8 bpp)
                 return TextureFormat.BC7;
             }
             else if (hasAlpha)
             {
-                // DXT5 for textures with alpha channel (8 bpp)
                 return TextureFormat.DXT5;
             }
             else
             {
-                // DXT1 for opaque textures (4 bpp, most efficient)
                 return TextureFormat.DXT1;
             }
         }
 
-        /// <summary>
-        /// Selects compression format for Mobile (Quest/Android) - ASTC formats.
-        /// Uses complexity and alpha-based block size selection.
-        /// </summary>
         private TextureFormat SelectMobileFormat(bool isNormalMap, float complexity, bool hasAlpha)
         {
             if (isNormalMap)
             {
-                // ASTC 4x4 for normal maps (highest quality)
                 return TextureFormat.ASTC_4x4;
             }
 
-            // Alpha textures need higher quality to preserve transparency edges
+            // A texture with alpha never gets ASTC 8x8. Its lowest format is ASTC 6x6, which
+            // preserves its transparency edges.
             if (hasAlpha)
             {
                 if (
@@ -154,23 +136,19 @@ namespace dev.limitex.avatar.compressor.editor.texture
                     && complexity >= _highQualityComplexityThreshold
                 )
                 {
-                    // High complexity with alpha: ASTC 4x4 (8 bpp, highest quality)
                     return TextureFormat.ASTC_4x4;
                 }
                 else
                 {
-                    // Alpha textures: ASTC 6x6 minimum to preserve alpha edges
                     return TextureFormat.ASTC_6x6;
                 }
             }
 
-            // Opaque textures: complexity-based ASTC block size selection
             if (
                 _useHighQualityFormatForHighComplexity
                 && complexity >= _highQualityComplexityThreshold
             )
             {
-                // High complexity: ASTC 4x4 (8 bpp, highest quality)
                 return TextureFormat.ASTC_4x4;
             }
             else if (
@@ -178,19 +156,18 @@ namespace dev.limitex.avatar.compressor.editor.texture
                 >= _highQualityComplexityThreshold * AnalysisConstants.MediumComplexityRatio
             )
             {
-                // Medium complexity: ASTC 6x6 (3.56 bpp, balanced)
                 return TextureFormat.ASTC_6x6;
             }
             else
             {
-                // Low complexity opaque: ASTC 8x8 (2 bpp, most efficient)
                 return TextureFormat.ASTC_8x8;
             }
         }
 
         /// <summary>
-        /// Checks if the texture has significant alpha (non-fully-opaque pixels).
-        /// Uses sampling for performance.
+        /// Returns true if any sampled pixel has alpha below
+        /// <see cref="AnalysisConstants.SignificantAlphaThreshold"/>. Large textures are sampled
+        /// with a stride so the check stays fast.
         /// </summary>
         public static bool HasSignificantAlpha(Texture2D texture)
         {

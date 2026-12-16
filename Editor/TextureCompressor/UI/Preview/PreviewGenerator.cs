@@ -7,9 +7,6 @@ using UnityEngine;
 
 namespace dev.limitex.avatar.compressor.editor.texture.ui
 {
-    /// <summary>
-    /// Generates preview data for texture compression.
-    /// </summary>
     internal sealed class PreviewGenerator
     {
         private static LruCache<
@@ -23,26 +20,15 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
             AnalysisCache = new(256);
         }
 
-        /// <summary>
-        /// Number of textures that will be processed.
-        /// </summary>
         public int ProcessedCount { get; private set; }
 
-        /// <summary>
-        /// Number of frozen textures.
-        /// </summary>
         public int FrozenCount { get; private set; }
 
-        /// <summary>
-        /// Number of skipped textures.
-        /// </summary>
         public int SkippedCount { get; private set; }
 
-        /// <summary>
-        /// Generates preview data for the given configuration.
-        /// </summary>
-        // No defaults for the backend preferences: they feed ComputeSettingsHash's
-        // staleness pair, and a defaulted call site would silently desync the two.
+        // The backend preferences have no default values. The caller passes the same values to
+        // ComputeSettingsHash to detect a stale preview, and a default here could let the two
+        // drift apart without anyone noticing.
         public TexturePreviewData[] Generate(
             TextureCompressor config,
             AnalysisBackendPreference backendPreference,
@@ -86,7 +72,6 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
 
             var allTextures = collector.CollectAll(config.gameObject);
 
-            // Collect additional materials from animations and components
             var additionalMaterialRefs = new List<MaterialReference>();
             additionalMaterialRefs.AddRange(
                 MaterialCollector.CollectFromAnimator(config.gameObject)
@@ -129,7 +114,8 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
                 backendPreference
             );
 
-            // Use cache to avoid re-analyzing unchanged textures
+            // Analysis results are cached by texture content and analysis settings, so unchanged
+            // textures are not analyzed again.
             int analysisHash = ComputeAnalysisHash(config, backendPreference);
             var analysisResults = new Dictionary<Texture2D, TextureAnalysisResult>();
 
@@ -169,7 +155,8 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
                 if (needsAnalysis.Count > 0)
                 {
                     var rawScores = analyzer.AnalyzeBatch(needsAnalysis);
-                    // Iterate inputs, not backend output — see ITextureAnalysisBackend contract.
+                    // Loop over the inputs because the backend may return fewer keys
+                    // than it was given.
                     foreach (var kvp in needsAnalysis)
                     {
                         var texture = kvp.Key;
@@ -228,11 +215,10 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
                     guid = AssetDatabase.AssetPathToGUID(assetPath);
                 }
 
-                // Skip textures with invalid GUID (e.g., runtime-generated textures)
+                // Textures without a GUID, such as ones generated at runtime, are left out.
                 if (string.IsNullOrEmpty(guid))
                     continue;
 
-                // Check if texture is frozen
                 frozenLookup.TryGetValue(guid, out var frozenSettings);
                 bool isFrozen = frozenSettings != null;
 
@@ -259,9 +245,9 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
                             tex.height,
                             divisor
                         );
-                        // Match the build pipeline: frozen textures always flow through
-                        // the resize/copy path before alpha detection, even when dimensions
-                        // are unchanged.
+                        // The build sends frozen textures through the resize or copy path
+                        // before alpha detection, even when the size does not change, and the
+                        // preview does the same.
                         var frozenAnalysis = new TextureAnalysisResult(
                             analysis.NormalizedComplexity,
                             divisor,
@@ -289,9 +275,9 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
                     {
                         divisor = analysis.RecommendedDivisor;
                         recommendedSize = analysis.RecommendedResolution;
-                        // Match the build pipeline: detect alpha on the resized texture
-                        // so that alpha regions lost during downscaling don't cause an
-                        // unnecessary alpha-capable format (e.g. BC7 instead of DXT1).
+                        // Like the build, alpha is detected on the resized texture. Alpha detail
+                        // that disappears when downscaling then does not force a format with
+                        // alpha, such as BC7 where DXT1 would be enough.
                         var resizedTex = processor.ResizeSingle(tex, analysis, isNormalMap);
                         if (resizedTex != null)
                         {
@@ -384,7 +370,6 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
             FrozenCount = frozenList.Count;
             SkippedCount = skippedList.Count;
 
-            // Sort by file path
             var pathCache = new Dictionary<string, string>();
             foreach (var data in processedList.Concat(frozenList).Concat(skippedList))
             {
@@ -414,8 +399,8 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
         }
 
         /// <summary>
-        /// Computes a hash of analysis-affecting settings only (Strategy, Weights, Thresholds, Resolution).
-        /// Used as the cache key for analysis results.
+        /// Hashes only the settings that change analysis results, so the preview can reuse
+        /// cached analysis when other settings change.
         /// </summary>
         private static int ComputeAnalysisHash(
             TextureCompressor config,
@@ -442,7 +427,8 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
         }
 
         /// <summary>
-        /// Computes a hash of the configuration for change detection.
+        /// Hashes the settings that change the preview, so the section can tell when the shown
+        /// preview is out of date. A new setting that affects the preview has to be added here.
         /// </summary>
         public static int ComputeSettingsHash(
             TextureCompressor config,
@@ -452,7 +438,6 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
         {
             unchecked
             {
-                // Start from analysis hash (Strategy, Weights, Thresholds, Resolution)
                 int hash = ComputeAnalysisHash(config, backendPreference);
                 hash = hash * 31 + resizeBackendPreference.GetHashCode();
                 hash = hash * 31 + config.Preset.GetHashCode();
@@ -477,7 +462,6 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
                 hash = hash * 31 + config.UseHighQualityFormatForHighComplexity.GetHashCode();
                 hash = hash * 31 + config.gameObject.GetInstanceID();
 
-                // Include frozen textures in hash
                 foreach (var frozen in config.FrozenTextures)
                 {
                     hash = hash * 31 + (frozen.TextureGuid?.GetHashCode() ?? 0);

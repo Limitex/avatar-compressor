@@ -14,9 +14,6 @@ namespace dev.limitex.avatar.compressor.editor.texture
         Other,
     }
 
-    /// <summary>
-    /// Reason why a texture is skipped from compression.
-    /// </summary>
     internal enum SkipReason
     {
         None,
@@ -29,9 +26,6 @@ namespace dev.limitex.avatar.compressor.editor.texture
         UnknownUncompressedProperty,
     }
 
-    /// <summary>
-    /// Information about a texture and its usage context.
-    /// </summary>
     internal sealed class TextureInfo
     {
         public TexturePropertyCategory TextureType { get; set; }
@@ -44,9 +38,6 @@ namespace dev.limitex.avatar.compressor.editor.texture
             new List<MaterialTextureReference>();
     }
 
-    /// <summary>
-    /// Reference to a texture in a material.
-    /// </summary>
     internal sealed class MaterialTextureReference
     {
         public Material Material { get; set; }

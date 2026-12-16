@@ -76,14 +76,12 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void ApplyPreset_Custom_KeepsCurrentValues()
         {
-            // Set some custom values first
             _config.MinDivisor = 3;
             _config.MaxDivisor = 7;
 
             _config.ApplyPreset(CompressorPreset.Custom);
 
             Assert.That(_config.Preset, Is.EqualTo(CompressorPreset.Custom));
-            // Custom preset should keep the values
             Assert.That(_config.MinDivisor, Is.EqualTo(3));
             Assert.That(_config.MaxDivisor, Is.EqualTo(7));
         }
@@ -95,7 +93,6 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void SwitchPreset_FromBalancedToAggressive_UpdatesMinDivisor()
         {
-            // Balanced has MinDivisor=1, Aggressive has MinDivisor=2
             _config.ApplyPreset(CompressorPreset.Balanced);
             int balancedMinDivisor = _config.MinDivisor;
 

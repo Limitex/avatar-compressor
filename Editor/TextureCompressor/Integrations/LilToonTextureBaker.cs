@@ -10,31 +10,33 @@ using UnityEngine.Rendering;
 namespace dev.limitex.avatar.compressor.editor.texture.integrations
 {
     /// <summary>
-    /// Bakes lilToon's texture adjustments — main-color adjustments (HSVG, gradation map, active
-    /// 2nd/3rd layers), the alpha mask, and outline tone correction — into their textures,
-    /// using lilToon's baker shader (<c>Hidden/ltsother_baker</c>) via standard Unity
-    /// <see cref="Graphics.Blit"/>.
+    /// Bakes lilToon's texture adjustments into the textures with lilToon's baker shader
+    /// (<c>Hidden/ltsother_baker</c>) and <see cref="Graphics.Blit"/>. The main bake folds the
+    /// HSVG adjustment, the gradation map and the enabled 2nd and 3rd layers into the main
+    /// texture. The alpha-mask bake writes the alpha mask into the main texture. The outline bake
+    /// applies the outline tone correction to the outline texture.
     /// </summary>
     /// <remarks>
     /// <para>
-    /// This class does not call any lilToon C# API at runtime. It depends only on lilToon's
-    /// baker shader being present (resolved via <see cref="Shader.Find"/>) and on the property
-    /// names declared by lilToon's shaders. When lilToon is not installed the baker shader is
-    /// absent, <see cref="IsAvailable"/> is false, and every call is a no-op.
+    /// No lilToon C# method is called. The bake only needs lilToon's baker shader, which
+    /// <see cref="Shader.Find"/> locates, the property names that lilToon's shaders declare, and
+    /// the version constant in <c>lilConstants</c>, which is read through reflection. When lilToon
+    /// is not installed the baker shader is missing, so <see cref="IsAvailable"/> is false and
+    /// every call does nothing.
     /// </para>
     /// <para>
-    /// The property mapping is a port of <c>lilEditorTextureBaker</c> and must be re-checked
-    /// against lilToon when it updates. A version guard based on
-    /// <c>lilConstants.currentVersionValue</c> disables baking for untested versions.
+    /// The bake has to give the same result as lilToon's own inspector bake, so the property
+    /// mapping must be re-checked whenever lilToon updates. Baking is turned off when the
+    /// lilToon version is newer than <see cref="SupportedVersionMax"/> or cannot be read.
     /// </para>
     /// <para>
-    /// Two deliberate deviations from lilToon's inspector bakes. First, the main color
-    /// (<c>_Color</c>) is never baked and is left as a runtime tint — because color-change
-    /// animations are common and a baked color would freeze them. The alpha-mask bake resets
-    /// <c>_Color.a</c> to 1 in Replace mode because Replace never used it. Second, source
-    /// textures are sampled directly from the material on the GPU instead of re-loading the
-    /// raw image files the way <c>lilTextureUtils.LoadTexture</c> does: the build must not
-    /// mutate or destroy loaded assets.
+    /// The main color and the way source textures are read are handled differently from
+    /// lilToon's inspector bakes. The main color (<c>_Color</c>) is never baked and stays a
+    /// runtime tint, because color-change animations are common and a baked color would break
+    /// them. In Replace mode the alpha-mask bake resets <c>_Color.a</c> to 1, since Replace mode
+    /// never used it. lilToon's inspector reloads the original image files with
+    /// <c>lilTextureUtils.LoadTexture</c>. The build reads the source textures on the GPU from
+    /// the material, because it must not modify or destroy loaded assets.
     /// </para>
     /// </remarks>
     internal sealed class LilToonTextureBaker : ILilToonBaker
@@ -75,7 +77,7 @@ namespace dev.limitex.avatar.compressor.editor.texture.integrations
         private const string Layer3rd = "3rd";
 
         /// <summary>
-        /// lilToon's neutral HSVG (hue 0, saturation/value/gamma 1) — the "no adjustment" value.
+        /// The HSVG value that lilToon treats as no adjustment.
         /// </summary>
         private static readonly Vector4 DefaultHsvg = new Vector4(0f, 1f, 1f, 1f);
 
@@ -107,11 +109,12 @@ namespace dev.limitex.avatar.compressor.editor.texture.integrations
             "_Main{0}TexDecalSubParam",
         };
 
-        // Vetoed when animated but never copied to the baker: the layer ST is copied separately
-        // via SetTextureScale/Offset, and the baker shader cannot reproduce the rest at all
-        // (scroll/rotate, non-uv0 UV modes, the alpha mode — no supported baker shader declares
-        // it and non-zero values are statically vetoed — or the runtime layer features listed
-        // in HasUnbakeableLayerFeature).
+        // When any of these properties is animated the layer is not baked. None of them is in the
+        // lists that ConfigureOverlayLayer copies to the baker material. The layer ST reaches the
+        // baker through SetTextureScale and SetTextureOffset in CopyLayerTexture, and the baker
+        // shader cannot reproduce the others at all. Those are scroll and rotation, UV modes
+        // other than uv0, and the layer features that HasUnbakeableLayerFeature checks, including
+        // the alpha mode.
         private static readonly string[] LayerAnimationVetoPropertyFormats =
         {
             "_Main{0}Tex_ST",
@@ -152,9 +155,8 @@ namespace dev.limitex.avatar.compressor.editor.texture.integrations
             _reuseBakedMainTextureForOutline = reuseBakedMainTextureForOutline;
             var version = GetLilToonVersion();
 
-            // Without a GPU (-batchmode -nographics) Blit/ReadPixels return undefined data, so
-            // baking would silently replace textures with garbage. Same guard idea as the
-            // analysis backend's CPU fallback.
+            // Without a graphics device (-batchmode -nographics), Blit and ReadPixels return
+            // undefined data, so baking would replace textures with garbage and report no error.
             if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
             {
                 if (version.HasValue)
@@ -233,8 +235,9 @@ namespace dev.limitex.avatar.compressor.editor.texture.integrations
             var originalMainTexture = GetTexture(material, MainTexProperty) as Texture2D;
             var originalOutlineTexture = GetTexture(material, OutlineTexProperty) as Texture2D;
 
-            // Resolve the main and alpha bakes before reusing their final output for outlines.
-            // The opt-in changes outline appearance, but keeps its own tone correction at runtime.
+            // The main and alpha-mask bakes run first so the outline can reuse their final output.
+            // Reusing it is an opt-in setting and changes how the outline looks. The outline still
+            // applies its own tone correction at runtime.
             var outcomes = new[]
             {
                 BakeMainTexture(
@@ -276,8 +279,9 @@ namespace dev.limitex.avatar.compressor.editor.texture.integrations
         }
 
         /// <summary>
-        /// Reuses the final main bake only for slots that shared a source before baking.
-        /// Other consumers of the source, such as backlighting, are deliberately left alone.
+        /// Gives the outline slot the final main bake when it held the same texture as the main
+        /// slot before baking. Other slots that read that texture, such as backlighting, keep the
+        /// original.
         /// </summary>
         internal static bool TryReuseBakedMainTextureForOutline(
             Material material,
@@ -333,7 +337,8 @@ namespace dev.limitex.avatar.compressor.editor.texture.integrations
 
         // lilToon's inspector mirrors _MainTex into these compatibility properties. Keep
         // declared lilToon aliases in sync so the collector compresses the shared bake once.
-        // Shader switching can also leave undeclared aliases; remove those stale dependencies.
+        // Shader switching can also leave undeclared aliases behind, and those stale entries are
+        // removed.
         private static void UpdateMainTextureAliases(
             Material material,
             Texture2D source,
@@ -439,8 +444,8 @@ namespace dev.limitex.avatar.compressor.editor.texture.integrations
         }
 
         /// <summary>
-        /// False when the shader does not declare the adjustment properties at all (e.g. lilToon
-        /// Lite).
+        /// False when the shader does not declare the adjustment properties at all, as with
+        /// lilToon Lite.
         /// </summary>
         public static bool HasBakeableColorAdjustments(Material material)
         {
@@ -456,8 +461,9 @@ namespace dev.limitex.avatar.compressor.editor.texture.integrations
         }
 
         /// <summary>
-        /// Layer toggles and layer-specific properties are checked separately per layer — an
-        /// animated layer is excluded from the bake rather than vetoing the whole operation.
+        /// Layer toggles and layer properties are not checked here. They are checked per layer in
+        /// <see cref="SelectOverlayLayersToBake"/>, so an animated layer is only left out of the
+        /// bake and does not stop the main bake.
         /// </summary>
         public static bool HasAnimatedMainBakeInput(IReadOnlyCollection<string> animatedProperties)
         {
@@ -465,9 +471,9 @@ namespace dev.limitex.avatar.compressor.editor.texture.integrations
         }
 
         /// <summary>
-        /// True when a texture consumed (and cleared) by the main bake — the gradation map or
-        /// the color-adjust mask — is protected, or is not a Texture2D the bake can safely
-        /// consume (e.g. a CustomRenderTexture whose content changes at runtime).
+        /// True when the gradation map or the color-adjust mask is protected or is not a
+        /// Texture2D, for example a CustomRenderTexture whose content changes at runtime. The main
+        /// bake reads both textures and then clears their slots.
         /// </summary>
         public static bool HasProtectedMainBakeInput(
             Material material,
@@ -488,16 +494,17 @@ namespace dev.limitex.avatar.compressor.editor.texture.integrations
         /// Decides which overlay layers the main bake may composite into the main texture.
         /// </summary>
         /// <remarks>
-        /// Layers may only be baked while <c>_Color</c> is white and not animated: at runtime
-        /// lilToon applies <c>_Color</c> to the main layer before 2nd/3rd compositing, so baking
-        /// a layer under a non-white tint would tint the layer too. The main UV must also stay
-        /// still: layers sample uv0-based coordinates while the main texture rides uvMain, so
-        /// with the main ST animated or any scroll/rotate active a baked-in layer would wrongly
-        /// follow that movement. The 3rd layer additionally requires the 2nd to be baked as well
-        /// or permanently absent — baking the 3rd under a live 2nd would invert lilToon's
-        /// main → 2nd → 3rd compositing order. <c>VetoedByAnimation</c> reports whether removing
-        /// the animation-driven vetoes would have allowed at least one layer bake, so the caller
-        /// can classify a layers-only no-op as animation-caused for its skip counter.
+        /// Layers are baked only while <c>_Color</c> is white and not animated. At runtime lilToon
+        /// applies <c>_Color</c> to the main layer before it composites the 2nd and 3rd layers, so
+        /// a layer baked under a non-white tint would be tinted as well. The main UV also has to
+        /// stay still, because the layers sample coordinates based on uv0 while the main texture
+        /// uses uvMain. If the main ST is animated or the main scroll or rotation is active, a
+        /// baked layer would move along with the main texture. lilToon composites the 2nd layer
+        /// before the 3rd, so the 3rd layer is baked only when the 2nd is baked too, or when the
+        /// 2nd is off and its toggle is not animated. Baking the 3rd under a live 2nd would
+        /// reverse that order. <c>VetoedByAnimation</c> is true when no layer is baked but at
+        /// least one would have been if nothing were animated, which lets the caller count a main
+        /// bake that had only layers to bake as skipped because of animation.
         /// </remarks>
         public static (
             bool Bake2nd,
@@ -553,10 +560,10 @@ namespace dev.limitex.avatar.compressor.editor.texture.integrations
         }
 
         /// <summary>
-        /// True when the layer is enabled, samples plain uv0 (the only UV mode the baker shader
-        /// reproduces), and no input that the bake would consume is protected or driven by
-        /// shader time. Animation vetoes are applied separately by the caller so it can
-        /// classify animation-caused skips.
+        /// True when the layer is enabled, samples uv0 as the baker shader does, and has no
+        /// protected input, no change over shader time and no feature the baker shader cannot
+        /// reproduce. The caller checks animation separately so it can count skips caused by
+        /// animation.
         /// </summary>
         private static bool CanBakeOverlayLayerIgnoringAnimation(
             Material material,
@@ -572,10 +579,10 @@ namespace dev.limitex.avatar.compressor.editor.texture.integrations
         }
 
         /// <summary>
-        /// True when the layer uses a runtime feature lilToon's baker shader does not reproduce
-        /// — dissolve, reduced lighting, distance fade, per-layer culling, AudioLink alpha
-        /// modulation, or a non-default alpha mode. Baking such a layer would composite it
-        /// without the feature and then clear the slot, silently dropping the effect.
+        /// True when the layer uses dissolve, reduced lighting, distance fade, per-layer culling,
+        /// AudioLink alpha modulation or a non-default alpha mode, which lilToon's baker shader
+        /// does not reproduce. Baking such a layer would composite it without the feature and then
+        /// clear the slot, so the effect would disappear without any warning.
         /// </summary>
         public static bool HasUnbakeableLayerFeature(Material material, string layer)
         {
@@ -588,11 +595,11 @@ namespace dev.limitex.avatar.compressor.editor.texture.integrations
         }
 
         /// <summary>
-        /// True when the layer's appearance changes with shader time and no animation clip — a
-        /// decal flipbook (frame count &gt; 1 at nonzero FPS) or a nonzero UV scroll/rotate.
-        /// Baking such a layer would freeze it at whatever frame the build happened to render;
-        /// lilToon's own baker does not reproduce scroll/rotate either, so any nonzero value
-        /// also makes the bake inexact.
+        /// True when the layer changes over shader time without any animation clip, through a
+        /// decal flipbook with more than one frame and a non-zero frame rate or through a non-zero
+        /// UV scroll or rotation. Baking such a layer would freeze it at whatever frame the build
+        /// rendered. lilToon's baker does not reproduce scroll or rotation either, so any
+        /// non-zero value would also make the bake inexact.
         /// </summary>
         public static bool HasTimeAnimatedLayer(Material material, string layer)
         {
@@ -653,9 +660,10 @@ namespace dev.limitex.avatar.compressor.editor.texture.integrations
         }
 
         /// <summary>
-        /// True when the slot's texture must not be consumed by a bake: a non-Texture2D texture
-        /// (e.g. a CustomRenderTexture — live content the bake would freeze to one frame), or a
-        /// Texture2D the protection predicate pins.
+        /// True when a bake must not read and clear the slot's texture. That is the case for a
+        /// texture that is not a Texture2D, such as a CustomRenderTexture whose live content the
+        /// bake would freeze to one frame, and for a Texture2D that
+        /// <paramref name="isProtectedTexture"/> reports as protected.
         /// </summary>
         private static bool IsBlockedInputSlot(
             Material material,
@@ -883,8 +891,9 @@ namespace dev.limitex.avatar.compressor.editor.texture.integrations
         }
 
         /// <summary>
-        /// True when the alpha-mask bake applies: mask mode on, a mask assigned, and default
-        /// mask tiling. False when the shader does not declare the alpha-mask properties.
+        /// True when the alpha-mask mode is on and a mask is assigned with default tiling and
+        /// offset. False when the shader does not declare the alpha-mask properties, and for fur,
+        /// gem and outline variants.
         /// </summary>
         public static bool HasBakeableAlphaMask(Material material)
         {
@@ -907,9 +916,6 @@ namespace dev.limitex.avatar.compressor.editor.texture.integrations
             return IsDefaultTilingOffset(material, AlphaMaskProperty);
         }
 
-        /// <summary>
-        /// True when any input consumed by the alpha-mask bake is driven by animation.
-        /// </summary>
         public static bool HasAnimatedAlphaMaskBakeInput(
             IReadOnlyCollection<string> animatedProperties
         )
@@ -1013,8 +1019,8 @@ namespace dev.limitex.avatar.compressor.editor.texture.integrations
         }
 
         /// <summary>
-        /// True when the outline bake applies: an outline texture with a non-default tone
-        /// correction and default tiling.
+        /// True when an outline texture is assigned with default tiling and offset and its tone
+        /// correction is not the neutral value.
         /// </summary>
         public static bool HasBakeableOutline(Material material)
         {
@@ -1026,9 +1032,6 @@ namespace dev.limitex.avatar.compressor.editor.texture.integrations
                 && IsDefaultTilingOffset(material, OutlineTexProperty);
         }
 
-        /// <summary>
-        /// True when any input consumed by the outline bake is driven by animation.
-        /// </summary>
         public static bool HasAnimatedOutlineBakeInput(
             IReadOnlyCollection<string> animatedProperties
         )
@@ -1037,12 +1040,13 @@ namespace dev.limitex.avatar.compressor.editor.texture.integrations
         }
 
         /// <summary>
-        /// Destroys baked textures that no material references anymore — intermediates
-        /// superseded by a chained bake (the alpha-mask bake replaces a just-baked main) or by
-        /// the compressed copy the pipeline swapped in. Full-resolution RGBA32 textures would
-        /// otherwise stay alive until domain reload. Call only after the build has finished
-        /// using the bake outputs, including animation-reference remapping. Cache values are
-        /// unique (each entry stores a texture freshly created for it), so one pass suffices.
+        /// Destroys baked textures that no material references anymore. A bake loses its last
+        /// reference when a later bake replaces it, as when the alpha-mask bake runs on a main
+        /// texture that was just baked, or when the pipeline swaps in a compressed copy. Without
+        /// this, the full-resolution RGBA32 textures would stay in memory until the next domain
+        /// reload. Call it only after the build has finished with the bake outputs, including the
+        /// remapping of animation references. Each cache entry holds its own newly created
+        /// texture, so one pass over the cache is enough.
         /// </summary>
         public void DestroyOrphanedBakes(IEnumerable<Material> materials)
         {
@@ -1061,9 +1065,6 @@ namespace dev.limitex.avatar.compressor.editor.texture.integrations
             }
         }
 
-        /// <summary>
-        /// Collects every Texture2D assigned to a texture slot of the given materials.
-        /// </summary>
         public static HashSet<Texture2D> CollectLiveTextures(IEnumerable<Material> materials)
         {
             var live = new HashSet<Texture2D>();
@@ -1109,11 +1110,10 @@ namespace dev.limitex.avatar.compressor.editor.texture.integrations
 
         /// <summary>
         /// Runs the baker material over the source texture and reads the result back into a new
-        /// readable RGBA32 texture. The RenderTexture keeps the Default color-space policy
-        /// (sRGB in linear projects, raw in gamma projects) and the output keeps the sRGB flag,
-        /// so sampling the result yields what the baker shader produced — for the rare
-        /// linear-flagged color source the bytes are re-encoded to sRGB but the sampled values
-        /// are preserved.
+        /// readable RGBA32 texture. The RenderTexture uses the Default color space, which is sRGB
+        /// in linear projects and raw in gamma projects. The output is flagged sRGB, so sampling
+        /// it gives what the baker shader produced. For the rare color source that is flagged
+        /// linear, the bytes are re-encoded to sRGB but sample to the same values.
         /// </summary>
         public static Texture2D BlitBake(Texture2D source, Material baker)
         {
@@ -1123,9 +1123,9 @@ namespace dev.limitex.avatar.compressor.editor.texture.integrations
 
             lock (TextureReadback.RenderTextureLock)
             {
-                // Graphics.Blit changes RenderTexture.active, so the caller's active RT must
-                // be captured before the blit (ReadbackToTexture2D only restores the RT it was
-                // handed).
+                // Graphics.Blit changes RenderTexture.active, and ReadbackToTexture2D only
+                // restores the RenderTexture it was given, so the caller's active RenderTexture
+                // is saved here before the blit.
                 var previousActive = RenderTexture.active;
                 var previousSRGBWrite = GL.sRGBWrite;
                 RenderTexture rt = null;
@@ -1134,11 +1134,11 @@ namespace dev.limitex.avatar.compressor.editor.texture.integrations
                     rt = new RenderTexture(width, height, 0);
                     rt.Create();
 
-                    // The write-side linear->sRGB encode into the sRGB RT is gated by
-                    // GL.sRGBWrite, which editor IMGUI leaves false — e.g. right after another
-                    // plugin repaints its progress window mid-build. Without forcing it the
-                    // baked bytes come out linear-encoded but sRGB-flagged: visibly darker,
-                    // with no exception to catch.
+                    // Writing to an sRGB RenderTexture only encodes linear values to sRGB while
+                    // GL.sRGBWrite is true. Editor IMGUI leaves it false, for example right after
+                    // another plugin repaints its progress window in the middle of a build. The
+                    // baked texture would then hold linear values under an sRGB flag and look
+                    // visibly darker, and no exception would be thrown.
                     GL.sRGBWrite = true;
                     Graphics.Blit(source, rt, baker);
 
@@ -1254,8 +1254,9 @@ namespace dev.limitex.avatar.compressor.editor.texture.integrations
 
         /// <summary>
         /// The fur and gem passes read <c>_MainTex</c> without the main pass's color adjustments,
-        /// layers or alpha mask. Among rendering lilToon shaders, only these variants declare
-        /// these properties.
+        /// layers or alpha mask. The check recognizes those variants by the <c>_FurVector</c> and
+        /// <c>_GemChromaticAberration</c> properties, so another lilToon shader that declares
+        /// either property would be skipped as well.
         /// </summary>
         private static bool IsFurOrGemVariant(Material material)
         {

@@ -1,12 +1,10 @@
-// TextureAnalysis.compute
-// GPU compute shader kernels for texture complexity analysis.
-// Each kernel corresponds to a specific analysis metric.
-// Results are accumulated via atomic operations in _IntermediateBuffer,
-// then combined in a final single-thread kernel.
+// Texture complexity analysis on the GPU. Each metric kernel adds its partial results to
+// _IntermediateBuffer with atomic operations, and CombineResults turns them into the final
+// score on a single thread. The results must match the CPU strategies.
 
 #include "TextureAnalysisCommon.hlsl"
 
-// Strategy weights and normalization bounds (set from C#)
+// Weights and normalization bounds, set by GpuAnalysisBackend from AnalysisConstants.
 
 // Fast strategy
 float _FastGradientWeight;
@@ -47,21 +45,21 @@ float _CombinedFastWeight;
 float _CombinedHighAccWeight;
 float _CombinedPerceptualWeight;
 
-// Strategy selector: 0=Fast, 1=HighAccuracy, 2=Perceptual, 3=Combined
+// One of the STRATEGY_* values.
 uint _StrategyType;
 
-// Color mean (set between ColorMean and ColorVariance dispatches)
+// Set after the ColorMean dispatch, before ColorVariance runs.
 float _ColorMeanR;
 float _ColorMeanG;
 float _ColorMeanB;
 
-// DCT block sub-sampling step (matches CPU blockStep = max(1, blocksX / 16))
+// Step between sampled DCT blocks. It must match blockStep in
+// ImageMath.CalculateDctHighFrequencyRatio.
 uint _DctBlockStep;
 
-// BlockVariance average (set between BlockVariance and DetailDensity dispatches)
+// Set after the BlockVariance dispatch, before DetailDensity runs.
 float _AvgBlockVariance;
 
-// Kernel declarations
 #pragma kernel Preprocess
 #pragma kernel SobelGradient
 #pragma kernel SpatialFrequency
@@ -78,7 +76,6 @@ float _AvgBlockVariance;
 #pragma kernel NormalMapVariation
 #pragma kernel CombineResults
 
-// Kernel implementations
 #include "TextureAnalysisFast.hlsl"
 #include "TextureAnalysisHighAccuracy.hlsl"
 #include "TextureAnalysisPerceptual.hlsl"

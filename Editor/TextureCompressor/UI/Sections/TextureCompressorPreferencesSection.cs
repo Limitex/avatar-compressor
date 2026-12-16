@@ -5,10 +5,6 @@ using UnityEngine;
 
 namespace dev.limitex.avatar.compressor.editor.texture.ui
 {
-    /// <summary>
-    /// Texture Compressor section of the shared Avatar Compressor
-    /// preferences window.
-    /// </summary>
     internal sealed class TextureCompressorPreferencesSection : IPreferencesSection
     {
         public string Title => "Texture Compressor";

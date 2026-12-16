@@ -13,7 +13,6 @@ namespace dev.limitex.avatar.compressor.tests
         [SetUp]
         public void SetUp()
         {
-            // Default: min=32, max=2048, forcePowerOfTwo=true
             _processor = new TextureProcessor(32, 2048, true, ResizeBackendPreference.CPU);
         }
 
@@ -35,7 +34,7 @@ namespace dev.limitex.avatar.compressor.tests
             bool isNormalMap = false
         )
         {
-            // Use divisor=2 to force the resize to use RecommendedResolution
+            // A divisor above 1 makes ResizeSingle use RecommendedResolution as the target size.
             var analysis = new TextureAnalysisResult(0.5f, 2, new Vector2Int(newWidth, newHeight));
             return processor.ResizeSingle(source, analysis, isNormalMap);
         }
@@ -69,7 +68,6 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void CalculateNewDimensions_RespectsMinResolution()
         {
-            // With divisor 8, 128/8=16, but min is 32
             var result = _processor.CalculateNewDimensions(128, 128, 8);
             Assert.AreEqual(32, result.x);
             Assert.AreEqual(32, result.y);
@@ -78,7 +76,6 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void CalculateNewDimensions_RespectsMaxResolution()
         {
-            // 4096 with divisor 1 should be clamped to max (2048)
             var result = _processor.CalculateNewDimensions(4096, 4096, 1);
             Assert.AreEqual(2048, result.x);
             Assert.AreEqual(2048, result.y);
@@ -95,7 +92,6 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void CalculateNewDimensions_ForcePowerOfTwo_ReturnsPowerOfTwo()
         {
-            // 300/2=150, closest power of 2 is 128
             var result = _processor.CalculateNewDimensions(300, 300, 2);
             Assert.That(IsPowerOfTwo(result.x), Is.True, $"Width {result.x} is not power of 2");
             Assert.That(IsPowerOfTwo(result.y), Is.True, $"Height {result.y} is not power of 2");
@@ -104,8 +100,8 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void CalculateNewDimensions_WithoutForcePowerOfTwo_ReturnsMultipleOf4()
         {
-            // Without forcePowerOfTwo, dimensions are still rounded to multiples of 4
-            // for DXT/BC compression compatibility. 300/2=150, rounded up to 152 (next multiple of 4)
+            // Without forcePowerOfTwo the size is still rounded up to a multiple of 4,
+            // because DXT and BC formats store whole 4x4 blocks.
             var resizerNoPow2 = new TextureProcessor(32, 2048, false, ResizeBackendPreference.CPU);
             var result = resizerNoPow2.CalculateNewDimensions(300, 300, 2);
             Assert.AreEqual(152, result.x);
@@ -125,7 +121,6 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void CalculateNewDimensions_LargeDivisor_ClampsToMin()
         {
-            // 1024/16=64, but with large divisor would be 32 (min)
             var result = _processor.CalculateNewDimensions(256, 256, 16);
             Assert.AreEqual(32, result.x);
             Assert.AreEqual(32, result.y);
@@ -177,7 +172,6 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void CalculateNewDimensions_WithoutForcePowerOfTwo_ExactMultipleOf4_ReturnsExact()
         {
-            // 400/2=200, which is already a multiple of 4, so no rounding needed
             var resizerNoPow2 = new TextureProcessor(32, 2048, false, ResizeBackendPreference.CPU);
             var result = resizerNoPow2.CalculateNewDimensions(400, 400, 2);
             Assert.AreEqual(200, result.x);
@@ -269,7 +263,6 @@ namespace dev.limitex.avatar.compressor.tests
         public void CalculateNewDimensions_JustBelowMin_ClampsToMin()
         {
             var result = _processor.CalculateNewDimensions(64, 64, 4);
-            // 64/4=16, min is 32
             Assert.AreEqual(32, result.x);
             Assert.AreEqual(32, result.y);
         }

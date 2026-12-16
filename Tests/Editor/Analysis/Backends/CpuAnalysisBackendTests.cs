@@ -213,7 +213,7 @@ namespace dev.limitex.avatar.compressor.tests
             var resultNormal = _backend.AnalyzeBatch(normalBatch);
             var resultEmission = _backend.AnalyzeBatch(emissionBatch);
 
-            // Backend returns raw scores; emission boost is applied in the service layer
+            // The backend returns raw scores. The service layer applies the emission boost later.
             Assert.That(
                 resultEmission[texEmission],
                 Is.EqualTo(resultNormal[texNormal]).Within(0.001f)
@@ -266,8 +266,8 @@ namespace dev.limitex.avatar.compressor.tests
             Assert.IsTrue(result.ContainsKey(texture));
             Assert.That(result[texture], Is.InRange(0f, 1f));
 
-            // Alpha detection must run on the resized texture to match the build pipeline
-            // (TextureCompressorService detects alpha post-resize).
+            // Alpha is checked on the resized texture because TextureCompressorService also
+            // detects alpha after resizing.
             var analysisResult = AnalysisResultHelper.BuildResult(
                 result[texture],
                 texture.width,
@@ -414,7 +414,6 @@ namespace dev.limitex.avatar.compressor.tests
 
             var result = _backend.AnalyzeBatch(textures);
 
-            // Expected: DefaultComplexityScore * SparseTexturePenalty = 0.5 * 0.2 = 0.1
             float expectedScore =
                 AnalysisConstants.DefaultComplexityScore * AnalysisConstants.SparseTexturePenalty;
             Assert.That(result[texture], Is.EqualTo(expectedScore).Within(0.05f));
@@ -581,7 +580,6 @@ namespace dev.limitex.avatar.compressor.tests
             var pixels = new Color[width * height];
             for (int i = 0; i < pixels.Length; i++)
             {
-                // Half opaque, half transparent
                 float alpha = i < pixels.Length / 2 ? 1f : 0f;
                 pixels[i] = new Color(0.5f, 0.5f, 0.5f, alpha);
             }

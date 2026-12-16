@@ -2,17 +2,13 @@ using UnityEngine;
 
 namespace dev.limitex.avatar.compressor.editor.texture
 {
-    /// <summary>
-    /// Utility for sampling pixels from large textures.
-    /// </summary>
     internal static class PixelSampler
     {
         private const int MaxSampledPixels = AnalysisConstants.MaxSampledPixels;
 
         /// <summary>
-        /// Calculates the sampled dimensions for a texture.
-        /// Used by both CPU (SampleIfNeeded) and GPU (GpuAnalysisBackend) paths
-        /// to ensure identical sampling behavior.
+        /// Both backends size their sampling grid with this method, so they analyze the same
+        /// pixels.
         /// </summary>
         public static (int Width, int Height) CalculateSampledDimensions(int width, int height)
         {
@@ -36,7 +32,8 @@ namespace dev.limitex.avatar.compressor.editor.texture
         }
 
         /// <summary>
-        /// Samples pixels if the texture exceeds the maximum sample size.
+        /// Takes the nearest source pixel for each sample. SamplePixel in
+        /// TextureAnalysisCommon.hlsl uses the same index math.
         /// </summary>
         public static void SampleIfNeeded(
             Color[] pixels,

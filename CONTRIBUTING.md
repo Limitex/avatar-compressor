@@ -40,8 +40,8 @@ Example: For the `texture` feature, namespaces are `dev.limitex.avatar.compresso
 
 ## Coding Style
 
-- Use C# naming conventions (PascalCase for public, camelCase for private)
-- Add XML documentation for public APIs
+- Use PascalCase for types, members, and constants, `_camelCase` for private fields, and camelCase for parameters and local variables.
+- Write comments that explain why the code does something or point out a pitfall. Skip comments that only repeat what the code says.
 - Use interfaces for testability
 
 ### Code Formatting

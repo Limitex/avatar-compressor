@@ -98,7 +98,7 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void NewConfig_ExcludedPathsIsEmpty()
         {
-            // Default paths are empty — presets are available via UI menu but not applied by default
+            // The Add Path menu offers presets, but a new component starts with none applied.
             Assert.That(_config.ExcludedPaths, Is.Not.Null);
             Assert.That(_config.ExcludedPaths, Is.Empty);
         }
@@ -233,16 +233,14 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void ApplyPreset_DoesNotChangeTextureFilters()
         {
-            // Texture filters are per-component settings, not managed by presets
+            // Texture filters are per-component settings that presets leave as they are.
             _config.ProcessMainTextures = false;
             _config.ProcessNormalMaps = false;
             _config.ProcessEmissionMaps = false;
             _config.ProcessOtherTextures = false;
 
-            // Apply preset
             _config.ApplyPreset(CompressorPreset.Balanced);
 
-            // Filters should remain unchanged
             Assert.That(_config.ProcessMainTextures, Is.False);
             Assert.That(_config.ProcessNormalMaps, Is.False);
             Assert.That(_config.ProcessEmissionMaps, Is.False);
@@ -252,16 +250,13 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void ApplyPreset_Custom_DoesNotChangeTextureFilters()
         {
-            // Custom preset preserves current settings
             _config.ProcessMainTextures = false;
             _config.ProcessNormalMaps = false;
             _config.ProcessEmissionMaps = false;
             _config.ProcessOtherTextures = false;
 
-            // Apply Custom preset
             _config.ApplyPreset(CompressorPreset.Custom);
 
-            // Filters should remain unchanged
             Assert.That(_config.ProcessMainTextures, Is.False);
             Assert.That(_config.ProcessNormalMaps, Is.False);
             Assert.That(_config.ProcessEmissionMaps, Is.False);
@@ -271,14 +266,11 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void ApplyPreset_DoesNotChangeExcludedPaths()
         {
-            // Clear and add custom path
             _config.ExcludedPaths.Clear();
             _config.ExcludedPaths.Add("Assets/Test/");
 
-            // Apply preset
             _config.ApplyPreset(CompressorPreset.Aggressive);
 
-            // Excluded paths should remain (presets don't modify them)
             Assert.That(_config.ExcludedPaths.Count, Is.EqualTo(1));
             Assert.That(_config.ExcludedPaths[0], Is.EqualTo("Assets/Test/"));
         }

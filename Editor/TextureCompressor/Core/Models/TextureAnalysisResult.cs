@@ -3,27 +3,17 @@ using UnityEngine;
 
 namespace dev.limitex.avatar.compressor.editor.texture
 {
-    /// <summary>
-    /// Result of texture complexity analysis.
-    /// </summary>
     internal readonly struct TextureAnalysisResult : IAnalysisResult
     {
         /// <summary>
-        /// Normalized complexity value (0-1).
+        /// The analyzed complexity, between 0 and 1.
         /// </summary>
         public float NormalizedComplexity { get; }
 
-        /// <summary>
-        /// Recommended divisor for resolution reduction.
-        /// </summary>
         public int RecommendedDivisor { get; }
 
-        /// <summary>
-        /// Recommended output resolution.
-        /// </summary>
         public Vector2Int RecommendedResolution { get; }
 
-        // IAnalysisResult implementation
         public float Score => NormalizedComplexity;
 
         public TextureAnalysisResult(float complexity, int divisor, Vector2Int resolution)

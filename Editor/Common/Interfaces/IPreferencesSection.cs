@@ -3,10 +3,9 @@ using System.Collections.Generic;
 namespace dev.limitex.avatar.compressor.editor
 {
     /// <summary>
-    /// A feature-contributed section of the Avatar Compressor preferences
-    /// window. Implementations are discovered via TypeCache, must have a
-    /// parameterless constructor, and are drawn in Title order after the
-    /// General section.
+    /// A section that a feature adds to the Avatar Compressor preferences window.
+    /// Implementations are found through TypeCache and need a parameterless constructor.
+    /// They are drawn in Title order after the built-in General and Language settings.
     /// </summary>
     internal interface IPreferencesSection
     {

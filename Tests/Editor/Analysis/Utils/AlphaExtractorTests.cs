@@ -128,7 +128,7 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void ExtractOpaquePixels_GrayscaleCalculation_UsesLuminanceWeights()
         {
-            // Red pixel: grayscale = 1 * 0.2126 = 0.2126
+            // The expected values are the Rec. 709 luminance weights of each channel.
             Color[] redPixel = new Color[1] { new Color(1f, 0f, 0f, 1f) };
             AlphaExtractor.ExtractOpaquePixels(
                 redPixel,
@@ -140,7 +140,6 @@ namespace dev.limitex.avatar.compressor.tests
             );
             Assert.That(redGrayscale[0], Is.EqualTo(0.2126f).Within(0.001f));
 
-            // Green pixel: grayscale = 1 * 0.7152 = 0.7152
             Color[] greenPixel = new Color[1] { new Color(0f, 1f, 0f, 1f) };
             AlphaExtractor.ExtractOpaquePixels(
                 greenPixel,
@@ -152,7 +151,6 @@ namespace dev.limitex.avatar.compressor.tests
             );
             Assert.That(greenGrayscale[0], Is.EqualTo(0.7152f).Within(0.001f));
 
-            // Blue pixel: grayscale = 1 * 0.0722 = 0.0722
             Color[] bluePixel = new Color[1] { new Color(0f, 0f, 1f, 1f) };
             AlphaExtractor.ExtractOpaquePixels(
                 bluePixel,
@@ -294,7 +292,6 @@ namespace dev.limitex.avatar.compressor.tests
 
             float[] grayscale = AlphaExtractor.ConvertToGrayscale(pixels);
 
-            // Both should have same grayscale value
             Assert.AreEqual(grayscale[0], grayscale[1]);
         }
 

@@ -5,13 +5,11 @@ using UnityEngine.Rendering;
 namespace dev.limitex.avatar.compressor.editor.texture
 {
     /// <summary>
-    /// GPU compute shader-based texture analysis backend.
-    /// Dispatches analysis kernels directly on source textures without
-    /// full CPU pixel readback. Some intermediate values (color mean,
-    /// block variance) are read back synchronously mid-dispatch for
-    /// multi-pass kernels. Final scalar scores are read back via
-    /// AsyncGPUReadback.
-    /// Must be called from the main thread (Unity GPU dispatch constraint).
+    /// Runs the analysis kernels on the GPU with each source texture bound directly, so the
+    /// full pixel data never comes back to the CPU. The color mean and the block variance
+    /// average are read back synchronously between passes, and the final scores come back
+    /// through AsyncGPUReadback. Call it from the main thread, because Unity only dispatches
+    /// compute shaders there.
     /// </summary>
     internal sealed class GpuAnalysisBackend : ITextureAnalysisBackend
     {
@@ -19,7 +17,6 @@ namespace dev.limitex.avatar.compressor.editor.texture
         private const int ResultBufferSize = GpuBufferLayout.ResultBufferSize;
         private const float FixedPointScale = GpuBufferLayout.FixedPointScale;
 
-        // Shared zero-fill array for clearing intermediate GPU buffers between textures.
         private static readonly uint[] Zeros = new uint[IntermediateBufferSize];
 
         private readonly ComputeShader _shader;
@@ -28,7 +25,6 @@ namespace dev.limitex.avatar.compressor.editor.texture
         private readonly float _highAccuracyWeight;
         private readonly float _perceptualWeight;
 
-        // Kernel indices
         private readonly int _kernelPreprocess;
         private readonly int _kernelSobelGradient;
         private readonly int _kernelSpatialFrequency;
@@ -106,10 +102,9 @@ namespace dev.limitex.avatar.compressor.editor.texture
 
             try
             {
-                // Textures are dispatched sequentially because the compute shader's
-                // global uniforms (_Width, _Height, etc.) and buffer bindings are
-                // shared state on the ComputeShader instance. Concurrent dispatches
-                // would overwrite each other's parameters.
+                // Textures are dispatched one at a time because parameters such as _Width
+                // and the buffer bindings live on the shared ComputeShader instance. The next
+                // texture would overwrite them.
                 foreach (var kvp in textures)
                 {
                     var texture = kvp.Key;
@@ -130,18 +125,14 @@ namespace dev.limitex.avatar.compressor.editor.texture
 
                     try
                     {
-                        // sRGB textures are bound directly: *_SRGB SRV formats decode to
-                        // linear in hardware even for Load(), so no shader-side conversion
-                        // or pre-blit is needed. Routing them through a Graphics.Blit
-                        // RenderTexture must be avoided here: editor GUI interference
-                        // (e.g. VRCFury synchronously repainting its progress window during
-                        // play-mode builds) can silently zero out RenderTexture reads in
-                        // compute shaders while leaving direct texture binds intact.
-
-                        // Clear intermediate buffer
+                        // sRGB textures are bound directly, because *_SRGB views decode to
+                        // linear in hardware, even for Load(). Do not route them through a
+                        // Graphics.Blit RenderTexture. A tool that repaints editor GUI during
+                        // a build, such as VRCFury showing its progress window in play-mode
+                        // builds, can make compute reads of a blit-written RenderTexture
+                        // return zeros, while directly bound textures still read correctly.
                         intermediateBuffer.SetData(Zeros);
 
-                        // Set shared parameters
                         SetSharedParameters(
                             texture,
                             sampledWidth,
@@ -151,10 +142,8 @@ namespace dev.limitex.avatar.compressor.editor.texture
                             intermediateBuffer
                         );
 
-                        // Dispatch kernels
                         DispatchAnalysis(info, sampledWidth, sampledHeight, intermediateBuffer);
 
-                        // Queue async readback
                         var request = AsyncGPUReadback.Request(resultBuffer);
                         pendingReadbacks.Add((texture, request, resultBuffer, intermediateBuffer));
                     }
@@ -169,7 +158,6 @@ namespace dev.limitex.avatar.compressor.editor.texture
                     }
                 }
 
-                // Wait for all readbacks and assemble results
                 foreach (var pending in pendingReadbacks)
                 {
                     pending.Request.WaitForCompletion();
@@ -216,7 +204,6 @@ namespace dev.limitex.avatar.compressor.editor.texture
             _shader.SetInt("_IsNormalMap", isNormalMap ? 1 : 0);
             _shader.SetInt("_StrategyType", GetStrategyIndex());
 
-            // Fast strategy constants
             _shader.SetFloat("_FastGradientWeight", AnalysisConstants.FastGradientWeight);
             _shader.SetFloat(
                 "_FastSpatialFreqWeight",
@@ -230,7 +217,6 @@ namespace dev.limitex.avatar.compressor.editor.texture
             _shader.SetFloat("_ColorVarLow", AnalysisConstants.ColorVariancePercentileLow);
             _shader.SetFloat("_ColorVarHigh", AnalysisConstants.ColorVariancePercentileHigh);
 
-            // HighAccuracy strategy constants
             _shader.SetFloat("_HighAccDctWeight", AnalysisConstants.HighAccuracyDctWeight);
             _shader.SetFloat(
                 "_HighAccContrastWeight",
@@ -247,7 +233,6 @@ namespace dev.limitex.avatar.compressor.editor.texture
             _shader.SetFloat("_ContrastLow", AnalysisConstants.ContrastPercentileLow);
             _shader.SetFloat("_ContrastHigh", AnalysisConstants.ContrastPercentileHigh);
 
-            // Perceptual strategy constants
             _shader.SetFloat(
                 "_PerceptualVarianceWeight",
                 AnalysisConstants.PerceptualVarianceWeight
@@ -259,18 +244,15 @@ namespace dev.limitex.avatar.compressor.editor.texture
             _shader.SetFloat("_EdgeLow", AnalysisConstants.EdgePercentileLow);
             _shader.SetFloat("_EdgeHigh", AnalysisConstants.EdgePercentileHigh);
 
-            // Normal map constants
             _shader.SetFloat(
                 "_NormalMapVariationMultiplier",
                 AnalysisConstants.NormalMapVariationMultiplier
             );
 
-            // Combined strategy weights
             _shader.SetFloat("_CombinedFastWeight", _fastWeight);
             _shader.SetFloat("_CombinedHighAccWeight", _highAccuracyWeight);
             _shader.SetFloat("_CombinedPerceptualWeight", _perceptualWeight);
 
-            // Bind buffers to all kernels
             int[] allKernels =
             {
                 _kernelPreprocess,
@@ -308,12 +290,10 @@ namespace dev.limitex.avatar.compressor.editor.texture
             int groupsX16 = CeilDiv(width, GpuBufferLayout.ThreadGroupSize);
             int groupsY16 = CeilDiv(height, GpuBufferLayout.ThreadGroupSize);
 
-            // Always run preprocessing
             _shader.Dispatch(_kernelPreprocess, groupsX16, groupsY16, 1);
 
             if (info.IsNormalMap)
             {
-                // Normal map: only NormalMapVariation kernel
                 int nmGroupsX = CeilDiv(
                     width / AnalysisConstants.NormalMapSampleStep,
                     GpuBufferLayout.ThreadGroupSize
@@ -363,7 +343,6 @@ namespace dev.limitex.avatar.compressor.editor.texture
                 }
             }
 
-            // Final combine
             _shader.Dispatch(_kernelCombineResults, 1, 1, 1);
         }
 
@@ -373,17 +352,14 @@ namespace dev.limitex.avatar.compressor.editor.texture
             ComputeBuffer intermediateBuffer
         )
         {
-            // Sobel
             _shader.Dispatch(_kernelSobelGradient, groupsX16, groupsY16, 1);
 
-            // Spatial frequency
             _shader.Dispatch(_kernelSpatialFrequency, groupsX16, groupsY16, 1);
 
-            // Color mean (pass 1)
             _shader.Dispatch(_kernelColorMean, groupsX16, groupsY16, 1);
 
-            // Read back color mean for pass 2
-            // We need to synchronize and read the intermediate buffer
+            // ColorVariance needs the mean, so read the sums back now. GetData waits for
+            // ColorMean to finish on the GPU.
             var colorData = new uint[GpuBufferLayout.ColorMeanFieldCount];
             intermediateBuffer.GetData(
                 colorData,
@@ -391,7 +367,7 @@ namespace dev.limitex.avatar.compressor.editor.texture
                 GpuBufferLayout.IdxColorSumR,
                 GpuBufferLayout.ColorMeanFieldCount
             );
-            // colorData layout: [R_sum, G_sum, B_sum, count] relative to IdxColorSumR
+            // The fixed-point sums of R, G and B come first, followed by the pixel count.
             float count = colorData[3];
             if (count > 0)
             {
@@ -409,7 +385,6 @@ namespace dev.limitex.avatar.compressor.editor.texture
                 _shader.SetFloat("_ColorMeanB", 0f);
             }
 
-            // Color variance (pass 2)
             _shader.Dispatch(_kernelColorVariance, groupsX16, groupsY16, 1);
         }
 
@@ -420,7 +395,8 @@ namespace dev.limitex.avatar.compressor.editor.texture
             int groupsY16
         )
         {
-            // DCT: one thread group per sampled 8x8 block (matches CPU blockStep)
+            // One thread group per sampled block. The block step must match blockStep in
+            // ImageMath.CalculateDctHighFrequencyRatio.
             int dctBlocksX = width / AnalysisConstants.DctBlockSize;
             int dctBlocksY = height / AnalysisConstants.DctBlockSize;
             if (dctBlocksX > 0 && dctBlocksY > 0)
@@ -435,16 +411,14 @@ namespace dev.limitex.avatar.compressor.editor.texture
                 _shader.Dispatch(_kernelDctHighFreqRatio, dispatchX, dispatchY, 1);
             }
 
-            // GLCM accumulate
             _shader.Dispatch(_kernelGlcmAccumulate, groupsX16, groupsY16, 1);
 
-            // GLCM features (single workgroup of 256 threads)
+            // A single thread group covers the whole matrix.
             _shader.Dispatch(_kernelGlcmFeatures, 1, 1, 1);
 
-            // Entropy histogram
             _shader.Dispatch(_kernelEntropy, groupsX16, groupsY16, 1);
 
-            // Entropy finalize (single workgroup of 256 threads)
+            // A single thread group covers the whole histogram.
             _shader.Dispatch(_kernelEntropyFinalize, 1, 1, 1);
         }
 
@@ -456,7 +430,6 @@ namespace dev.limitex.avatar.compressor.editor.texture
             ComputeBuffer intermediateBuffer
         )
         {
-            // Block variance: one thread group per 4x4 block
             int bvBlocksX = width / AnalysisConstants.PerceptualBlockSize;
             int bvBlocksY = height / AnalysisConstants.PerceptualBlockSize;
             if (bvBlocksX > 0 && bvBlocksY > 0)
@@ -464,10 +437,9 @@ namespace dev.limitex.avatar.compressor.editor.texture
                 _shader.Dispatch(_kernelBlockVariance, bvBlocksX, bvBlocksY, 1);
             }
 
-            // Edge density
             _shader.Dispatch(_kernelEdgeDensity, groupsX16, groupsY16, 1);
 
-            // Read back block variance average for detail density threshold
+            // DetailDensity derives its threshold from the average block variance.
             var blockVarData = new uint[GpuBufferLayout.BlockVarFieldCount];
             intermediateBuffer.GetData(
                 blockVarData,
@@ -475,13 +447,12 @@ namespace dev.limitex.avatar.compressor.editor.texture
                 GpuBufferLayout.IdxBlockVarSum,
                 GpuBufferLayout.BlockVarFieldCount
             );
-            // blockVarData layout: [sum, count] relative to IdxBlockVarSum
+            // The fixed-point variance sum comes first, followed by the block count.
             float bvCount = blockVarData[1];
             float avgBlockVariance =
                 bvCount > 0 ? (blockVarData[0] / FixedPointScale) / bvCount : 0f;
             _shader.SetFloat("_AvgBlockVariance", avgBlockVariance);
 
-            // Detail density: one thread group per block
             int ddBlocksX = width / AnalysisConstants.DetailDensityBlockSize;
             int ddBlocksY = height / AnalysisConstants.DetailDensityBlockSize;
             if (ddBlocksX > 0 && ddBlocksY > 0)
@@ -491,7 +462,7 @@ namespace dev.limitex.avatar.compressor.editor.texture
         }
 
         /// <summary>
-        /// Maps strategy enum to HLSL integer index (must match STRATEGY_* defines in TextureAnalysisCommon.hlsl).
+        /// The returned values must match the STRATEGY_* defines in TextureAnalysisCommon.hlsl.
         /// </summary>
         private int GetStrategyIndex()
         {

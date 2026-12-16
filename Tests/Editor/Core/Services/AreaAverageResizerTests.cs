@@ -53,12 +53,12 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void BuildPlan_NonIntegerRatio_HasFractionalWeights()
         {
-            // 3 -> 2: scale = 1.5, pixel 0 covers [0, 1.5), pixel 1 covers [1.5, 3)
+            // Shrinking 3 pixels to 2 gives each output pixel 1.5 source pixels. Output pixel 0
+            // covers [0, 1.5), so it takes all of source pixel 0 and half of source pixel 1.
             var plan = CpuAreaAverageResizer.BuildPlan(3, 2);
 
             Assert.AreEqual(2, plan.Start.Length);
 
-            // Output pixel 0: covers src [0, 1.5) -> taps at src 0 (weight 1.0) and src 1 (weight 0.5)
             Assert.AreEqual(0, plan.Start[0]);
             Assert.AreEqual(2, plan.Len[0]);
 
@@ -86,7 +86,8 @@ namespace dev.limitex.avatar.compressor.tests
         {
             var plan = CpuAreaAverageResizer.BuildPlan(4, 8);
 
-            // dst 3 center maps to src 1.25 -> taps at src 1 (0.75) and src 2 (0.25)
+            // The center of output pixel 3 maps to source position 1.25, so it blends source pixels
+            // 1 and 2 with weights 0.75 and 0.25.
             Assert.AreEqual(1, plan.Start[3]);
             Assert.AreEqual(2, plan.Len[3]);
             Assert.That(plan.Weights[plan.Offset[3]], Is.EqualTo(0.75f).Within(1e-5f));
@@ -122,9 +123,9 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void Resize_2x2To1x1_AveragesInLinearSpace()
         {
-            // sRGB source: channels are decoded to linear, averaged, then
-            // re-encoded. avg(1,0,0,1) = 0.5 linear -> 0.735 sRGB;
-            // avg(0,0,1,0) = 0.25 linear -> 0.537 sRGB.
+            // The source is sRGB, so each channel is decoded to linear, averaged, and encoded
+            // again. Red and green average to 0.5 in linear space, which encodes to 0.735. Blue
+            // averages to 0.25, which encodes to 0.537.
             var source = CreateTextureWithPixels(
                 2,
                 2,
@@ -205,7 +206,7 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void Resize_Checkerboard_AveragesInLinearSpace()
         {
-            // avg(decode(0), decode(1)) = 0.5 linear -> 0.735 sRGB
+            // Black and white average to 0.5 in linear space, which encodes to 0.735 in sRGB.
             int size = 64;
             var pixels = new Color[size * size];
             for (int y = 0; y < size; y++)
@@ -253,8 +254,8 @@ namespace dev.limitex.avatar.compressor.tests
             var result = _resizer.Resize(source, 4, 1, forceLinearOutput: false);
 
             Assert.IsNotNull(result);
-            // dst 1 maps to src 0.25, dst 2 to src 0.75 -> interpolated values,
-            // not the nearest-neighbor replication a box plan would produce
+            // Output pixels 1 and 2 map to source positions 0.25 and 0.75, so upscaling
+            // interpolates between the two source pixels.
             Assert.That(result.GetPixel(1, 0).r, Is.EqualTo(0.25f).Within(0.01f));
             Assert.That(result.GetPixel(2, 0).r, Is.EqualTo(0.75f).Within(0.01f));
 
@@ -349,11 +350,11 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void Resize_NonReadableSrgbSource_PreservesBytes_WhenSRGBWriteDisabled()
         {
-            // The readback blit must not depend on ambient GL.sRGBWrite (editor
-            // IMGUI leaves it false): without the write-side encode, the sRGB RT
-            // stores linear bytes and the decode table double-decodes, darkening
-            // mid-tones (128 -> ~55). Black/white are sRGB fixed points and
-            // cannot catch this.
+            // Editor IMGUI can leave GL.sRGBWrite set to false, and the readback blit must give the
+            // same bytes either way. Without the encode on write, the sRGB render texture would
+            // store linear bytes, the decode table would decode them a second time, and mid-gray
+            // 128 would come out near 55. Black and white map to themselves under the sRGB curve,
+            // so they would not show the error.
             var midGray = new Color(128f / 255f, 128f / 255f, 128f / 255f, 1f);
             var source = CreateSolidTexture(64, 64, midGray);
             source.Apply(false, true);
@@ -475,7 +476,7 @@ namespace dev.limitex.avatar.compressor.tests
 
             Assert.IsNotNull(result);
             Assert.IsTrue(result.mipmapCount > 1, "Same-size decode should preserve the mip chain");
-            // sRGB 188 decodes to linear ~0.502 -> byte ~128.
+            // sRGB 188 decodes to about 0.502 in linear space, which is byte 128.
             var pixel = result.GetPixels32()[0];
             Assert.That(pixel.r, Is.InRange((byte)127, (byte)129));
             Assert.That(pixel.g, Is.InRange((byte)127, (byte)129));
@@ -663,8 +664,8 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void Resize_PointFiltered_Downscale_PicksNearestTexels()
         {
-            // 4x4 with a distinct color per 2x2 quadrant; nearest neighbor must
-            // return exact palette colors, never blends.
+            // Each 2x2 quadrant of the 4x4 source has its own color. Nearest-neighbor sampling must
+            // return those exact colors without blending them.
             var colors = new Color[16];
             for (int y = 0; y < 4; y++)
             {

@@ -3,14 +3,10 @@ using UnityEngine;
 
 namespace dev.limitex.avatar.compressor.tests
 {
-    /// <summary>
-    /// Factory for creating test normal map textures with known patterns.
-    /// </summary>
     internal static class NormalMapTestTextureFactory
     {
         /// <summary>
-        /// Creates a flat normal map (all pixels pointing straight up: 0, 0, 1).
-        /// Encoded as (128, 128, 255) in RGB.
+        /// Every pixel is (128, 128, 255, 255), the RGB encoding of the normal (0, 0, 1).
         /// </summary>
         public static Texture2D CreateFlat(int size, bool linear = true)
         {
@@ -26,7 +22,8 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         /// <summary>
-        /// Creates a sphere normal map where normals point outward from the center.
+        /// Normals tilt outward from the center. Outside the inscribed circle they lie in the XY
+        /// plane with Z at 0.
         /// </summary>
         public static Texture2D CreateSphere(int size, bool linear = true)
         {
@@ -65,7 +62,8 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         /// <summary>
-        /// Creates a normal map with a gradient in the X direction.
+        /// X grows linearly from a negative value in the left column to the same positive value in
+        /// the right column, and Y is 0.
         /// </summary>
         public static Texture2D CreateGradient(int size, bool linear = true)
         {
@@ -88,7 +86,7 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         /// <summary>
-        /// Creates a high-frequency normal map with a checker pattern of alternating normals.
+        /// Adjacent pixels alternate between two normals that tilt in opposite directions.
         /// </summary>
         public static Texture2D CreateChecker(int size, bool linear = true)
         {
@@ -112,7 +110,7 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         /// <summary>
-        /// Creates a normal map with extreme angle normals (nearly perpendicular to surface).
+        /// Every pixel holds the same steep normal, tilted far toward +X so that Z is small.
         /// </summary>
         public static Texture2D CreateExtremeAngle(int size, bool linear = true)
         {
@@ -121,7 +119,6 @@ namespace dev.limitex.avatar.compressor.tests
 
             for (int i = 0; i < pixels.Length; i++)
             {
-                // Near-horizontal normal (large X, small Z)
                 float nx = 0.9f;
                 float ny = 0.1f;
                 float nz = Mathf.Sqrt(1f - nx * nx - ny * ny);
@@ -133,7 +130,8 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         /// <summary>
-        /// Creates an object-space normal map with negative Z values (back-facing normals).
+        /// Every pixel holds the same back-facing normal with negative Z, which only an
+        /// object-space normal map can contain.
         /// </summary>
         public static Texture2D CreateNegativeZ(int size, bool linear = true)
         {
@@ -153,7 +151,7 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         /// <summary>
-        /// Creates an object-space normal map with mixed positive and negative Z values.
+        /// Object-space normals whose Z is positive on even rows and negative on odd rows.
         /// </summary>
         public static Texture2D CreateMixedZ(int size, bool linear = true)
         {
@@ -167,7 +165,6 @@ namespace dev.limitex.avatar.compressor.tests
                     float nx = ((float)x / size) * 0.4f - 0.2f;
                     float ny = ((float)y / size) * 0.4f - 0.2f;
                     float zMag = Mathf.Sqrt(1f - nx * nx - ny * ny);
-                    // Alternate Z sign by row
                     float nz = (y % 2 == 0) ? zMag : -zMag;
                     pixels[y * size + x] = EncodeNormalRGB(nx, ny, nz);
                 }
@@ -178,7 +175,8 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         /// <summary>
-        /// Creates a flat normal map in DXTnm AG channel layout (X in A, Y in G, R=255, B=255).
+        /// A flat normal in the DXTnm AG layout, which stores X in alpha and Y in green and sets
+        /// red and blue to 255.
         /// </summary>
         public static Texture2D CreateFlatAG(int size, bool linear = true)
         {
@@ -186,7 +184,6 @@ namespace dev.limitex.avatar.compressor.tests
             var pixels = new Color32[size * size];
             for (int i = 0; i < pixels.Length; i++)
             {
-                // Flat normal in AG: X=0 -> A=128, Y=0 -> G=128, R=255, B=255
                 pixels[i] = new Color32(255, 128, 255, 128);
             }
             texture.SetPixels32(pixels);
@@ -195,7 +192,7 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         /// <summary>
-        /// Creates a sphere normal map in DXTnm AG channel layout.
+        /// The XY of CreateSphere stored in the DXTnm AG layout, with red and blue at 255.
         /// </summary>
         public static Texture2D CreateSphereAG(int size, bool linear = true)
         {
@@ -221,7 +218,6 @@ namespace dev.limitex.avatar.compressor.tests
 
                     byte encodedX = (byte)Mathf.Clamp((nx * 0.5f + 0.5f) * 255f, 0f, 255f);
                     byte encodedY = (byte)Mathf.Clamp((ny * 0.5f + 0.5f) * 255f, 0f, 255f);
-                    // AG layout: X in A, Y in G, R=255, B=255
                     pixels[y * size + x] = new Color32(255, encodedY, 255, encodedX);
                 }
             }
@@ -231,8 +227,9 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         /// <summary>
-        /// Creates gentle bumps (tilt under ~8 degrees) in Unity's imported DXTnm layout
-        /// (1, y, y, x), with B drifting up to 6 from G as block compression leaves it.
+        /// Gentle bumps tilted about 8 degrees at most, stored the way Unity imports a DXTnm normal
+        /// map. Red is 255, green and blue both hold Y, and alpha holds X. Blue drifts up to 6 away
+        /// from green, as block compression leaves it.
         /// </summary>
         public static Texture2D CreateUnityImportedGentleBumpsAG(int size, bool linear = true)
         {
@@ -258,9 +255,8 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         /// <summary>
-        /// Creates a sphere normal map in AG channel layout with custom R and B constant values.
-        /// Unlike standard DXTnm (R=255, B=255), this allows testing non-standard R/B values
-        /// to exercise detection Branch 2 (AG without R/B constants).
+        /// The same texture as CreateSphereAG with red and blue set to the given values. It tests
+        /// AG detection when red and blue do not hold the usual DXTnm value of 255.
         /// </summary>
         public static Texture2D CreateSphereAGWithCustomRB(
             int size,
@@ -291,7 +287,6 @@ namespace dev.limitex.avatar.compressor.tests
 
                     byte encodedX = (byte)Mathf.Clamp((nx * 0.5f + 0.5f) * 255f, 0f, 255f);
                     byte encodedY = (byte)Mathf.Clamp((ny * 0.5f + 0.5f) * 255f, 0f, 255f);
-                    // AG layout: X in A, Y in G, R and B set to custom constants
                     pixels[y * size + x] = new Color32(rValue, encodedY, bValue, encodedX);
                 }
             }
@@ -301,7 +296,8 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         /// <summary>
-        /// Creates a flat normal map in RG channel layout (X in R, Y in G).
+        /// A flat normal in the RG layout, which stores X in red and Y in green. Blue is 0 and
+        /// alpha is 255.
         /// </summary>
         public static Texture2D CreateFlatRG(int size, bool linear = true)
         {
@@ -309,7 +305,6 @@ namespace dev.limitex.avatar.compressor.tests
             var pixels = new Color32[size * size];
             for (int i = 0; i < pixels.Length; i++)
             {
-                // Flat normal in RG: X=0 -> R=128, Y=0 -> G=128, B=anything, A=255
                 pixels[i] = new Color32(128, 128, 0, 255);
             }
             texture.SetPixels32(pixels);
@@ -318,11 +313,9 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         /// <summary>
-        /// Creates a normal map with near-zero XY components.
-        /// Encoded as (128, 128, 128) which decodes to approximately (0.004, 0.004, 0.004).
-        /// Note: 8-bit encoding cannot represent exact zero (0.5*255 = 127.5).
-        /// During preprocessing, Z is recalculated from the unit sphere constraint
-        /// sqrt(1 - x² - y²) ≈ 1.0, so the result is an approximately flat normal.
+        /// Every pixel is (128, 128, 128). An 8-bit channel cannot encode exactly 0, so each
+        /// channel decodes to about 0.004 and the stored vector has almost no length.
+        /// Preprocessing rebuilds Z from X and Y, which turns it into a nearly flat normal.
         /// </summary>
         public static Texture2D CreateDegenerate(int size, bool linear = true)
         {
@@ -330,7 +323,6 @@ namespace dev.limitex.avatar.compressor.tests
             var pixels = new Color32[size * size];
             for (int i = 0; i < pixels.Length; i++)
             {
-                // Near-zero XY: (128/255)*2-1 ≈ 0.004 per component
                 pixels[i] = new Color32(128, 128, 128, 255);
             }
             texture.SetPixels32(pixels);
@@ -339,7 +331,8 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         /// <summary>
-        /// Creates an RGB normal map with significant alpha (cutout mask).
+        /// Flat RGB normals whose alpha works as a cutout mask. Alpha is 128 in the left half and
+        /// 255 in the right half.
         /// </summary>
         public static Texture2D CreateWithAlpha(int size, bool linear = true)
         {
@@ -349,7 +342,6 @@ namespace dev.limitex.avatar.compressor.tests
             {
                 for (int x = 0; x < size; x++)
                 {
-                    // Half transparent, half opaque
                     byte alpha = (byte)((x < size / 2) ? 128 : 255);
                     pixels[y * size + x] = new Color32(128, 128, 255, alpha);
                 }
@@ -360,7 +352,7 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         /// <summary>
-        /// Creates a sphere normal map in RG channel layout (X in R, Y in G, A=255).
+        /// The XY of CreateSphere stored in the RG layout. Blue is 0 and alpha is 255.
         /// </summary>
         public static Texture2D CreateSphereRG(int size, bool linear = true)
         {
@@ -395,7 +387,8 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         /// <summary>
-        /// Creates a high-frequency normal map with a sine wave pattern.
+        /// X and Y follow a short-period sine wave along the diagonal, so neighboring pixels
+        /// differ a lot.
         /// </summary>
         public static Texture2D CreateHighFrequency(int size, bool linear = true)
         {
@@ -422,7 +415,8 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         /// <summary>
-        /// Creates a normal map with sharp 90-degree edges.
+        /// Flat cells on a 4 by 4 grid. The normals on either side of a cell border tilt 45 degrees
+        /// in opposite directions, so the normal turns by 90 degrees across the border.
         /// </summary>
         public static Texture2D CreateSharpEdge(int size, bool linear = true)
         {
@@ -476,7 +470,8 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         /// <summary>
-        /// Creates a full sphere normal map (front and back faces, object space).
+        /// Object-space normals for the front and back of a sphere. Rows above the center face
+        /// backward with negative Z, and pixels near the rim point straight back.
         /// </summary>
         public static Texture2D CreateFullSphere(int size, bool linear = true)
         {
@@ -525,9 +520,6 @@ namespace dev.limitex.avatar.compressor.tests
             return texture;
         }
 
-        /// <summary>
-        /// Encodes a normalized normal vector to Color32 in RGB layout.
-        /// </summary>
         public static Color32 EncodeNormal(float x, float y, float z)
         {
             return EncodeNormalRGB(x, y, z);

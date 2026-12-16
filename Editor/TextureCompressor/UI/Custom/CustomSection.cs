@@ -6,10 +6,6 @@ using UnityEngine;
 
 namespace dev.limitex.avatar.compressor.editor.texture.ui
 {
-    /// <summary>
-    /// Main UI for Custom preset mode.
-    /// Handles mode selection, preset management, and detail panels.
-    /// </summary>
     internal static class CustomSection
     {
         private const float ButtonSpacing = 2f;
@@ -31,15 +27,11 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
 
         #region Public Entry Point
 
-        /// <summary>
-        /// Draws the complete Custom preset UI including mode selector and detail panels.
-        /// </summary>
         public static void Draw(TextureCompressor config)
         {
             if (config.Preset != CompressorPreset.Custom)
                 return;
 
-            // Validate edit state - may exit edit mode and apply preset settings if locked
             PresetEditTransition.EnsureValidEditState(config);
 
             bool isEditable = PresetEditorState.IsCustomEditable(config);
@@ -160,8 +152,6 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
             PresetRestriction restriction
         )
         {
-            // UseOnly panel: preset is assigned but not editable (locked/package/built-in)
-            // Edit panel: no preset assigned, or preset is editable
             if (!isEditable && hasPresetAsset)
             {
                 DrawUseOnlyPanel(config, restriction);
@@ -422,7 +412,7 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
 
         private static void DrawPresetSummary(TextureCompressor config)
         {
-            // Called only from DrawUseOnlyPanel where CustomPresetAsset is guaranteed non-null
+            // The caller only draws this panel when CustomPresetAsset is set.
             string description = config.CustomPresetAsset.Description;
             if (!string.IsNullOrEmpty(description))
             {

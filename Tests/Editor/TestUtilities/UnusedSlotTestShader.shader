@@ -1,8 +1,8 @@
-// Test-only shader exposing a few texture slots so UnusedSlotPruner tests can build materials with
-// real bindings and exercise the actual Material.GetTexture / SetTexture path, plus the lilToon
-// AudioLink properties (_UseAudioLink/_AudioLinkUVMode/_AudioLinkMask) that the AudioLink-mask
-// preservation guard reads — no built-in shader declares those, which is why a custom shader is
-// needed at all. The pruner uses an injected optimizer for the unused decision.
+// Test-only shader with a few texture slots. UnusedSlotPruner tests use it to build materials with
+// real bindings, so they go through the actual Material.GetTexture and SetTexture calls. It also
+// declares the lilToon AudioLink properties (_UseAudioLink, _AudioLinkUVMode, _AudioLinkMask) that
+// the AudioLink mask guard reads. No built-in shader declares those, which is why the tests need a
+// custom shader. The pruner gets the unused decision from an injected optimizer.
 Shader "Hidden/LAC/Tests/UnusedSlot"
 {
     Properties

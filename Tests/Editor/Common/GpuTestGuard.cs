@@ -12,10 +12,10 @@ namespace dev.limitex.avatar.compressor.tests
     internal static class GpuTestGuard
     {
         /// <summary>
-        /// Skips the running test unless real GPU hardware with compute
-        /// shader support is available. On top of the production denylist,
-        /// bare "Mesa" is matched too: that can skip real GPUs, but
-        /// over-skipping is safe for parity tests.
+        /// Skips the running test unless real GPU hardware with compute shader support is
+        /// available. Besides the production denylist, this also skips any OpenGL Core device
+        /// whose name contains "Mesa". That can skip some real GPUs too, which is acceptable for
+        /// parity tests because a skipped test cannot report a false failure.
         /// </summary>
         public static void RequireRealGpu()
         {

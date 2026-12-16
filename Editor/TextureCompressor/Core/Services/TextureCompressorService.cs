@@ -8,10 +8,6 @@ using UnityEngine.Profiling;
 
 namespace dev.limitex.avatar.compressor.editor.texture
 {
-    /// <summary>
-    /// Service that handles texture compression logic.
-    /// Implements ICompressor for consistency with other compressors.
-    /// </summary>
     internal sealed class TextureCompressorService : ICompressor
     {
         public string Name => "Texture Compressor";
@@ -31,14 +27,15 @@ namespace dev.limitex.avatar.compressor.editor.texture
         private readonly ILilToonBaker _lilToonBaker;
         private readonly bool _lilToonBakeEnabled;
 
-        // Flag to avoid repeating the same warning for every texture (per-build instance)
+        // These flags limit each warning to one per build, because each build creates its own
+        // service.
         private bool _streamingMipmapsWarningShown;
 
-        // Flag to avoid repeating build context warning (per-build instance)
         private bool _buildContextWarningShown;
 
-        // No defaults for the backend preferences: production call sites resolve
-        // them from TextureCompressorPreferences, and tests must pick deterministically.
+        // The backend preferences have no default values. Production code reads them from
+        // TextureCompressorPreferences, and tests have to choose a backend explicitly so their
+        // results are deterministic.
         public TextureCompressorService(
             TextureCompressor config,
             AnalysisBackendPreference backendPreference,
@@ -113,34 +110,27 @@ namespace dev.limitex.avatar.compressor.editor.texture
         }
 
         /// <summary>
-        /// Compresses textures in the avatar hierarchy (ICompressor interface).
-        /// Only processes materials on Renderers.
+        /// Compresses the textures of materials on Renderers in the hierarchy. Materials that only
+        /// animations or other components reference are not processed.
         /// </summary>
         /// <remarks>
-        /// <para>
-        /// <b>WARNING:</b> This method modifies the Renderer components on the provided GameObject
-        /// by replacing their material references with cloned materials. While the original
-        /// material asset files (.mat) are NOT modified, the scene will be marked as dirty
-        /// if called outside of an NDMF build context.
-        /// </para>
-        /// <para>
-        /// For production use, prefer using the NDMF plugin (TextureCompressorPass) which
-        /// operates on a cloned avatar and properly handles animation-referenced materials.
-        /// </para>
+        /// The Renderers under <paramref name="root"/> get cloned materials in place of their
+        /// current ones. The material assets (.mat) themselves stay unchanged, but outside an NDMF
+        /// build the change lands on the Renderers in the open scene. Builds should go through the
+        /// NDMF plugin (TextureCompressorPass), which works on a copy of the avatar and also
+        /// handles materials that animations reference.
         /// </remarks>
         public void Compress(GameObject root, bool enableLogging)
         {
-            // Warn if materials are linked to asset files (indicates non-build context usage)
             WarnIfNotInBuildContext(root);
 
-            // Collect only Renderer materials for ICompressor interface
             var references = MaterialCollector.CollectFromRenderers(root);
             CompressWithMappings(references, enableLogging);
         }
 
         /// <summary>
-        /// Warns if materials appear to be asset files, which indicates usage outside NDMF build context.
-        /// In NDMF build context, materials should already be cloned/runtime objects.
+        /// Warns once when a Renderer still uses a material asset file, which suggests the service
+        /// runs outside an NDMF build.
         /// </summary>
         private void WarnIfNotInBuildContext(GameObject root)
         {
@@ -172,11 +162,11 @@ namespace dev.limitex.avatar.compressor.editor.texture
         }
 
         /// <summary>
-        /// Compresses textures from the given material references and returns mapping information.
+        /// Clones the referenced materials and compresses their textures.
         /// </summary>
-        /// <param name="materialReferences">Material references to process (from Renderers, animations, components, etc.)</param>
-        /// <param name="enableLogging">Whether to log progress</param>
-        /// <returns>Tuple containing original-to-compressed texture mappings and original-to-cloned material mappings</returns>
+        /// <returns>
+        /// Both dictionaries map an original texture or material to its replacement.
+        /// </returns>
         public (
             Dictionary<Texture2D, Texture2D> ProcessedTextures,
             Dictionary<Material, Material> ClonedMaterials
@@ -187,29 +177,27 @@ namespace dev.limitex.avatar.compressor.editor.texture
         {
             var referenceList = materialReferences.ToList();
 
-            // Clone all materials and update Renderer references
             var clonedMaterials = MaterialCloner.CloneAndReplace(referenceList);
 
             var clonedMaterialList = clonedMaterials.Values.ToList();
 
-            // Bake lilToon color adjustments into main textures before slot pruning and
-            // collection so the baked texture (not its source) is what gets analyzed and
-            // compressed. Consumed input slots (gradation maps, 2nd/3rd layers, alpha masks)
-            // are cleared by the baker itself; the pruning below only sweeps leftovers on
-            // layers the bake turned off (e.g. a still-assigned dissolve mask).
+            // Baking runs before pruning and collection so the baked texture is what gets
+            // analyzed and compressed. The baker clears the input slots it consumes, such as
+            // gradation maps, the 2nd and 3rd layers and alpha masks. The pruning below only
+            // removes leftovers on layers the bake turned off, for example a dissolve mask that
+            // is still assigned.
             if (_lilToonBakeEnabled)
             {
                 BakeLilToonAdjustments(clonedMaterialList, enableLogging);
             }
 
-            // Must run before texture collection so the collector only sees surviving bindings
-            // (see UnusedSlotPruner remarks).
+            // Pruning has to run before texture collection. The UnusedSlotPruner remarks explain
+            // why.
             if (_unusedDetectionEnabled)
             {
                 PruneUnusedSlots(clonedMaterialList, enableLogging);
             }
 
-            // Collect textures from cloned materials
             var textures = new Dictionary<Texture2D, TextureInfo>();
             _collector.CollectFromMaterials(clonedMaterialList, textures);
 
@@ -229,7 +217,7 @@ namespace dev.limitex.avatar.compressor.editor.texture
 
             var rawScores = _analyzer.AnalyzeBatch(textures);
 
-            // Iterate inputs, not backend output — see ITextureAnalysisBackend contract.
+            // Loop over the inputs because the backend may return fewer keys than it was given.
             var analysisResults = new Dictionary<Texture2D, TextureAnalysisResult>();
             foreach (var kvp in textures)
             {
@@ -249,8 +237,8 @@ namespace dev.limitex.avatar.compressor.editor.texture
                 );
             }
 
-            // Process each texture through the full pipeline (resize → preprocess → compress → register)
-            // one at a time to keep peak memory at O(1) intermediate textures.
+            // Each texture goes through resize, preprocessing, compression and registration before
+            // the next one starts. That keeps only one intermediate texture alive at a time.
             var processedTextures = new Dictionary<Texture2D, Texture2D>();
 
             foreach (var kvp in textures)
@@ -272,7 +260,6 @@ namespace dev.limitex.avatar.compressor.editor.texture
                 var sourceFormat = originalTexture.format;
                 bool isNormalMap = textureInfo.IsNormalMap;
 
-                // Resize (lock acquired and released inside ResizeSingle)
                 var resizedTexture = _processor.ResizeSingle(
                     originalTexture,
                     analysis,
@@ -281,10 +268,9 @@ namespace dev.limitex.avatar.compressor.editor.texture
                 if (resizedTexture == null)
                     continue;
 
-                // Always detect alpha on the resized texture (the actual data being compressed).
-                // Original-resolution alpha regions may be lost during downscaling, so checking
-                // the resized output avoids choosing an alpha-capable format (BC7 at 8bpp)
-                // when the compressed texture has no meaningful alpha (DXT1 at 4bpp suffices).
+                // Alpha is checked on the resized texture because that is the data being
+                // compressed. Small transparent areas can disappear when the texture is scaled
+                // down, and the texture can then use a smaller opaque format.
                 bool hasAlpha = TextureFormatSelector.HasSignificantAlpha(resizedTexture);
 
                 var targetFormat = _formatSelector.ResolveTargetFormat(
@@ -307,16 +293,17 @@ namespace dev.limitex.avatar.compressor.editor.texture
                         hasAlpha
                     );
 
-                // Save original pixels BEFORE destructive normal map preprocessing (for fallback restore)
+                // Normal map preprocessing overwrites the pixels. The copy taken here is restored
+                // before the fallback compression runs.
                 Color32[] originalPixels = null;
-                // isReadable is always true for resizer output (new Texture2D); guard is defensive
+                // The resizer always returns a readable texture. This check is only a safeguard.
                 if (isNormalMap && resizedTexture.isReadable)
                 {
                     originalPixels = resizedTexture.GetPixels32();
                 }
 
-                // Preprocess + Compress (both inside protection so PrepareForCompression
-                // failures also trigger pixel restore and fallback)
+                // TryPreprocessAndCompress catches failures in both steps. A failed preprocessing
+                // step also leads to the pixel restore and the fallback.
                 if (resizedTexture.format != targetFormat)
                 {
                     if (
@@ -330,7 +317,6 @@ namespace dev.limitex.avatar.compressor.editor.texture
                         )
                     )
                     {
-                        // Primary compression failed — restore pixels and attempt fallback
                         if (originalPixels != null)
                         {
                             resizedTexture.SetPixels32(originalPixels);
@@ -405,10 +391,11 @@ namespace dev.limitex.avatar.compressor.editor.texture
         }
 
         /// <summary>
-        /// Per-material decisions (lilToon check, no-op detection, animation veto) live in the
-        /// baker (see <see cref="ILilToonBaker"/>); this drives it across the build and hands it
-        /// the collector's filter and the protection pin so excluded/frozen-skipped textures are
-        /// never baked and protected textures are never repainted or consumed.
+        /// Runs the baker on every cloned material. The baker decides per material whether it is
+        /// lilToon, whether there is anything to bake and whether an input is animated. It also
+        /// receives the collector's filter, which keeps excluded and frozen-skipped textures from
+        /// being baked, and <see cref="IsProtectedTexture"/>, which keeps protected textures from
+        /// being repainted or consumed.
         /// </summary>
         private void BakeLilToonAdjustments(List<Material> clonedMaterials, bool enableLogging)
         {
@@ -472,11 +459,11 @@ namespace dev.limitex.avatar.compressor.editor.texture
         }
 
         /// <summary>
-        /// Textures the lilToon bake must not repaint or drop: frozen settings are an explicit
-        /// user pin ("ship this texture exactly as configured"), and a texture referenced by an
-        /// animation curve ships with the avatar regardless, so consuming its slot would only
-        /// stop it from being collected and compressed (the same reasoning as the
-        /// <see cref="UnusedSlotPruner"/> restore path).
+        /// Returns true for textures the lilToon bake must not repaint or drop. Frozen textures are
+        /// included because the user wants them shipped as configured. A texture referenced by an
+        /// animation curve ships with the avatar anyway, and consuming its slot would only stop it
+        /// from being collected and compressed. <see cref="UnusedSlotPruner"/> restores slots for
+        /// the same reason.
         /// </summary>
         private bool IsProtectedTexture(Texture2D texture)
         {
@@ -484,8 +471,8 @@ namespace dev.limitex.avatar.compressor.editor.texture
         }
 
         /// <summary>
-        /// Frozen settings are an explicit user pin ("ship this texture exactly as configured"),
-        /// so unused-slot detection must never remove a frozen texture from the avatar.
+        /// Unused-slot detection must never remove a frozen texture from the avatar, because the
+        /// user froze it to ship it as configured.
         /// </summary>
         private bool IsFrozenTexture(Texture2D texture)
         {
@@ -503,9 +490,9 @@ namespace dev.limitex.avatar.compressor.editor.texture
         }
 
         /// <summary>
-        /// Resolves analysis settings for a texture (frozen override or analysis result).
+        /// Uses the frozen settings when the texture is frozen and the analysis result otherwise.
         /// </summary>
-        /// <returns>Resolved analysis and format override, or null if the texture should be skipped.</returns>
+        /// <returns>Null if the texture should be skipped.</returns>
         private (
             TextureAnalysisResult Analysis,
             FrozenTextureFormat? FormatOverride
@@ -518,7 +505,8 @@ namespace dev.limitex.avatar.compressor.editor.texture
         {
             string guid = textureInfo.AssetGuid;
 
-            // Check if texture is frozen (non-skipped frozen textures are still in collection)
+            // The collector keeps frozen textures that are not set to Skip, and their frozen
+            // settings apply here.
             if (
                 !string.IsNullOrEmpty(guid)
                 && _frozenLookup.TryGetValue(guid, out var frozenSettings)
@@ -532,12 +520,13 @@ namespace dev.limitex.avatar.compressor.editor.texture
                     divisor
                 );
 
-                // Auto format must match the unfrozen result; the default only covers missing analysis.
+                // Auto format must match the unfrozen result. The default only covers a missing
+                // analysis.
                 float complexity = analysisResults.TryGetValue(originalTexture, out var analyzed)
                     ? analyzed.NormalizedComplexity
                     : AnalysisConstants.DefaultComplexityScore;
 
-                // Alpha detection deferred to after resize (resized textures are always readable)
+                // Alpha is detected later on the resized texture, which is always readable.
                 var analysis = new TextureAnalysisResult(complexity, divisor, resolution);
 
                 if (enableLogging)
@@ -563,10 +552,9 @@ namespace dev.limitex.avatar.compressor.editor.texture
         }
 
         /// <summary>
-        /// Applies normal map preprocessing (if applicable) and compresses the texture.
-        /// Both steps are protected so that a failure in either triggers fallback.
+        /// Preprocesses a normal map and then compresses the texture. A failure in either step
+        /// returns false so the caller can fall back.
         /// </summary>
-        /// <returns>True if preprocessing and compression both succeeded, false otherwise.</returns>
         private bool TryPreprocessAndCompress(
             Texture2D texture,
             TextureFormat sourceFormat,
@@ -606,9 +594,6 @@ namespace dev.limitex.avatar.compressor.editor.texture
             }
         }
 
-        /// <summary>
-        /// Applies fallback compression when primary compression fails.
-        /// </summary>
         private bool ApplyFallbackCompression(
             Texture2D texture,
             TextureFormat sourceFormat,
@@ -626,7 +611,7 @@ namespace dev.limitex.avatar.compressor.editor.texture
 
                 if (isNormalMap)
                 {
-                    // Fallback formats (DXT5/ASTC) never preserve alpha; only BC7 can.
+                    // The fallback is DXT5 or ASTC, and only BC7 can keep alpha in a normal map.
                     _normalMapPreprocessor.PrepareForCompression(
                         texture,
                         sourceFormat,

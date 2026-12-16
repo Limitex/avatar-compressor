@@ -256,7 +256,7 @@ namespace dev.limitex.avatar.compressor.tests
 
         private static float EvaluateExpression(string expression)
         {
-            // Handle simple parenthesized division: (A / B)
+            // A define value is either a plain number or a simple division such as (A / B).
             var divMatch = Regex.Match(expression, @"\(?\s*([\d.]+)\s*/\s*([\d.]+)\s*\)?");
             if (divMatch.Success)
             {
@@ -271,7 +271,6 @@ namespace dev.limitex.avatar.compressor.tests
                 return a / b;
             }
 
-            // Simple numeric value
             return float.Parse(expression, System.Globalization.CultureInfo.InvariantCulture);
         }
 

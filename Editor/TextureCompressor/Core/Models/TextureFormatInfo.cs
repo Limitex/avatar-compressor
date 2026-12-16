@@ -2,14 +2,10 @@ using UnityEngine;
 
 namespace dev.limitex.avatar.compressor.editor.texture
 {
-    /// <summary>
-    /// Utility for querying texture format properties.
-    /// </summary>
     internal static class TextureFormatInfo
     {
         /// <summary>
-        /// Returns true if the given texture format is a block-compressed format
-        /// (DXT, BC, ASTC, ETC, EAC, PVRTC).
+        /// Returns true for block-compressed formats, including the Crunched variants.
         /// </summary>
         public static bool IsCompressed(TextureFormat format)
         {

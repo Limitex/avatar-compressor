@@ -6,9 +6,6 @@ using UnityEngine;
 
 namespace dev.limitex.avatar.compressor.editor.texture
 {
-    /// <summary>
-    /// Service for collecting textures from avatar hierarchy.
-    /// </summary>
     internal sealed class TextureCollector
     {
         private readonly int _minSourceSize;
@@ -63,8 +60,8 @@ namespace dev.limitex.avatar.compressor.editor.texture
         }
 
         /// <summary>
-        /// Resolves the original asset for an object via ObjectRegistry replacement chain.
-        /// If another NDMF plugin replaced the object, the registry maps it back to the original.
+        /// Returns the original object that ObjectRegistry maps a replacement back to, when
+        /// another NDMF plugin replaced it. Otherwise returns the object itself.
         /// </summary>
         internal static Object ResolveOriginalObject(Object obj)
         {
@@ -79,7 +76,7 @@ namespace dev.limitex.avatar.compressor.editor.texture
         }
 
         /// <summary>
-        /// Collects textures that should be processed from the avatar hierarchy.
+        /// Returns only the textures that will be processed.
         /// </summary>
         public Dictionary<Texture2D, TextureInfo> Collect(GameObject root)
         {
@@ -87,8 +84,7 @@ namespace dev.limitex.avatar.compressor.editor.texture
         }
 
         /// <summary>
-        /// Collects all textures from the avatar hierarchy, including skipped ones.
-        /// Skipped textures will have IsProcessed=false and SkipReason set.
+        /// Also returns skipped textures, with IsProcessed set to false and SkipReason filled in.
         /// </summary>
         public Dictionary<Texture2D, TextureInfo> CollectAll(GameObject root)
         {
@@ -102,7 +98,7 @@ namespace dev.limitex.avatar.compressor.editor.texture
 
             foreach (var renderer in renderers)
             {
-                // Skip EditorOnly tagged objects (stripped from build)
+                // EditorOnly objects are stripped from the build.
                 if (ComponentUtils.IsEditorOnly(renderer.gameObject))
                     continue;
 
@@ -119,12 +115,10 @@ namespace dev.limitex.avatar.compressor.editor.texture
         }
 
         /// <summary>
-        /// Collects textures from a list of materials (e.g., from animations).
-        /// Call this after Collect() to add additional materials to the same dictionary.
+        /// Adds the textures of the given materials to <paramref name="textures"/>. A texture that
+        /// is already in the dictionary gains the new references.
         /// </summary>
-        /// <param name="materials">The materials to collect textures from.</param>
-        /// <param name="textures">The texture dictionary to add to (typically from Collect()).</param>
-        /// <param name="collectAll">If true, collects all textures including skipped ones (for preview).</param>
+        /// <param name="collectAll">When true, skipped textures are added as well.</param>
         public void CollectFromMaterials(
             IEnumerable<Material> materials,
             Dictionary<Texture2D, TextureInfo> textures,
@@ -184,21 +178,22 @@ namespace dev.limitex.avatar.compressor.editor.texture
                 }
                 else
                 {
-                    // If the same texture is used as both normal map and other type,
-                    // prioritize normal map classification to ensure proper analysis
+                    // A texture used both as a normal map and as something else is handled as a
+                    // normal map, so it gets the normal map analysis, resize, format and channel
+                    // layout.
                     if (isNormalMap && !info.IsNormalMap)
                     {
                         info.IsNormalMap = true;
                         info.TextureType = TexturePropertyCategory.Normal;
                     }
-                    // Similarly for emission
+                    // Emission use is kept the same way, because the emission score boost needs it.
                     if (isEmission && !info.IsEmission)
                     {
                         info.IsEmission = true;
                     }
-                    // Per-texture checks (path, size, frozen) don't change between properties,
-                    // but property-dependent skip reasons can be upgraded when a subsequent
-                    // property reference satisfies the required conditions.
+                    // Path, size and frozen state give the same result for every property. A skip
+                    // that depends on the property can still be lifted when a later reference to
+                    // the same texture passes the property checks.
                     if (
                         !info.IsProcessed
                         && IsPropertyDependentReason(info.SkipReason)
@@ -223,8 +218,8 @@ namespace dev.limitex.avatar.compressor.editor.texture
 
         /// <summary>
         /// Returns true if a texture assigned to the given property would be collected for
-        /// processing under the current filter settings. Lets earlier pipeline steps (e.g.
-        /// lilToon texture baking) avoid replacing a texture whose replacement the pipeline
+        /// processing under the current filter settings. Earlier pipeline steps such as lilToon
+        /// texture baking use it to avoid replacing a texture whose replacement the pipeline
         /// would then refuse to compress.
         /// </summary>
         public bool WouldProcess(Texture2D texture, string propertyName)
@@ -237,26 +232,21 @@ namespace dev.limitex.avatar.compressor.editor.texture
             return info.IsProcessed;
         }
 
-        /// <summary>
-        /// Evaluates whether a texture should be processed and populates the TextureInfo accordingly.
-        /// Resolves the original asset via ObjectRegistry for textures replaced by upstream NDMF plugins.
-        /// </summary>
         private void EvaluateProcessability(
             TextureInfo info,
             Texture2D texture,
             string propertyName
         )
         {
-            // Resolve original asset via ObjectRegistry replacement chain.
-            // If another NDMF plugin replaced the texture, the replacement has no asset path;
-            // ObjectRegistry follows the chain back to the original asset.
+            // A replacement texture from another NDMF plugin has no asset path of its own.
+            // ObjectRegistry maps it back to the original asset, and the checks below use that.
             Object resolvedObj = ResolveOriginalObject(texture);
 
             string assetPath = AssetDatabase.GetAssetPath(resolvedObj);
 
-            // Skip runtime-generated textures (no asset path).
-            // These are dynamically created during build and may use RGB values for non-visual data
-            // (e.g., depth, deformation vectors), which compression would corrupt.
+            // A texture without an asset path was generated during the build. Such a texture may
+            // store non-visual data in RGB, such as depth or deformation vectors, and compression
+            // would corrupt it.
             if (string.IsNullOrEmpty(assetPath))
             {
                 info.IsProcessed = false;
@@ -264,7 +254,6 @@ namespace dev.limitex.avatar.compressor.editor.texture
                 return;
             }
 
-            // Skip textures in excluded paths
             foreach (var prefix in _excludedPathPrefixes)
             {
                 if (assetPath.StartsWith(prefix))
@@ -278,7 +267,6 @@ namespace dev.limitex.avatar.compressor.editor.texture
             string guid = AssetDatabase.AssetPathToGUID(assetPath);
             info.AssetGuid = guid ?? string.Empty;
 
-            // Check excluded textures using GUID for reliable comparison
             if (!string.IsNullOrEmpty(guid) && _excludedTextureGuids.Contains(guid))
             {
                 info.IsProcessed = false;
@@ -313,9 +301,6 @@ namespace dev.limitex.avatar.compressor.editor.texture
             info.SkipReason = SkipReason.None;
         }
 
-        /// <summary>
-        /// Converts a list of Texture2D references to their asset GUIDs, filtering nulls and invalid entries.
-        /// </summary>
         private static IEnumerable<string> ToAssetGuids(IEnumerable<Texture2D> textures)
         {
             if (textures == null)
@@ -328,22 +313,21 @@ namespace dev.limitex.avatar.compressor.editor.texture
         }
 
         /// <summary>
-        /// Returns the property-dependent skip reason for the given texture and property,
-        /// or null if the property passes all property-dependent checks.
-        /// This is the single source of truth for property-dependent skip logic, used both
-        /// during initial evaluation and when upgrading a previously skipped texture.
+        /// Returns the skip reason that depends on the property, or null if the property passes.
+        /// The first evaluation of a texture and the later lifting of its skip both use this, so
+        /// the two cannot disagree.
         /// </summary>
         private SkipReason? GetPropertyDependentSkipReason(Texture2D texture, string propertyName)
         {
             if (!IsTypeEnabled(propertyName))
                 return SkipReason.FilteredByType;
 
-            // Sub-check within the Other category: skip uncompressed textures on unknown
-            // shader properties to avoid corrupting non-visual data (e.g., SPS bake data,
-            // masks, LUTs). This mirrors the UI hierarchy where the toggle is nested under
-            // the Other filter and disabled when Other is off.
-            // Already-compressed textures (DXT, BC, ASTC, etc.) are not skipped —
-            // they were intentionally compressed upstream.
+            // An uncompressed texture on an unknown shader property may hold non-visual data,
+            // such as SPS bake data, masks or LUTs, that compression would corrupt. Unknown
+            // properties always fall in the Other category. That matches the UI, where this
+            // toggle sits under the Other filter and is disabled while Other is off.
+            // A texture that is already block-compressed is not skipped, because someone chose to
+            // compress it before it reached this plugin.
             if (
                 _skipUnknownUncompressedTextures
                 && !TextureFormatInfo.IsCompressed(texture.format)
@@ -355,9 +339,9 @@ namespace dev.limitex.avatar.compressor.editor.texture
         }
 
         /// <summary>
-        /// Returns true if the skip reason depends on the property name and can potentially
-        /// be resolved by a different property referencing the same texture.
-        /// Per-texture reasons (path, size, frozen, runtime-generated) are never upgradeable.
+        /// Returns true if the skip reason depends on the property name. A different property
+        /// that references the same texture can then lift it. Path, size, frozen state and
+        /// generation at build time belong to the texture itself and are never lifted.
         /// </summary>
         private static bool IsPropertyDependentReason(SkipReason reason)
         {

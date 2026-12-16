@@ -6,15 +6,11 @@ using UnityEngine;
 namespace dev.limitex.avatar.compressor.editor.ui
 {
     /// <summary>
-    /// Reusable static drawer for exclusion list sections (foldout + list + add/remove).
-    /// Specific item drawing and behavior are provided via delegate callbacks.
+    /// Draws an editable list with remove and add buttons inside a help box. The caller
+    /// draws the foldout and supplies the item field and any extra behavior as delegates.
     /// </summary>
     internal static class ExclusionListDrawer
     {
-        /// <summary>
-        /// Draws the list content without a foldout wrapper.
-        /// Use this when the caller manages the foldout externally.
-        /// </summary>
         public static void DrawContent<T>(
             UnityEngine.Object undoTarget,
             List<T> list,

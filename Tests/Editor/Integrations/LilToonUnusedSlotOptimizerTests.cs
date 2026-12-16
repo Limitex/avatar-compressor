@@ -8,11 +8,11 @@ namespace dev.limitex.avatar.compressor.tests
     [TestFixture]
     internal class LilToonUnusedSlotOptimizerTests
     {
-        // lilToon is optional; both presence states are exercised across two CI runs (gameci.yml pins
-        // it, gameci-minimal.yml installs required deps only). Real-API tests are explicitly ignored
-        // when the optional package is absent, so
-        // each state also gets a shader-gated Assert sentinel — a broken bridge fails loudly instead
-        // of silently skipping.
+        // lilToon is optional, so these tests cover a project with it and a project without it.
+        // Tests that call the real lilToon API are ignored when lilToon is absent, and the
+        // absent-path tests are ignored when it is installed. Each case has a sentinel test that
+        // looks up the lilToon shader and fails with Assert, so a broken reflection bridge shows up
+        // as a failure instead of every test being skipped.
 
         [Test]
         public void Constructor_DoesNotThrow_RegardlessOfLilToonPresence()
@@ -27,8 +27,9 @@ namespace dev.limitex.avatar.compressor.tests
             Assert.DoesNotThrow(() => optimizer.ClearUnusedSlots(null, null));
         }
 
-        // Without this, a broken bridge would make every availability-gated test below skip and leave CI
-        // green. Shader presence is bridge-independent, so an installed-but-unresolved bridge fails here.
+        // If the bridge broke, every test below that depends on IsAvailable would be skipped and
+        // nothing would fail. The shader lookup does not go through the bridge, so an installed
+        // lilToon with an unresolved bridge fails here.
         [Test]
         public void IsAvailable_True_WhenLilToonIsInstalled()
         {
@@ -93,11 +94,11 @@ namespace dev.limitex.avatar.compressor.tests
 
         #endregion
 
-        // These tests exercise the real lilToon API through the reflection bridge, so they only run
-        // when lilToon is installed (the CI test project pins it via vpm-manifest.json). They pin
-        // the external behavior the integration depends on: toggle-gated clearing, the protective
-        // animatedProps handling, the shader-name self-guard, and the _AudioLinkMask quirk the
-        // wrapper compensates for.
+        // These tests call the real lilToon API through the reflection bridge, so they only run
+        // when lilToon is installed. They pin the lilToon behavior that the integration depends
+        // on. That covers clearing gated by feature toggles, the protection of animated
+        // properties, the check on the shader name, and the _AudioLinkMask quirk that the wrapper
+        // works around.
         #region Real lilToon behavior (requires lilToon installed)
 
         [Test]
@@ -137,8 +138,8 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void ClearUnusedSlots_OnLilToonMaterial_KeepsSlot_WhenToggleAnimated()
         {
-            // A feature toggled on by a menu animation must survive even though it is
-            // statically off — this is the protective animatedProps path in lilToon itself.
+            // A feature that a menu animation turns on keeps its slot even though it is off in the
+            // material. lilToon itself does this through its handling of animated properties.
             var optimizer = CreateInstalledOptimizer();
             WithLilToonMaterial(
                 (material, texture) =>
@@ -156,8 +157,8 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void ClearUnusedSlots_OnLilToonMaterial_PreservesAudioLinkMask_InSpectrumMaskMode()
         {
-            // lilToon clears the mask for static UV mode 4 even though the shader samples it
-            // there; the wrapper's preservation guard must win over the real API.
+            // lilToon clears the mask for static UV mode 4 even though the shader samples it in
+            // that mode. The wrapper's guard has to keep the mask anyway.
             var optimizer = CreateInstalledOptimizer();
             WithLilToonMaterial(
                 (material, texture) =>
@@ -176,8 +177,8 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void ClearUnusedSlots_OnLilToonMaterial_PreservesAudioLinkMask_WhenUvModeAnimated()
         {
-            // lilToon treats an animated _AudioLinkUVMode as a reason to clear (its one inverted
-            // animatedProps case); the wrapper must restore the mask afterwards.
+            // lilToon clears the mask when _AudioLinkUVMode is animated, which is the opposite of
+            // how it treats other animated properties. The wrapper has to restore the mask.
             var optimizer = CreateInstalledOptimizer();
             WithLilToonMaterial(
                 (material, texture) =>
@@ -196,7 +197,7 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void ClearUnusedSlots_OnLilToonMaterial_KeepsAudioLinkMask_InMaskMode()
         {
-            // Static mode 3 is the case lilToon itself keeps; the wrapper must not interfere.
+            // lilToon keeps the mask for static mode 3 on its own, and the wrapper leaves it alone.
             var optimizer = CreateInstalledOptimizer();
             WithLilToonMaterial(
                 (material, texture) =>
@@ -215,8 +216,8 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void ClearUnusedSlots_OnLilToonMaterial_ClearsAudioLinkMask_WhenFeatureOff()
         {
-            // AudioLink statically off and not animated: the mask is genuinely unused and the
-            // wrapper's preservation guard must not keep it alive.
+            // AudioLink is off and not animated, so the mask is unused and the wrapper's guard
+            // does not keep it.
             var optimizer = CreateInstalledOptimizer();
             WithLilToonMaterial(
                 (material, texture) =>
@@ -235,8 +236,8 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void ClearUnusedSlots_LeavesNonLilToonMaterial_Untouched()
         {
-            // RemoveUnusedTexture self-guards on the shader name, which is what makes it safe
-            // for the pruner to call the optimizer on every material of the avatar.
+            // RemoveUnusedTexture checks the shader name itself, which makes it safe for the
+            // pruner to call the optimizer on every material of the avatar.
             var optimizer = CreateInstalledOptimizer();
 
             var shader = Shader.Find("Hidden/LAC/Tests/UnusedSlot");
@@ -271,7 +272,8 @@ namespace dev.limitex.avatar.compressor.tests
 
                     optimizer.ClearUnusedSlots(material, new string[0]);
 
-                    // Precondition: prove lilToon actually ran, else the asset checks are vacuous.
+                    // Check that lilToon cleared the slot first. Otherwise the asset checks below
+                    // would prove nothing.
                     Assert.That(
                         material.GetTexture("_EmissionMap"),
                         Is.Null,
@@ -338,8 +340,8 @@ namespace dev.limitex.avatar.compressor.tests
             }
         }
 
-        // Like WithLilToonMaterial, but backs the texture with a real on-disk asset (path + GUID)
-        // so a test can assert the original asset survives the lilToon call.
+        // Works like WithLilToonMaterial, but the texture is a real asset on disk with a path and
+        // a GUID, so a test can check that the original asset survives the lilToon call.
         private static void WithLilToonMaterialAndAssetTexture(
             System.Action<Material, Texture2D, string, string> test
         )
@@ -377,11 +379,11 @@ namespace dev.limitex.avatar.compressor.tests
 
         #endregion
 
-        // lilToon keeps _AudioLinkMask only for static UV mode 3, but the shader samples it in
-        // modes 3 AND 4 (Spectrum Mask), and an animated _AudioLinkUVMode is treated as a reason
-        // to CLEAR the mask — the inverse of its protective animatedProps handling everywhere
-        // else. The guard below decides when the wrapper must preserve the mask across the
-        // lilToon call. It is testable without lilToon.
+        // lilToon keeps _AudioLinkMask only for static UV mode 3, but the shader samples the mask
+        // in mode 3 and in mode 4 (Spectrum Mask). lilToon also clears the mask when
+        // _AudioLinkUVMode is animated, which is the opposite of how it protects other animated
+        // properties. The guard tested here decides when the wrapper keeps the mask across the
+        // lilToon call. These tests do not need lilToon.
         #region ShouldPreserveAudioLinkMask
 
         [Test]
@@ -421,8 +423,8 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void ShouldPreserveAudioLinkMask_True_WhenStaticUvModeIsSpectrumMask()
         {
-            // lilToon clears the mask whenever the static mode is not exactly 3, but mode 4
-            // (Spectrum Mask) samples the mask too — no animation involved at all.
+            // lilToon clears the mask whenever the static mode is not 3, but mode 4 samples the
+            // mask too. No animation is involved here.
             WithAudioLinkMaterial(
                 useAudioLink: 1f,
                 uvMode: 4f,
@@ -440,8 +442,8 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void ShouldPreserveAudioLinkMask_False_WhenStaticUvModeDoesNotUseMask()
         {
-            // Static non-mask mode (e.g. 0 = Rim) and nothing animated: the mask is genuinely
-            // unused, lilToon clears it, and the guard must not interfere.
+            // Mode 0 does not sample the mask and nothing is animated, so the mask is unused.
+            // lilToon clears it and the guard does not step in.
             WithAudioLinkMaterial(
                 useAudioLink: 1f,
                 uvMode: 0f,
@@ -459,7 +461,7 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void ShouldPreserveAudioLinkMask_False_WhenStaticUvModeIsMaskMode()
         {
-            // Static mode 3 needs no preservation: lilToon itself keeps the mask for it.
+            // lilToon keeps the mask for static mode 3 on its own, so the guard does not need to.
             WithAudioLinkMaterial(
                 useAudioLink: 1f,
                 uvMode: 3f,
@@ -477,8 +479,8 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void ShouldPreserveAudioLinkMask_False_WhenFeatureCannotBeActive()
         {
-            // Toggle statically off and not animated: lilToon clears the mask legitimately,
-            // even in spectrum-mask mode.
+            // The AudioLink toggle is off and not animated, so the feature never runs and clearing
+            // the mask is correct, even in mode 4.
             WithAudioLinkMaterial(
                 useAudioLink: 0f,
                 uvMode: 4f,

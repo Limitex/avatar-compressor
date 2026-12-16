@@ -3,10 +3,10 @@ using UnityEngine;
 namespace dev.limitex.avatar.compressor.editor.texture
 {
     /// <summary>
-    /// GPU compute implementation of separable two-pass area averaging.
-    /// Sources are bound directly as SRVs (hardware sRGB decode); see the
-    /// comment in ResizeOnGpu for why a Graphics.Blit pre-pass must never be
-    /// added. Point-filtered and same-size sources delegate to the CPU path.
+    /// Resizes with a compute shader that does separable two-pass area averaging. Sources are
+    /// bound directly as shader resources, so the hardware does the sRGB decode. The comment in
+    /// ResizeOnGpu explains why no Graphics.Blit pass may be added before the dispatch.
+    /// Point-filtered sources and same-size targets go to the CPU fallback.
     /// </summary>
     internal sealed class GpuAreaAverageResizer : ITextureResizer
     {
@@ -25,10 +25,9 @@ namespace dev.limitex.avatar.compressor.editor.texture
         private readonly ITextureResizer _fallback;
 
         /// <summary>
-        /// The fallback handles Point-filtered and same-size sources and
-        /// per-texture GPU failures. Passing null is a test-only seam: it
-        /// disables every CPU delegation so the full GPU pipeline runs even
-        /// at scale 1.0, and failures surface as null results.
+        /// The fallback handles Point-filtered sources, same-size targets and textures that fail
+        /// on the GPU. Tests pass null to turn the fallback off. The GPU pipeline then also runs
+        /// for same-size targets, and Point-filtered sources and GPU failures return null.
         /// </summary>
         public GpuAreaAverageResizer(ComputeShader shader, ITextureResizer fallback)
         {
@@ -39,9 +38,8 @@ namespace dev.limitex.avatar.compressor.editor.texture
         }
 
         /// <summary>
-        /// Non-throwing availability probe shared by the factory's Create and
-        /// SelectsGpu, so the preferences UI reports the backend Create
-        /// actually selects.
+        /// Checks without throwing whether the GPU path can run. The factory's Create and
+        /// SelectsGpu both call it, so the preferences window shows the backend that Create picks.
         /// </summary>
         internal static bool IsGpuUsable(out ComputeShader shader)
         {
@@ -62,9 +60,8 @@ namespace dev.limitex.avatar.compressor.editor.texture
         }
 
         /// <summary>
-        /// Resizes on the GPU; a detectable per-texture failure (RT allocation,
-        /// exception) silently falls back to the injected CPU resizer when one
-        /// was provided, so callers get a result rather than null.
+        /// If the GPU resize fails for a texture, for example because a RenderTexture cannot be
+        /// allocated, this logs a warning and uses the CPU fallback when one was given.
         /// </summary>
         public Texture2D Resize(
             Texture2D source,
@@ -76,17 +73,17 @@ namespace dev.limitex.avatar.compressor.editor.texture
             if (source == null)
                 return null;
 
-            // Point-filtered sources use nearest neighbor (see CpuAreaAverageResizer);
-            // route them to the CPU path instead of teaching the kernels a third mode.
+            // Point-filtered sources use nearest neighbor. The kernels do not implement it, so
+            // these sources go to the CPU fallback.
             if (source.filterMode == FilterMode.Point)
             {
                 return _fallback?.Resize(source, targetWidth, targetHeight, forceLinearOutput);
             }
 
-            // A same-size target only needs a readable copy; the CPU path is an
-            // exact byte copy, while this pipeline would spend two full-resolution
-            // float RTs, two dispatches, and a readback on it. Common case: the
-            // service resizes every texture, including "recompress format only".
+            // A same-size target only needs a readable copy. The CPU fallback copies the bytes
+            // exactly, which is cheaper than two full-resolution float RenderTextures, two
+            // dispatches and a readback. This case is common because the service also resizes
+            // textures that only get a new format.
             if (targetWidth == source.width && targetHeight == source.height && _fallback != null)
             {
                 return _fallback.Resize(source, targetWidth, targetHeight, forceLinearOutput);
@@ -122,23 +119,23 @@ namespace dev.limitex.avatar.compressor.editor.texture
 
             try
             {
-                // sRGB textures undergo hardware sRGB→Linear decode when read
-                // through the SRV, so averaging happens in linear space; the
-                // shader re-encodes to sRGB after averaging so the readback
-                // bytes match the source encoding.
-                // The direct bind is also load-bearing: do not add a
-                // Graphics.Blit pre-pass here. Editor GUI interference
-                // (e.g. VRCFury synchronously repainting its progress window
-                // during play-mode builds) silently zeroes compute SRV reads
-                // of blit-written RenderTextures — output turns black with no
-                // exception, so the CPU fallback cannot catch it. UAV-written
-                // RTs (the intermediate and output below) are unaffected.
+                // Reading an sRGB texture through the shader resource view decodes it to linear in
+                // hardware, which puts the averaging in linear space. When the output stays sRGB,
+                // the shader encodes the result back to sRGB so the readback bytes use the
+                // source's encoding.
+                // The source has to stay bound directly. A Graphics.Blit pass must not be added
+                // before the dispatch, because editor GUI activity can make compute reads of a
+                // RenderTexture written by Blit return zeros, for example when VRCFury repaints
+                // its progress window synchronously during a play-mode build. The output then
+                // turns black without an exception, so the CPU fallback never runs.
+                // RenderTextures written by the kernels, like the intermediate and output below,
+                // are not affected.
                 bool isSRGB = source.isDataSRGB;
                 bool outputSRGB = isSRGB && !forceLinearOutput;
 
-                // The intermediate holds linear-light values: half precision keeps
-                // quantization (~2.4e-4) well below the smallest 8-bit sRGB step,
-                // while 8-bit linear storage would band shadows.
+                // The intermediate holds linear values. Half precision keeps the rounding error
+                // well below the smallest 8-bit sRGB step, and 8-bit linear storage would cause
+                // banding in dark areas.
                 intermediateRT = CreateUAVRenderTexture(
                     targetWidth,
                     srcH,
@@ -146,9 +143,8 @@ namespace dev.limitex.avatar.compressor.editor.texture
                 );
                 if (intermediateRT == null)
                     return null;
-                // The vertical kernel writes saturated, already-encoded values, so
-                // an 8-bit UNORM store loses nothing over a float surface and
-                // quarters the ReadPixels bandwidth.
+                // The vertical kernel writes saturated, already-encoded values, so an 8-bit UNORM
+                // store loses nothing over a float surface and quarters the ReadPixels bandwidth.
                 outputRT = CreateUAVRenderTexture(
                     targetWidth,
                     targetHeight,

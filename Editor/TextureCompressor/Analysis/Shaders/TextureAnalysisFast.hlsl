@@ -1,11 +1,10 @@
-// TextureAnalysisFast.hlsl
-// Kernels for the Fast analysis strategy:
-// Preprocess, SobelGradient, SpatialFrequency, ColorMean, ColorVariance.
+// Kernels for the Fast strategy, plus Preprocess, which runs for every texture.
 
 #ifndef TEXTURE_ANALYSIS_FAST_INCLUDED
 #define TEXTURE_ANALYSIS_FAST_INCLUDED
 
-// Kernel 0: Preprocess — opaque count
+// Counts the opaque pixels. CombineResults uses the count to detect mostly transparent
+// textures.
 [numthreads(16, 16, 1)]
 void Preprocess(uint3 id : SV_DispatchThreadID)
 {
@@ -20,7 +19,6 @@ void Preprocess(uint3 id : SV_DispatchThreadID)
     }
 }
 
-// Kernel 1: Sobel Gradient
 [numthreads(16, 16, 1)]
 void SobelGradient(uint3 id : SV_DispatchThreadID)
 {
@@ -30,12 +28,11 @@ void SobelGradient(uint3 id : SV_DispatchThreadID)
     if (x < 1 || x >= _Width - 1 || y < 1 || y >= _Height - 1)
         return;
 
-    // Match CPU sub-sampling: step = max(1, width / SOBEL_SAMPLING_DENOMINATOR)
+    // The sampling step is computed the same way as in ImageMath.CalculateSobelGradient.
     uint step = max(1, _Width / SOBEL_SAMPLING_DENOMINATOR);
     if ((x - 1) % step != 0 || (y - 1) % step != 0)
         return;
 
-    // Sample 3x3 neighborhood
     float4 c   = SamplePixel(x, y);
     float4 cUL = SamplePixel(x - 1, y - 1);
     float4 cU  = SamplePixel(x, y - 1);
@@ -46,7 +43,6 @@ void SobelGradient(uint3 id : SV_DispatchThreadID)
     float4 cD  = SamplePixel(x, y + 1);
     float4 cDR = SamplePixel(x + 1, y + 1);
 
-    // Skip if center or any neighbor is transparent (unless normal map)
     if (!_IsNormalMap)
     {
         if (IsTransparent(c) || IsTransparent(cUL) || IsTransparent(cU) ||
@@ -73,7 +69,6 @@ void SobelGradient(uint3 id : SV_DispatchThreadID)
     AtomicIncrement(IDX_SOBEL_COUNT);
 }
 
-// Kernel 2: Spatial Frequency
 [numthreads(16, 16, 1)]
 void SpatialFrequency(uint3 id : SV_DispatchThreadID)
 {
@@ -83,7 +78,7 @@ void SpatialFrequency(uint3 id : SV_DispatchThreadID)
     if (x >= _Width || y >= _Height)
         return;
 
-    // Match CPU sub-sampling: step = max(1, width / SOBEL_SAMPLING_DENOMINATOR)
+    // ImageMath.CalculateSpatialFrequency skips pixels with this same step.
     uint step = max(1, _Width / SOBEL_SAMPLING_DENOMINATOR);
     if (x % step != 0 || y % step != 0)
         return;
@@ -94,7 +89,7 @@ void SpatialFrequency(uint3 id : SV_DispatchThreadID)
 
     float gray = ToGrayscale(c.rgb);
 
-    // Row frequency: compare with pixel step positions to the left (matches CPU)
+    // Row frequency compares each sample with the one a step to its left, as the CPU does.
     if (x >= step)
     {
         float4 cLeft = SamplePixel(x - step, y);
@@ -107,7 +102,7 @@ void SpatialFrequency(uint3 id : SV_DispatchThreadID)
         }
     }
 
-    // Column frequency: compare with pixel step positions above (matches CPU)
+    // Column frequency compares with the sample a step above.
     if (y >= step)
     {
         float4 cUp = SamplePixel(x, y - step);
@@ -121,7 +116,8 @@ void SpatialFrequency(uint3 id : SV_DispatchThreadID)
     }
 }
 
-// Kernel 3: Color Mean (pass 1 of color variance)
+// First pass of color variance. GpuAnalysisBackend reads these sums back and sets
+// _ColorMeanR, _ColorMeanG and _ColorMeanB before ColorVariance runs.
 [numthreads(16, 16, 1)]
 void ColorMean(uint3 id : SV_DispatchThreadID)
 {
@@ -139,7 +135,6 @@ void ColorMean(uint3 id : SV_DispatchThreadID)
     AtomicIncrement(IDX_COLOR_VALID_COUNT);
 }
 
-// Kernel 4: Color Variance (pass 2, requires mean set from CPU)
 [numthreads(16, 16, 1)]
 void ColorVariance(uint3 id : SV_DispatchThreadID)
 {

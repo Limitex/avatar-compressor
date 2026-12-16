@@ -2,9 +2,6 @@ using UnityEngine;
 
 namespace dev.limitex.avatar.compressor.editor.texture
 {
-    /// <summary>
-    /// Service for calculating recommended divisor from complexity score.
-    /// </summary>
     internal sealed class ComplexityCalculator
     {
         private readonly float _highComplexityThreshold;
@@ -26,16 +23,16 @@ namespace dev.limitex.avatar.compressor.editor.texture
         }
 
         /// <summary>
-        /// Calculates recommended divisor based on complexity.
-        /// High complexity = low divisor (preserve detail).
-        /// Low complexity = high divisor (more compression).
+        /// A complex texture gets a small divisor so its detail survives, and a simple texture
+        /// gets a large one.
         /// </summary>
         public int CalculateRecommendedDivisor(float complexity)
         {
             float t;
             if (Mathf.Approximately(_highComplexityThreshold, _lowComplexityThreshold))
             {
-                // Avoid division by zero - use middle divisor
+                // With equal thresholds the interpolation below would divide by zero. The middle
+                // of the range is used instead.
                 t = 0.5f;
             }
             else if (complexity >= _highComplexityThreshold)

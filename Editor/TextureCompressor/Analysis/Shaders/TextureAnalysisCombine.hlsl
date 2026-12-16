@@ -1,12 +1,8 @@
-// TextureAnalysisCombine.hlsl
-// Final kernel that reads accumulated metrics, normalizes,
-// and computes the final complexity score.
+// Reads the accumulated metrics, normalizes them and writes the final complexity score.
 
 #ifndef TEXTURE_ANALYSIS_COMBINE_INCLUDED
 #define TEXTURE_ANALYSIS_COMBINE_INCLUDED
 
-// Kernel 13: Combine Results
-// Reads accumulated metrics, normalizes, and computes final score.
 [numthreads(1, 1, 1)]
 void CombineResults(uint3 id : SV_DispatchThreadID)
 {
@@ -77,7 +73,7 @@ void CombineResults(uint3 id : SV_DispatchThreadID)
         float detailTotal = ReadUint(IDX_DETAIL_TOTAL);
         float detailDensity = detailTotal > 0.0 ? ReadUint(IDX_DETAIL_BLOCKS) / detailTotal : 0.0;
 
-        // Check minimum dimension guard (same as CPU PerceptualStrategy)
+        // PerceptualStrategy applies the same minimum-size guard.
         if (_Width < MIN_ANALYSIS_DIMENSION || _Height < MIN_ANALYSIS_DIMENSION)
         {
             perceptualScore = DEFAULT_COMPLEXITY_SCORE;
@@ -107,7 +103,6 @@ void CombineResults(uint3 id : SV_DispatchThreadID)
         }
     }
 
-    // Select final score based on strategy
     float finalScore = 0.0;
 
     if (_IsNormalMap)
@@ -143,7 +138,7 @@ void CombineResults(uint3 id : SV_DispatchThreadID)
         }
     }
 
-    // Handle too few opaque pixels
+    // Mostly transparent textures get the sparse-texture score, as in CpuAnalysisBackend.
     if (!_IsNormalMap && opaqueCount < MIN_OPAQUE_PIXELS)
     {
         finalScore = DEFAULT_COMPLEXITY_SCORE * SPARSE_TEXTURE_PENALTY;

@@ -3,30 +3,27 @@ using UnityEngine;
 namespace dev.limitex.avatar.compressor.editor.texture
 {
     /// <summary>
-    /// Preprocessor for normal map compression.
-    /// Handles channel layout differences between BC5, DXTnm, and uncompressed formats.
+    /// Packs normal map data into the channel layout that the target compression format expects.
     ///
-    /// Unity Normal Map Channel Layouts (as observed via GetPixels):
-    /// - BC5: XY stored in RG channels
-    /// - DXT5/BC7 (DXTnm): XY stored in AG channels (sampled as wy in shaders)
-    ///   (BC7 can optionally use RGB layout when preserving source alpha)
-    /// - RGBA/RGB: XYZ stored in RGB channels
+    /// Read back through GetPixels, Unity's normal maps use these layouts:
+    /// - BC5 keeps X and Y in R and G.
+    /// - DXT5 and BC7 use the DXTnm layout, with X in A and Y in G. Shaders read it as .wy, the
+    ///   way UnpackNormalDXT5nm in UnityCG.cginc does. BC7 can also hold X, Y and Z in RGB when
+    ///   the source alpha is kept.
+    /// - Uncompressed RGB and RGBA formats keep X, Y and Z in RGB.
     ///
-    /// Reference: UnityCG.cginc UnpackNormalDXT5nm uses packednormal.wy (AG)
-    ///
-    /// IMPORTANT: EditorUtility.CompressTexture does NOT perform DXTnm conversion.
-    /// It compresses the texture as-is, preserving channel layout.
-    /// Therefore, we must manually pack data into the correct channels before compression:
-    /// - For BC5 target: Write XY to RG channels
-    /// - For DXT5 target: Write XY to AG channels (DXTnm format)
-    /// - For BC7 target:
-    ///   - Default: Write XY to AG channels (DXTnm format)
-    ///   - When preserving alpha: Write XYZ to RGB and keep original A channel
+    /// EditorUtility.CompressTexture does not convert to the DXTnm layout. It compresses the
+    /// channels as they are, so the preprocessor packs them before compression:
+    /// - A BC5 target gets X and Y in R and G.
+    /// - A DXT5 target gets X and Y in A and G.
+    /// - A BC7 target gets X and Y in A and G. When the source alpha is kept, it gets X, Y and Z
+    ///   in RGB and the original alpha in A.
     /// </summary>
     internal sealed class NormalMapPreprocessor
     {
         /// <summary>
-        /// Source channel layout override for cases where format alone is ambiguous (e.g. BC7).
+        /// Lets the caller state the source layout when the format alone does not decide it, as
+        /// with BC7.
         /// </summary>
         internal enum SourceLayout
         {
@@ -37,13 +34,13 @@ namespace dev.limitex.avatar.compressor.editor.texture
         }
 
         /// <summary>
-        /// Determines whether semantic alpha should be preserved in BC7 normal-map output.
+        /// Decides whether a BC7 normal map keeps the source alpha as data.
         /// </summary>
         /// <remarks>
-        /// AG-layout sources store normal X in alpha, so their alpha is not semantic.
-        /// RGB-layout sources have explicit signed Z, and their alpha may contain meaningful
-        /// data (e.g., cutout masks) that should be preserved when targeting BC7.
-        /// RG-layout sources with significant alpha also warrant preservation.
+        /// An AG-layout source stores X in alpha, and that alpha holds nothing else.
+        /// An RGB-layout source stores a signed Z, and its alpha may hold real data such as a
+        /// cutout mask, so BC7 output keeps it. An RG-layout source keeps its alpha when the alpha
+        /// is significant.
         /// </remarks>
         public static bool ShouldPreserveSemanticAlpha(
             TextureFormat targetFormat,
@@ -58,19 +55,21 @@ namespace dev.limitex.avatar.compressor.editor.texture
         }
 
         /// <summary>
-        /// Prepares a normal map texture for compression.
-        /// Reads XY from appropriate channels based on source format,
-        /// normalizes vectors, and writes to the appropriate channels based on target format.
+        /// Reads X and Y in the source layout, rebuilds Z for a unit-length vector, and writes the
+        /// result in the layout of the target format.
         /// </summary>
-        /// <param name="texture">The texture to preprocess (must be readable)</param>
-        /// <param name="sourceFormat">The original texture format (determines input channel layout)</param>
-        /// <param name="targetFormat">The target compression format (determines output channel layout)</param>
+        /// <param name="texture">
+        /// Must be readable. A texture that is not readable is left unchanged.
+        /// </param>
+        /// <param name="sourceFormat">
+        /// Decides the input layout when <paramref name="sourceLayout"/> is Auto.
+        /// </param>
         /// <param name="preserveAlpha">
-        /// When true and target is BC7, preserves source alpha by writing normals to RGB instead of AG.
-        /// DXT5/DXT5Crunched targets cannot preserve alpha because A is required for X in DXTnm layout.
+        /// When true and the target is BC7, the normal goes to RGB and the source alpha stays in A.
+        /// DXT5 targets cannot keep alpha because the DXTnm layout needs A for X.
         /// </param>
         /// <param name="sourceLayout">
-        /// Optional source channel layout override. Use Auto for format-based detection.
+        /// Overrides the layout that <paramref name="sourceFormat"/> implies. Auto uses the format.
         /// </param>
         public void PrepareForCompression(
             Texture2D texture,
@@ -108,17 +107,16 @@ namespace dev.limitex.avatar.compressor.editor.texture
 
                 if (xySqr < 1f)
                 {
-                    // Normal case: reconstruct Z from unit sphere constraint.
-                    // The resulting vector (x, y, z) is unit-length by construction,
-                    // so the second Sqrt for normalization is unnecessary.
+                    // Z comes from x² + y² + z² = 1. The vector already has unit length and needs
+                    // no separate normalization.
                     z = Mathf.Sqrt(1f - xySqr);
                     if (isRgbSource && originalZ < 0f)
                         z = -z;
                 }
                 else
                 {
-                    // Degenerate case: XY exceeds unit circle due to quantization.
-                    // Reset to flat normal (standard convention for degenerate normals).
+                    // Quantization can push XY outside the unit circle. Such a pixel becomes a
+                    // flat normal.
                     x = 0f;
                     y = 0f;
                     z = 1f;
@@ -133,19 +131,16 @@ namespace dev.limitex.avatar.compressor.editor.texture
 
         private enum NormalChannelLayout
         {
-            /// <summary>XY in RG channels (BC5)</summary>
+            /// <summary>BC5 keeps X and Y in R and G.</summary>
             RG,
 
-            /// <summary>XY in AG channels (DXT5/BC7 DXTnm format)</summary>
+            /// <summary>The DXTnm layout of DXT5 and BC7 keeps X in A and Y in G.</summary>
             AG,
 
-            /// <summary>XYZ in RGB channels (uncompressed)</summary>
+            /// <summary>X, Y and Z sit in R, G and B.</summary>
             RGB,
         }
 
-        /// <summary>
-        /// Determines the channel layout based on texture format.
-        /// </summary>
         private static NormalChannelLayout GetChannelLayout(
             TextureFormat format,
             bool preserveAlpha = false
@@ -182,9 +177,6 @@ namespace dev.limitex.avatar.compressor.editor.texture
             }
         }
 
-        /// <summary>
-        /// Reads normal XY(Z) from appropriate channels based on layout.
-        /// </summary>
         private static void ReadNormalChannels(
             Color32 pixel,
             NormalChannelLayout layout,
@@ -217,14 +209,9 @@ namespace dev.limitex.avatar.compressor.editor.texture
         }
 
         /// <summary>
-        /// Writes normal XYZ to appropriate channels based on target layout.
+        /// The RG layout also writes Z to B, which BC5 compression ignores. The RGB layout keeps
+        /// the source alpha.
         /// </summary>
-        /// <remarks>
-        /// Channel packing for each format:
-        /// - RG (BC5): X in R, Y in G, Z in B (B is ignored during BC5 compression)
-        /// - AG (DXTnm for DXT5/BC7): X in A, Y in G, R/B are constants for better compression precision on Y
-        /// - RGB: X in R, Y in G, Z in B, A copied from source
-        /// </remarks>
         private static void WriteNormalChannels(
             ref Color32 pixel,
             NormalChannelLayout layout,
@@ -248,8 +235,8 @@ namespace dev.limitex.avatar.compressor.editor.texture
                     break;
 
                 case NormalChannelLayout.AG:
-                    // DXTnm: X in A, Y in G.
-                    // Keep R/B at constants so compression precision focuses on G.
+                    // DXTnm stores X in A and Y in G. R and B stay constant so the compressor
+                    // spends its precision on G.
                     pixel.r = 255;
                     pixel.g = encodedY;
                     pixel.b = 255;

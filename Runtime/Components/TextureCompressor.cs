@@ -71,29 +71,22 @@ namespace dev.limitex.avatar.compressor
 
         public List<FrozenTextureSettings> FrozenTextures = new List<FrozenTextureSettings>();
 
-        /// <summary>
-        /// Gets frozen settings for a texture by its GUID.
-        /// </summary>
         public FrozenTextureSettings GetFrozenSettings(string guid)
         {
             return FrozenTextures.Find(f => f.TextureGuid == guid);
         }
 
-        /// <summary>
-        /// Checks if a texture is frozen by its GUID.
-        /// </summary>
         public bool IsFrozen(string guid)
         {
             return FrozenTextures.Exists(f => f.TextureGuid == guid);
         }
 
         /// <summary>
-        /// Adds or updates frozen settings for a texture.
-        /// Validates that divisor is a valid power of 2 (1, 2, 4, 8, or 16).
+        /// Adds or replaces the entry for the texture. An invalid divisor is replaced with the
+        /// closest valid one, and a warning is logged.
         /// </summary>
         public void SetFrozenSettings(string guid, FrozenTextureSettings settings)
         {
-            // Validate divisor is a valid power of 2
             if (!IsValidDivisor(settings.Divisor))
             {
                 Debug.LogWarning(
@@ -109,17 +102,11 @@ namespace dev.limitex.avatar.compressor
                 FrozenTextures.Add(settings);
         }
 
-        /// <summary>
-        /// Checks if a divisor value is valid (1, 2, 4, 8, or 16).
-        /// </summary>
         public static bool IsValidDivisor(int divisor)
         {
             return divisor == 1 || divisor == 2 || divisor == 4 || divisor == 8 || divisor == 16;
         }
 
-        /// <summary>
-        /// Gets the closest valid divisor for an invalid value.
-        /// </summary>
         public static int GetClosestValidDivisor(int divisor)
         {
             int[] validDivisors = { 1, 2, 4, 8, 16 };
@@ -139,26 +126,16 @@ namespace dev.limitex.avatar.compressor
             return closest;
         }
 
-        /// <summary>
-        /// Removes frozen settings for a texture by its GUID.
-        /// </summary>
         public void UnfreezeTexture(string guid)
         {
             FrozenTextures.RemoveAll(f => f.TextureGuid == guid);
         }
 
-        /// <summary>
-        /// Called by Unity when the component is first added or reset.
-        /// Applies the default preset settings.
-        /// </summary>
         private void Reset()
         {
             ApplyPreset(Preset);
         }
 
-        /// <summary>
-        /// Applies preset settings to this component.
-        /// </summary>
         public void ApplyPreset(CompressorPreset preset)
         {
             Preset = preset;
@@ -300,9 +277,6 @@ namespace dev.limitex.avatar.compressor
         Custom,
     }
 
-    /// <summary>
-    /// Strategy type for complexity analysis.
-    /// </summary>
     internal enum AnalysisStrategyType
     {
         Fast,
@@ -311,9 +285,6 @@ namespace dev.limitex.avatar.compressor
         Combined,
     }
 
-    /// <summary>
-    /// Target platform for texture compression format selection.
-    /// </summary>
     internal enum CompressionPlatform
     {
         Auto, // Detect from build target

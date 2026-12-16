@@ -9,9 +9,6 @@ using UnityEngine;
 
 namespace dev.limitex.avatar.compressor.editor.texture
 {
-    /// <summary>
-    /// Pass that compresses avatar textures, including those referenced by animations.
-    /// </summary>
     internal sealed class TextureCompressorPass : Pass<TextureCompressorPass>
     {
         public override string DisplayName => "Avatar Compressor: Compress Avatar Textures";
@@ -27,13 +24,12 @@ namespace dev.limitex.avatar.compressor.editor.texture
 
             var config = components[0];
 
-            // Collect all material references using MaterialCollector
             var materialReferences = MaterialCollector.CollectAll(ctx);
 
-            // Probe the lilToon integrations first (cheap reflection lookups) and only scan the
-            // merged animators when at least one integration can actually be used, so builds
-            // without lilToon never pay for a usage map they would discard. Each service
-            // re-validates the full gate (config + map + integration availability).
+            // The lilToon checks are cheap reflection lookups, so they run first, and the merged
+            // animators are only scanned when one of the integrations can run. Builds without
+            // lilToon then skip the usage map. Each service still checks the config, the map
+            // and its integration again before it acts.
             LilToonUnusedSlotOptimizer unusedSlotOptimizer = null;
             LilToonTextureBaker lilToonBaker = null;
             AnimationUsageMap animationUsageMap = null;
@@ -46,7 +42,6 @@ namespace dev.limitex.avatar.compressor.editor.texture
             if (unusedSlotOptimizer?.IsAvailable == true || lilToonBaker?.IsAvailable == true)
                 animationUsageMap = AnimationUsageMap.Build(ctx);
 
-            // Create service and compress textures
             var service = new TextureCompressorService(
                 config,
                 TextureCompressorPreferences.AnalysisBackend,
@@ -60,10 +55,10 @@ namespace dev.limitex.avatar.compressor.editor.texture
                 AvatarCompressorPreferences.EnableLogging
             );
 
-            // Update animation curves with replaced materials and textures
             UpdateAnimationReferences(ctx, processedTextures, clonedMaterials);
 
-            // Must run after the remapping above: baked textures can be processedTextures keys.
+            // This has to run after UpdateAnimationReferences, because baked textures can be
+            // keys of processedTextures.
             lilToonBaker?.DestroyOrphanedBakes(clonedMaterials.Values);
 
             CleanupComponents(components);
@@ -74,7 +69,6 @@ namespace dev.limitex.avatar.compressor.editor.texture
             if (components == null || components.Length == 0)
                 return;
 
-            // Warn about multiple components
             if (components.Length > 1)
             {
                 Debug.LogWarning(
@@ -84,7 +78,6 @@ namespace dev.limitex.avatar.compressor.editor.texture
                 );
             }
 
-            // Warn about components not on avatar root
             foreach (var component in components)
             {
                 if (component == null)
@@ -101,9 +94,6 @@ namespace dev.limitex.avatar.compressor.editor.texture
             }
         }
 
-        /// <summary>
-        /// Updates animation curves to reference cloned materials and compressed textures.
-        /// </summary>
         private static void UpdateAnimationReferences(
             BuildContext ctx,
             Dictionary<Texture2D, Texture2D> processedTextures,
@@ -118,7 +108,6 @@ namespace dev.limitex.avatar.compressor.editor.texture
 
                 var animationIndex = animatorServices.AnimationIndex;
 
-                // Rewrite object curves: update both materials and textures in a single pass
                 animationIndex.RewriteObjectCurves(obj =>
                 {
                     if (obj is Material m && clonedMaterials.TryGetValue(m, out var cloned))

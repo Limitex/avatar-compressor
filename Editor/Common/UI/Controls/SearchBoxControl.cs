@@ -8,29 +8,20 @@ using UnityEngine;
 namespace dev.limitex.avatar.compressor.editor.ui
 {
     /// <summary>
-    /// Reusable search control with fuzzy search support.
-    /// Holds search state, draws the UI via Unity's <see cref="SearchField"/>, and provides matching logic.
+    /// Wraps Unity's <see cref="SearchField"/> with a fuzzy search toggle and the matching
+    /// logic that the filtered lists share.
     /// </summary>
     internal sealed class SearchBoxControl
     {
-        /// <summary>
-        /// Current search text.
-        /// </summary>
         public string SearchText { get; private set; }
 
-        /// <summary>
-        /// Whether fuzzy search is enabled.
-        /// </summary>
         public bool UseFuzzySearch { get; private set; }
 
-        /// <summary>
-        /// Returns true if search is active (non-empty search text).
-        /// </summary>
         public bool IsSearching => !string.IsNullOrEmpty(SearchText);
 
         private readonly SearchField _searchField = new();
 
-        // Count cache — avoids recomputing every IMGUI frame
+        // CountMatches caches its result because IMGUI calls it on every repaint.
         private int _cachedCount;
         private string _cachedCountSearchText;
         private bool _cachedCountUseFuzzy;
@@ -39,11 +30,6 @@ namespace dev.limitex.avatar.compressor.editor.ui
         private object _cachedPredicate;
         private object _cachedContext;
 
-        /// <summary>
-        /// Creates a new SearchBoxControl with optional initial state.
-        /// </summary>
-        /// <param name="searchText">Initial search text.</param>
-        /// <param name="useFuzzySearch">Initial fuzzy search state.</param>
         public SearchBoxControl(string searchText = "", bool useFuzzySearch = false)
         {
             SearchText = searchText;
@@ -51,7 +37,8 @@ namespace dev.limitex.avatar.compressor.editor.ui
         }
 
         /// <summary>
-        /// Draws the search box UI and updates internal state.
+        /// Draws the search field. The fuzzy toggle and the match count appear only while
+        /// a search is active.
         /// </summary>
         /// <param name="matchedCount">Number of matched items (-1 to hide the summary).</param>
         /// <param name="totalCount">Total number of items (-1 to hide the summary).</param>
@@ -104,10 +91,10 @@ namespace dev.limitex.avatar.compressor.editor.ui
         }
 
         /// <summary>
-        /// Returns the number of items matching the current search, with caching.
-        /// When not searching, returns <c>items.Count</c> without invoking the predicate.
+        /// Counts the items that match the current search and caches the result. When
+        /// nothing is being searched, it returns <c>items.Count</c> without calling the
+        /// predicate.
         /// </summary>
-        /// <param name="items">Source collection.</param>
         /// <param name="predicate">Per-item match function (only called on cache miss).</param>
         /// <param name="context">
         /// Immutable key for external predicate state; equal values reuse the cached count.
@@ -151,9 +138,9 @@ namespace dev.limitex.avatar.compressor.editor.ui
         }
 
         /// <summary>
-        /// Invalidates the count cache, forcing <see cref="CountMatches{T}"/> to recount
-        /// on its next call. Use when the source data changes without a count change
-        /// (e.g. preview regeneration).
+        /// Makes <see cref="CountMatches{T}"/> count again on its next call. Call it when the
+        /// source items change but their number stays the same, for example after the
+        /// preview is regenerated.
         /// </summary>
         public void InvalidateCountCache()
         {
@@ -163,9 +150,6 @@ namespace dev.limitex.avatar.compressor.editor.ui
             _cachedContext = null;
         }
 
-        /// <summary>
-        /// Clears the search and resets the control.
-        /// </summary>
         public void Clear()
         {
             SearchText = "";
@@ -174,12 +158,9 @@ namespace dev.limitex.avatar.compressor.editor.ui
         }
 
         /// <summary>
-        /// Checks if a string matches the current search.
-        /// When not searching, always returns true (all items visible).
-        /// When searching, returns false for null/empty text (no content to match against).
+        /// Every text matches while nothing is being searched. During a search, null or
+        /// empty text never matches.
         /// </summary>
-        /// <param name="text">Text to match against.</param>
-        /// <returns>True if text matches search, or true if not searching.</returns>
         public bool MatchesSearch(string text)
         {
             if (!IsSearching)
@@ -187,9 +168,6 @@ namespace dev.limitex.avatar.compressor.editor.ui
             return MatchesCore(text);
         }
 
-        /// <summary>
-        /// Checks if either of the provided strings matches the current search.
-        /// </summary>
         public bool MatchesSearchAny(string text1, string text2)
         {
             if (!IsSearching)
@@ -198,9 +176,6 @@ namespace dev.limitex.avatar.compressor.editor.ui
             return MatchesCore(text1) || MatchesCore(text2);
         }
 
-        /// <summary>
-        /// Checks if any of the three provided strings matches the current search.
-        /// </summary>
         public bool MatchesSearchAny(string text1, string text2, string text3)
         {
             if (!IsSearching)
@@ -221,7 +196,7 @@ namespace dev.limitex.avatar.compressor.editor.ui
         }
 
         /// <summary>
-        /// Core matching logic. Assumes IsSearching is true.
+        /// Matches one text against the search text. Callers check IsSearching first.
         /// </summary>
         private bool MatchesCore(string text)
         {

@@ -8,10 +8,9 @@ using UnityEngine.TestTools;
 
 namespace dev.limitex.avatar.compressor.tests
 {
-    // Deliberately no IPreferencesSection test doubles here: TypeCache would
-    // discover them and inject them into the real preferences window whenever
-    // the test assembly is loaded. The guard is exercised with types that
-    // fail construction instead.
+    // This file defines no IPreferencesSection test doubles because TypeCache would find them
+    // and add them to the real preferences window whenever the test assembly is loaded. The
+    // guard is tested with existing types that cannot be created as a section.
     [TestFixture]
     internal class PreferencesSectionCreationTests
     {

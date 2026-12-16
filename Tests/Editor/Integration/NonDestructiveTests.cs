@@ -9,8 +9,8 @@ using UnityEngine;
 namespace dev.limitex.avatar.compressor.tests
 {
     /// <summary>
-    /// Tests to verify that the compression process is non-destructive.
-    /// After compression, original assets (materials, textures) should remain unchanged.
+    /// Compress swaps cloned materials into the renderers and binds new textures to the clones.
+    /// These tests check that the original materials and textures keep their state.
     /// </summary>
     [TestFixture]
     internal class NonDestructiveTests
@@ -36,16 +36,14 @@ namespace dev.limitex.avatar.compressor.tests
                 "Standard shader not found. Tests require Unity Editor environment."
             );
 
-            // Ensure test folder exists
             if (!AssetDatabase.IsValidFolder(TestAssetFolder))
             {
                 AssetDatabase.CreateFolder("Assets", "_LAC_TMP");
             }
         }
 
-        // Analysis stays on the pre-existing Auto behavior; resize is pinned to
-        // CPU so pipeline assertions do not depend on untrusted GPU compute
-        // results (dedicated parity suites cover the GPU resize path).
+        // Resize runs on the CPU so these pipeline assertions do not depend on GPU compute
+        // results, which some machines get wrong. The GPU resize path has its own parity tests.
         private static TextureCompressorService CreateService(TextureCompressor config)
         {
             return new TextureCompressorService(
@@ -58,7 +56,8 @@ namespace dev.limitex.avatar.compressor.tests
         [TearDown]
         public void TearDown()
         {
-            // Clean up compressed materials and textures created by the compression service
+            // The cloned materials and compressed textures that the service creates are not in
+            // _createdObjects, so they are found through the renderers.
             foreach (var root in _rootObjects)
             {
                 if (root == null)
@@ -66,7 +65,6 @@ namespace dev.limitex.avatar.compressor.tests
                 CleanupCompressedAssets(root);
             }
 
-            // Clean up all test-created objects
             foreach (var obj in _createdObjects)
             {
                 if (obj != null)
@@ -77,7 +75,6 @@ namespace dev.limitex.avatar.compressor.tests
             _createdObjects.Clear();
             _rootObjects.Clear();
 
-            // Delete created asset files
             foreach (var path in _createdAssetPaths)
             {
                 if (
@@ -90,7 +87,6 @@ namespace dev.limitex.avatar.compressor.tests
             }
             _createdAssetPaths.Clear();
 
-            // Clean up test folder if empty
             if (AssetDatabase.IsValidFolder(TestAssetFolder))
             {
                 var remaining = AssetDatabase.FindAssets("", new[] { TestAssetFolder });
@@ -113,7 +109,6 @@ namespace dev.limitex.avatar.compressor.tests
                     if (mat == null || _createdObjects.Contains(mat))
                         continue;
 
-                    // Destroy compressed textures on cloned materials
                     DestroyCompressedTextures(mat);
                     Object.DestroyImmediate(mat);
                 }
@@ -133,12 +128,11 @@ namespace dev.limitex.avatar.compressor.tests
                 if (tex == null)
                     continue;
 
-                // Skip if it's an asset (has asset path) - only destroy runtime-created textures
+                // Asset textures cannot be destroyed this way. Their files are deleted in TearDown.
                 string assetPath = AssetDatabase.GetAssetPath(tex);
                 if (!string.IsNullOrEmpty(assetPath))
                     continue;
 
-                // Skip if it's in our created objects list
                 if (_createdObjects.Contains(tex))
                     continue;
 
@@ -161,15 +155,12 @@ namespace dev.limitex.avatar.compressor.tests
             originalMaterial.SetTexture("_MainTex", originalTexture);
             renderer.sharedMaterial = originalMaterial;
 
-            // Store original material reference
             var textureBeforeCompress = originalMaterial.GetTexture("_MainTex");
 
             service.Compress(root, false);
 
-            // Verify compression was performed
             AssertCompressionWasPerformed(renderer, originalMaterial, originalTexture);
 
-            // Original material instance should still have the original texture
             Assert.AreEqual(
                 textureBeforeCompress,
                 originalMaterial.GetTexture("_MainTex"),
@@ -194,7 +185,6 @@ namespace dev.limitex.avatar.compressor.tests
 
             service.Compress(root, false);
 
-            // Verify compression was performed
             AssertCompressionWasPerformed(renderer, originalMaterial, originalTexture);
 
             Assert.AreEqual(
@@ -222,7 +212,6 @@ namespace dev.limitex.avatar.compressor.tests
 
             service.Compress(root, false);
 
-            // Verify compression was performed
             AssertCompressionWasPerformed(renderer, originalMaterial, originalTexture);
 
             Assert.AreEqual(
@@ -247,7 +236,6 @@ namespace dev.limitex.avatar.compressor.tests
 
             service.Compress(root, false);
 
-            // Verify compression was performed
             AssertCompressionWasPerformed(renderer, originalMaterial, originalTexture);
 
             Assert.AreEqual(
@@ -275,7 +263,6 @@ namespace dev.limitex.avatar.compressor.tests
 
             service.Compress(root, false);
 
-            // Verify compression was performed
             AssertCompressionWasPerformed(renderer, originalMaterial, originalTexture);
 
             Assert.AreEqual(
@@ -302,15 +289,12 @@ namespace dev.limitex.avatar.compressor.tests
             originalMaterial.SetTexture("_MainTex", originalTexture);
             renderer.sharedMaterial = originalMaterial;
 
-            // Store original pixels
             var originalPixels = originalTexture.GetPixels();
 
             service.Compress(root, false);
 
-            // Verify compression was performed
             AssertCompressionWasPerformed(renderer, originalMaterial, originalTexture);
 
-            // Verify original texture pixels are unchanged
             var pixelsAfterCompress = originalTexture.GetPixels();
             CollectionAssert.AreEqual(
                 originalPixels,
@@ -337,7 +321,6 @@ namespace dev.limitex.avatar.compressor.tests
 
             service.Compress(root, false);
 
-            // Verify compression was performed
             AssertCompressionWasPerformed(renderer, originalMaterial, originalTexture);
 
             Assert.AreEqual(
@@ -368,7 +351,6 @@ namespace dev.limitex.avatar.compressor.tests
 
             service.Compress(root, false);
 
-            // Verify compression was performed
             AssertCompressionWasPerformed(renderer, originalMaterial, originalTexture);
 
             Assert.AreEqual(
@@ -395,7 +377,6 @@ namespace dev.limitex.avatar.compressor.tests
 
             service.Compress(root, false);
 
-            // Verify compression was performed
             AssertCompressionWasPerformed(renderer, originalMaterial, originalTexture);
 
             Assert.AreEqual(
@@ -427,20 +408,17 @@ namespace dev.limitex.avatar.compressor.tests
             originalMaterial.SetTexture("_BumpMap", normalTexture);
             renderer.sharedMaterial = originalMaterial;
 
-            // Store original pixels
             var mainPixels = mainTexture.GetPixels();
             var normalPixels = normalTexture.GetPixels();
 
             service.Compress(root, false);
 
-            // Verify compression was performed
             Assert.AreNotSame(
                 originalMaterial,
                 renderer.sharedMaterial,
                 "Renderer should use cloned material after compression"
             );
 
-            // Verify all original textures are unchanged
             Assert.AreEqual("MainTexture", mainTexture.name);
             Assert.AreEqual("NormalTexture", normalTexture.name);
 
@@ -489,7 +467,6 @@ namespace dev.limitex.avatar.compressor.tests
 
             service.Compress(root, false);
 
-            // Verify compression was performed on both renderers
             Assert.AreNotSame(
                 material1,
                 renderer1.sharedMaterial,
@@ -553,10 +530,8 @@ namespace dev.limitex.avatar.compressor.tests
 
             service.Compress(root, false);
 
-            // Verify compression was performed
             AssertCompressionWasPerformed(renderer, originalMaterial, originalTexture);
 
-            // Original material should still reference original texture
             Assert.AreEqual(
                 materialTextureRef,
                 originalMaterial.GetTexture("_MainTex"),
@@ -591,7 +566,6 @@ namespace dev.limitex.avatar.compressor.tests
 
             service.Compress(root, false);
 
-            // Verify compression was performed (inactive objects should also be processed)
             AssertCompressionWasPerformed(renderer, originalMaterial, originalTexture);
 
             Assert.AreEqual(
@@ -625,7 +599,6 @@ namespace dev.limitex.avatar.compressor.tests
 
             service.Compress(root, false);
 
-            // Renderer should now use a cloned material, not the original
             Assert.AreNotSame(
                 originalMaterial,
                 renderer.sharedMaterial,
@@ -686,10 +659,8 @@ namespace dev.limitex.avatar.compressor.tests
 
             service.Compress(root, false);
 
-            // Restore original material
             renderer.sharedMaterial = originalMaterial;
 
-            // Verify restoration
             Assert.AreEqual(
                 originalMaterial,
                 renderer.sharedMaterial,
@@ -779,7 +750,6 @@ namespace dev.limitex.avatar.compressor.tests
 
             service.Compress(root, false);
 
-            // Material should be cloned regardless of frozen settings
             Assert.AreNotSame(
                 originalMaterial,
                 renderer.sharedMaterial,
@@ -816,7 +786,6 @@ namespace dev.limitex.avatar.compressor.tests
 
             service.Compress(root, false);
 
-            // Verify compression was performed
             AssertCompressionWasPerformed(renderer, originalMaterial, originalTexture);
 
             Assert.AreEqual(
@@ -861,7 +830,6 @@ namespace dev.limitex.avatar.compressor.tests
 
             service.Compress(root, false);
 
-            // Verify compression was performed
             AssertCompressionWasPerformed(meshRenderer, meshMaterial, meshTexture);
             AssertCompressionWasPerformed(skinnedRenderer, skinnedMaterial, skinnedTexture);
 
@@ -906,8 +874,8 @@ namespace dev.limitex.avatar.compressor.tests
 
             service.Compress(root, false);
 
-            // Verify material cloning was performed (texture compression may be skipped
-            // depending on preset's MinSourceSize setting)
+            // The higher-quality presets skip a 256 px texture because of their minimum source
+            // size, so only the material clone is checked here.
             AssertCompressionWasPerformed(
                 renderer,
                 originalMaterial,
@@ -915,7 +883,6 @@ namespace dev.limitex.avatar.compressor.tests
                 verifyTextureCompression: false
             );
 
-            // Verify original assets are unchanged
             Assert.AreEqual(
                 originalWidth,
                 originalTexture.width,
@@ -946,7 +913,6 @@ namespace dev.limitex.avatar.compressor.tests
             var root = CreateRootGameObject("Root");
             var renderer = root.AddComponent<MeshRenderer>();
             var originalMaterial = CreateMaterial("MaterialWithoutTexture");
-            // Material has no texture set
             renderer.sharedMaterial = originalMaterial;
 
             Assert.DoesNotThrow(
@@ -954,7 +920,6 @@ namespace dev.limitex.avatar.compressor.tests
                 "Compression should not throw when material has no texture"
             );
 
-            // Material should still be cloned
             Assert.AreNotSame(
                 originalMaterial,
                 renderer.sharedMaterial,
@@ -966,7 +931,6 @@ namespace dev.limitex.avatar.compressor.tests
                 $"Cloned material should have '{CloneSuffix}' suffix"
             );
 
-            // Cloned material should also have null texture
             Assert.IsNull(
                 renderer.sharedMaterial.GetTexture("_MainTex"),
                 "Cloned material should have null texture like original"
@@ -988,7 +952,6 @@ namespace dev.limitex.avatar.compressor.tests
                 "Compression should not throw when renderer has null material"
             );
 
-            // Renderer should still have null material
             Assert.IsNull(
                 renderer.sharedMaterial,
                 "Renderer with null material should remain null after compression"
@@ -1010,7 +973,6 @@ namespace dev.limitex.avatar.compressor.tests
                 "Compression should not throw when renderer has empty material array"
             );
 
-            // Material array should remain empty
             Assert.AreEqual(
                 0,
                 renderer.sharedMaterials.Length,
@@ -1030,7 +992,6 @@ namespace dev.limitex.avatar.compressor.tests
             var originalTexture = CreateTexture(256, 256);
             originalMaterial.SetTexture("_MainTex", originalTexture);
 
-            // Set materials array with null elements
             renderer.sharedMaterials = new Material[] { null, originalMaterial, null };
 
             var originalPixels = originalTexture.GetPixels();
@@ -1040,13 +1001,11 @@ namespace dev.limitex.avatar.compressor.tests
                 "Compression should not throw when material array contains null elements"
             );
 
-            // Verify array structure is preserved
             var materials = renderer.sharedMaterials;
             Assert.AreEqual(3, materials.Length, "Material array length should be preserved");
             Assert.IsNull(materials[0], "First null element should remain null");
             Assert.IsNull(materials[2], "Third null element should remain null");
 
-            // Non-null material should be cloned
             Assert.IsNotNull(materials[1], "Non-null material should not become null");
             Assert.AreNotSame(originalMaterial, materials[1], "Non-null material should be cloned");
             Assert.That(
@@ -1055,7 +1014,6 @@ namespace dev.limitex.avatar.compressor.tests
                 $"Cloned material should have '{CloneSuffix}' suffix"
             );
 
-            // Verify original texture is unchanged
             CollectionAssert.AreEqual(
                 originalPixels,
                 originalTexture.GetPixels(),
@@ -1070,14 +1028,12 @@ namespace dev.limitex.avatar.compressor.tests
             var service = CreateService(config);
 
             var root = CreateRootGameObject("Root");
-            // No renderer attached
 
             Assert.DoesNotThrow(
                 () => service.Compress(root, false),
                 "Compression should not throw when there are no renderers"
             );
 
-            // Root should remain unchanged
             Assert.AreEqual(
                 0,
                 root.GetComponentsInChildren<Renderer>(true).Length,
@@ -1090,13 +1046,14 @@ namespace dev.limitex.avatar.compressor.tests
         {
             var config = CreateConfig();
             config.MinSourceSize = 64;
-            config.SkipIfSmallerThan = 128; // Texture at this size should be skipped (<=)
+            // SkipIfSmallerThan also skips a texture whose size equals the limit.
+            config.SkipIfSmallerThan = 128;
             var service = CreateService(config);
 
             var root = CreateRootGameObject("Root");
             var renderer = root.AddComponent<MeshRenderer>();
             var originalMaterial = CreateMaterial("OriginalMaterial");
-            var originalTexture = CreateTexture(128, 128); // Exactly at SkipIfSmallerThan
+            var originalTexture = CreateTexture(128, 128);
             originalMaterial.SetTexture("_MainTex", originalTexture);
             renderer.sharedMaterial = originalMaterial;
 
@@ -1104,7 +1061,6 @@ namespace dev.limitex.avatar.compressor.tests
 
             service.Compress(root, false);
 
-            // Material should be cloned
             Assert.AreNotSame(
                 originalMaterial,
                 renderer.sharedMaterial,
@@ -1116,7 +1072,6 @@ namespace dev.limitex.avatar.compressor.tests
                 $"Cloned material should have '{CloneSuffix}' suffix"
             );
 
-            // Texture should NOT be compressed (at boundary, uses <=)
             var textureOnClone = renderer.sharedMaterial.GetTexture("_MainTex");
             Assert.AreSame(
                 originalTexture,
@@ -1124,7 +1079,6 @@ namespace dev.limitex.avatar.compressor.tests
                 "Cloned material should reference original texture when at SkipIfSmallerThan boundary"
             );
 
-            // Original texture should remain unchanged
             CollectionAssert.AreEqual(
                 originalPixels,
                 originalTexture.GetPixels(),
@@ -1143,14 +1097,13 @@ namespace dev.limitex.avatar.compressor.tests
             var root = CreateRootGameObject("Root");
             var renderer = root.AddComponent<MeshRenderer>();
             var originalMaterial = CreateMaterial("OriginalMaterial");
-            // Use 132x132 (above 128, and multiple of 4 for BC7 compression)
+            // 132 is just above the limit and a multiple of 4, which block compression needs.
             var originalTexture = CreateTexture(132, 132);
             originalMaterial.SetTexture("_MainTex", originalTexture);
             renderer.sharedMaterial = originalMaterial;
 
             service.Compress(root, false);
 
-            // Verify compression was performed
             AssertCompressionWasPerformed(renderer, originalMaterial, originalTexture);
         }
 
@@ -1158,13 +1111,13 @@ namespace dev.limitex.avatar.compressor.tests
         public void Compress_TextureBelowMinSize_MaterialClonedButTextureNotCompressed()
         {
             var config = CreateConfig();
-            config.MinSourceSize = 128; // Set minimum size higher than texture
+            config.MinSourceSize = 128;
             var service = CreateService(config);
 
             var root = CreateRootGameObject("Root");
             var renderer = root.AddComponent<MeshRenderer>();
             var originalMaterial = CreateMaterial("OriginalMaterial");
-            var originalTexture = CreateTexture(64, 64); // Below MinSourceSize
+            var originalTexture = CreateTexture(64, 64);
             originalMaterial.SetTexture("_MainTex", originalTexture);
             renderer.sharedMaterial = originalMaterial;
 
@@ -1172,7 +1125,6 @@ namespace dev.limitex.avatar.compressor.tests
 
             service.Compress(root, false);
 
-            // Material should still be cloned (MaterialCloner runs unconditionally)
             Assert.AreNotSame(
                 originalMaterial,
                 renderer.sharedMaterial,
@@ -1184,7 +1136,6 @@ namespace dev.limitex.avatar.compressor.tests
                 $"Cloned material should have '{CloneSuffix}' suffix"
             );
 
-            // But texture should NOT be compressed (kept as original reference)
             var textureOnClone = renderer.sharedMaterial.GetTexture("_MainTex");
             Assert.AreSame(
                 originalTexture,
@@ -1192,7 +1143,6 @@ namespace dev.limitex.avatar.compressor.tests
                 "Cloned material should reference original texture when below min size"
             );
 
-            // Original texture should remain unchanged
             CollectionAssert.AreEqual(
                 originalPixels,
                 originalTexture.GetPixels(),
@@ -1243,7 +1193,7 @@ namespace dev.limitex.avatar.compressor.tests
         {
             var texture = new Texture2D(width, height, TextureFormat.RGBA32, false);
             var pixels = new Color[width * height];
-            System.Random random = new System.Random(42); // Fixed seed for reproducibility
+            System.Random random = new System.Random(42);
 
             for (int i = 0; i < pixels.Length; i++)
             {
@@ -1256,13 +1206,13 @@ namespace dev.limitex.avatar.compressor.tests
             texture.SetPixels(pixels);
             texture.Apply();
 
-            // Save as asset to get a valid asset path
+            // The collector skips textures without an asset path, and frozen settings look
+            // textures up by asset GUID, so the test texture is saved as an asset.
             string assetPath =
                 $"{TestAssetFolder}/TestTexture_{width}x{height}_{System.Guid.NewGuid():N}.asset";
             AssetDatabase.CreateAsset(texture, assetPath);
             _createdAssetPaths.Add(assetPath);
 
-            // Reload from asset to ensure it has a valid asset path
             var loadedTexture = AssetDatabase.LoadAssetAtPath<Texture2D>(assetPath);
             return loadedTexture;
         }

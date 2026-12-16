@@ -4,7 +4,7 @@ using UnityEditor;
 namespace dev.limitex.avatar.compressor.editor.ui
 {
     /// <summary>
-    /// Shared cache of GUID-to-asset-path lookups. Auto-clears on Unity project changes.
+    /// Caches GUID to asset path lookups and clears itself whenever the project changes.
     /// </summary>
     [InitializeOnLoad]
     internal static class GuidPathCache
@@ -16,9 +16,6 @@ namespace dev.limitex.avatar.compressor.editor.ui
             EditorApplication.projectChanged += Clear;
         }
 
-        /// <summary>
-        /// Returns the asset path for the given GUID, using the cache to avoid repeated lookups.
-        /// </summary>
         public static string GetPath(string guid)
         {
             if (string.IsNullOrEmpty(guid))
@@ -32,9 +29,6 @@ namespace dev.limitex.avatar.compressor.editor.ui
             return path;
         }
 
-        /// <summary>
-        /// Clears all cached entries.
-        /// </summary>
         public static void Clear()
         {
             s_cache.Clear();

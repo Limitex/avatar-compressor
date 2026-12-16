@@ -12,28 +12,24 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void HighQuality_IsGreenish()
         {
-            // High quality should be green-ish (low R, high G)
             Assert.That(PresetColors.HighQuality.g, Is.GreaterThan(PresetColors.HighQuality.r));
         }
 
         [Test]
         public void Quality_IsGreenish()
         {
-            // Quality should be green-ish
             Assert.That(PresetColors.Quality.g, Is.GreaterThan(PresetColors.Quality.r));
         }
 
         [Test]
         public void Balanced_IsBluish()
         {
-            // Balanced should be blue-ish
             Assert.That(PresetColors.Balanced.b, Is.GreaterThan(PresetColors.Balanced.r));
         }
 
         [Test]
         public void Aggressive_IsYellowOrange()
         {
-            // Aggressive should be yellow/orange (high R and G)
             Assert.That(PresetColors.Aggressive.r, Is.GreaterThan(0.5f));
             Assert.That(PresetColors.Aggressive.g, Is.GreaterThan(0.5f));
         }
@@ -41,7 +37,6 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void Maximum_IsReddish()
         {
-            // Maximum should be red-ish (warning color)
             Assert.That(PresetColors.Maximum.r, Is.GreaterThan(PresetColors.Maximum.g));
             Assert.That(PresetColors.Maximum.r, Is.GreaterThan(PresetColors.Maximum.b));
         }
@@ -49,7 +44,6 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void Custom_IsPurplish()
         {
-            // Custom should be purple-ish
             Assert.That(PresetColors.Custom.r, Is.GreaterThan(0.5f));
             Assert.That(PresetColors.Custom.b, Is.GreaterThan(0.5f));
         }
@@ -108,7 +102,6 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void AllColors_HaveDefaultAlpha()
         {
-            // Colors should have default alpha (1.0) unless explicitly set
             var colors = new[]
             {
                 PresetColors.HighQuality,
@@ -132,7 +125,7 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void ColorProgression_HighQualityToMaximum_GreenToRed()
         {
-            // Visual progression from safe (green) to warning (red)
+            // The colors move from green toward red as the presets give up more quality for size.
             Assert.That(
                 PresetColors.HighQuality.g,
                 Is.GreaterThan(PresetColors.Maximum.g),

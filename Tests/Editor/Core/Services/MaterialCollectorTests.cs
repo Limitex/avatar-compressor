@@ -414,8 +414,7 @@ namespace dev.limitex.avatar.compressor.tests
 
             var result = MaterialCollector.CollectFromComponents(root);
 
-            // Renderer materials should not be collected by CollectFromComponents
-            // (they are handled by CollectFromRenderers)
+            // CollectFromRenderers handles renderer materials, so they are not collected twice.
             Assert.AreEqual(0, result.Count);
         }
 

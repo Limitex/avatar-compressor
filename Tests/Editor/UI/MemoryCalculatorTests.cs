@@ -92,7 +92,6 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void GetBitsPerPixel_UnknownFormat_ReturnsDefault32()
         {
-            // Use a format not explicitly handled
             var result = MemoryCalculator.GetBitsPerPixel(TextureFormat.R8);
 
             Assert.That(result, Is.EqualTo(32f));
@@ -172,7 +171,6 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void CalculateCompressedMemory_HigherBpp_UsesMoreMemory()
         {
-            // Same size, different formats
             var dxt1Memory = MemoryCalculator.CalculateCompressedMemory(
                 512,
                 512,

@@ -3,8 +3,9 @@ using UnityEngine;
 namespace dev.limitex.avatar.compressor.editor.texture
 {
     /// <summary>
-    /// Mathematical utilities for image processing.
-    /// Supports transparent pixel skipping via negative grayscale values.
+    /// Every metric here skips transparent pixels. The grayscale arrays mark them with
+    /// negative values, as written by AlphaExtractor. The GPU kernels in
+    /// Analysis/Shaders compute the same metrics and must stay in step with this class.
     /// </summary>
     internal static class ImageMath
     {
@@ -12,7 +13,6 @@ namespace dev.limitex.avatar.compressor.editor.texture
         private const int GlcmLevels = AnalysisConstants.GlcmLevels;
         private const int HistogramBins = AnalysisConstants.HistogramBins;
 
-        // Cached DCT cosine table (thread-safe static initialization)
         private static readonly float[,] DctCosTable = InitializeDctCosTable();
 
         private static float[,] InitializeDctCosTable()
@@ -30,10 +30,6 @@ namespace dev.limitex.avatar.compressor.editor.texture
 
         #region Gradient Analysis
 
-        /// <summary>
-        /// Calculates Sobel gradient magnitude.
-        /// Skips transparent pixels (marked with negative values).
-        /// </summary>
         public static float CalculateSobelGradient(
             float[] grayscale,
             int width,
@@ -66,7 +62,6 @@ namespace dev.limitex.avatar.compressor.editor.texture
                     if (idxDownRight >= totalPixels || idxUpLeft < 0)
                         continue;
 
-                    // Skip if any neighbor is transparent
                     if (
                         AlphaExtractor.IsTransparent(grayscale[idx])
                         || AlphaExtractor.IsTransparent(grayscale[idxUpLeft])
@@ -104,10 +99,6 @@ namespace dev.limitex.avatar.compressor.editor.texture
             return count > 0 ? total / count : 0f;
         }
 
-        /// <summary>
-        /// Calculates spatial frequency.
-        /// Skips transparent pixels (marked with negative values).
-        /// </summary>
         public static float CalculateSpatialFrequency(
             float[] grayscale,
             int width,
@@ -178,8 +169,8 @@ namespace dev.limitex.avatar.compressor.editor.texture
         #region Color Analysis
 
         /// <summary>
-        /// Calculates color variance in RGB space.
-        /// Skips transparent pixels (alpha < threshold).
+        /// Mean squared RGB distance from the mean color. This metric reads alpha directly
+        /// and skips pixels below AnalysisConstants.AlphaThreshold.
         /// </summary>
         public static float CalculateColorVariance(Color[] pixels, int opaqueCount)
         {
@@ -224,8 +215,7 @@ namespace dev.limitex.avatar.compressor.editor.texture
         #region DCT Analysis
 
         /// <summary>
-        /// Calculates DCT high frequency energy ratio.
-        /// Skips blocks containing transparent pixels.
+        /// Blocks that contain any transparent pixel are skipped as a whole.
         /// </summary>
         public static float CalculateDctHighFrequencyRatio(
             float[] grayscale,
@@ -315,10 +305,6 @@ namespace dev.limitex.avatar.compressor.editor.texture
 
         #region GLCM Analysis
 
-        /// <summary>
-        /// Calculates GLCM features (contrast, homogeneity, energy).
-        /// Skips transparent pixels.
-        /// </summary>
         public static (float contrast, float homogeneity, float energy) CalculateGlcmFeatures(
             float[] grayscale,
             int width,
@@ -431,10 +417,6 @@ namespace dev.limitex.avatar.compressor.editor.texture
 
         #region Entropy
 
-        /// <summary>
-        /// Calculates Shannon entropy.
-        /// Skips transparent pixels.
-        /// </summary>
         public static float CalculateEntropy(float[] grayscale, int opaqueCount)
         {
             if (opaqueCount == 0)
@@ -478,10 +460,6 @@ namespace dev.limitex.avatar.compressor.editor.texture
 
         #region Block Variance
 
-        /// <summary>
-        /// Calculates average block variance.
-        /// Skips transparent pixels.
-        /// </summary>
         public static float CalculateBlockVariance(
             float[] grayscale,
             int width,
@@ -504,7 +482,7 @@ namespace dev.limitex.avatar.compressor.editor.texture
             {
                 for (int bx = 0; bx < blocksX; bx++)
                 {
-                    // Welford's online algorithm: single-pass mean + variance
+                    // Welford's online algorithm, which the GPU kernels use as well.
                     int n = 0;
                     float mean = 0f;
                     float m2 = 0f;
@@ -536,10 +514,6 @@ namespace dev.limitex.avatar.compressor.editor.texture
             return blockCount > 0 ? totalVariance / blockCount : 0f;
         }
 
-        /// <summary>
-        /// Calculates edge density with sampling.
-        /// Skips transparent pixels.
-        /// </summary>
         public static float CalculateEdgeDensity(
             float[] grayscale,
             int width,
@@ -588,8 +562,8 @@ namespace dev.limitex.avatar.compressor.editor.texture
         }
 
         /// <summary>
-        /// Calculates detail density with adaptive threshold.
-        /// Skips transparent pixels.
+        /// Returns the share of blocks whose variance is above a threshold that scales with
+        /// avgVariance.
         /// </summary>
         public static float CalculateDetailDensity(
             float[] grayscale,
@@ -619,7 +593,7 @@ namespace dev.limitex.avatar.compressor.editor.texture
             {
                 for (int bx = 0; bx < blocksX; bx++)
                 {
-                    // Welford's online algorithm: single-pass mean + variance
+                    // Welford's online algorithm, which the GPU kernels use as well.
                     int n = 0;
                     float mean = 0f;
                     float m2 = 0f;
