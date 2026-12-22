@@ -229,6 +229,20 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
                     );
                 }
 
+                var freezeContent = AvatarCompressorLocalization.Content(
+                    "TextureCompressor:button:previewFreeze",
+                    "TextureCompressor:button:previewFreeze:tooltip"
+                );
+                var skipContent = AvatarCompressorLocalization.Content(
+                    "TextureCompressor:button:previewSkip",
+                    "TextureCompressor:button:previewSkip:tooltip"
+                );
+                float freezeSkipButtonWidth =
+                    Mathf.Max(
+                        GUI.skin.button.CalcSize(freezeContent).x,
+                        GUI.skin.button.CalcSize(skipContent).x
+                    ) + 16f;
+
                 bool hasDrawnProcessedHeader = false;
                 bool hasDrawnFrozenHeader = false;
                 bool hasDrawnSkippedHeader = false;
@@ -275,7 +289,14 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
                         hasDrawnSkippedHeader = true;
                     }
 
-                    DrawPreviewEntry(config, data, thumbnailColumnWidth);
+                    DrawPreviewEntry(
+                        config,
+                        data,
+                        thumbnailColumnWidth,
+                        freezeContent,
+                        skipContent,
+                        freezeSkipButtonWidth
+                    );
                 }
 
                 EditorGUILayout.EndScrollView();
@@ -302,16 +323,16 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
         private void DrawPreviewEntry(
             TextureCompressor config,
             TexturePreviewData data,
-            float thumbnailColumnWidth
+            float thumbnailColumnWidth,
+            GUIContent freezeContent,
+            GUIContent skipContent,
+            float freezeSkipButtonWidth
         )
         {
             bool isSkipped = !data.IsProcessed;
             bool frozenStateChanged = data.IsFrozen != config.IsFrozen(data.Guid);
 
-            if (isSkipped || frozenStateChanged)
-            {
-                EditorGUI.BeginDisabledGroup(true);
-            }
+            EditorGUI.BeginDisabledGroup(isSkipped || frozenStateChanged);
 
             EditorGUILayout.BeginHorizontal(EditorStyles.helpBox);
 
@@ -338,48 +359,12 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
                 GUILayout.MinWidth(0)
             );
 
-            if (data.IsProcessed)
-            {
-                if (data.IsFrozen)
-                {
-                    var savedColor = GUI.backgroundColor;
-                    GUI.backgroundColor = new Color(0.5f, 0.8f, 1f);
-                    if (
-                        GUILayout.Button(
-                            AvatarCompressorLocalization.Tr("TextureCompressor:button:unfreeze"),
-                            GUILayout.Width(85)
-                        )
-                    )
-                    {
-                        Undo.RecordObject(config, "Unfreeze Texture");
-                        config.UnfreezeTexture(data.Guid);
-                        EditorUtility.SetDirty(config);
-                    }
-                    GUI.backgroundColor = savedColor;
-                }
-                else
-                {
-                    if (
-                        GUILayout.Button(
-                            AvatarCompressorLocalization.Tr(
-                                "TextureCompressor:button:previewFreeze"
-                            ),
-                            GUILayout.Width(85)
-                        )
-                    )
-                    {
-                        Undo.RecordObject(config, "Freeze Texture");
-                        var frozenSettings = new FrozenTextureSettings(
-                            data.Guid,
-                            data.RecommendedDivisor,
-                            FrozenTextureFormat.Auto,
-                            false
-                        );
-                        config.SetFrozenSettings(data.Guid, frozenSettings);
-                        EditorUtility.SetDirty(config);
-                    }
-                }
-            }
+            // The buttons sit outside the row's disabled group so a frozen skip can be unfrozen.
+            EditorGUI.EndDisabledGroup();
+            EditorGUI.BeginDisabledGroup(frozenStateChanged);
+            DrawEntryButtons(config, data, freezeContent, skipContent, freezeSkipButtonWidth);
+            EditorGUI.EndDisabledGroup();
+            EditorGUI.BeginDisabledGroup(isSkipped || frozenStateChanged);
 
             EditorGUILayout.EndHorizontal();
 
@@ -395,9 +380,85 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
             EditorGUILayout.EndVertical();
             EditorGUILayout.EndHorizontal();
 
-            if (isSkipped || frozenStateChanged)
+            EditorGUI.EndDisabledGroup();
+        }
+
+        internal enum EntryButtons
+        {
+            None,
+            FreezeOrSkip,
+            Unfreeze,
+        }
+
+        internal static EntryButtons GetEntryButtons(TexturePreviewData data)
+        {
+            if (data.IsProcessed)
             {
-                EditorGUI.EndDisabledGroup();
+                return data.IsFrozen ? EntryButtons.Unfreeze : EntryButtons.FreezeOrSkip;
+            }
+
+            return data.SkipReason == SkipReason.FrozenSkip
+                ? EntryButtons.Unfreeze
+                : EntryButtons.None;
+        }
+
+        internal static void FreezeTexture(
+            TextureCompressor config,
+            TexturePreviewData data,
+            bool skip
+        )
+        {
+            Undo.RecordObject(config, skip ? "Skip Texture" : "Freeze Texture");
+            config.SetFrozenSettings(
+                data.Guid,
+                new FrozenTextureSettings(
+                    data.Guid,
+                    data.RecommendedDivisor,
+                    FrozenTextureFormat.Auto,
+                    skip
+                )
+            );
+            EditorUtility.SetDirty(config);
+        }
+
+        private static void DrawEntryButtons(
+            TextureCompressor config,
+            TexturePreviewData data,
+            GUIContent freezeContent,
+            GUIContent skipContent,
+            float freezeSkipButtonWidth
+        )
+        {
+            switch (GetEntryButtons(data))
+            {
+                case EntryButtons.FreezeOrSkip:
+                    if (GUILayout.Button(freezeContent, GUILayout.Width(freezeSkipButtonWidth)))
+                    {
+                        FreezeTexture(config, data, skip: false);
+                    }
+
+                    if (GUILayout.Button(skipContent, GUILayout.Width(freezeSkipButtonWidth)))
+                    {
+                        FreezeTexture(config, data, skip: true);
+                    }
+                    break;
+
+                case EntryButtons.Unfreeze:
+                    var savedColor = GUI.backgroundColor;
+                    GUI.backgroundColor = new Color(0.5f, 0.8f, 1f);
+                    if (
+                        GUILayout.Button(
+                            AvatarCompressorLocalization.Tr("TextureCompressor:button:unfreeze"),
+                            GUILayout.Width(85)
+                        )
+                    )
+                    {
+                        Undo.RecordObject(config, "Unfreeze Texture");
+                        config.UnfreezeTexture(data.Guid);
+                        EditorUtility.SetDirty(config);
+                    }
+                    GUI.backgroundColor = savedColor;
+                    break;
             }
         }
 

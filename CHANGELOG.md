@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added a Preferences option to show or hide Editor Languages in compressor and custom preset inspectors (shown by default).
 - **Live translation updates** - Apply language changes and translation catalog updates to open compressor inspectors, custom preset inspectors, and Preferences
   - Preview search results and counts follow the current translations, and texture type labels size to fit translated text
+- Added a **Skip** button next to **Freeze** in the compression preview. It adds the texture to **Frozen Textures** with **Skip compression** on. Textures with **Skip compression** on can be unfrozen from the preview's **Skipped Textures** list. Both buttons have tooltips.
 
 ### Changed
 

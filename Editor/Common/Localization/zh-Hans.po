@@ -512,6 +512,15 @@ msgstr "关闭预览"
 msgid "TextureCompressor:button:previewFreeze"
 msgstr "冻结"
 
+msgid "TextureCompressor:button:previewFreeze:tooltip"
+msgstr "以当前推荐的缩小倍数冻结，并将此纹理移至冻结纹理，可在其中更改缩小倍数和格式。"
+
+msgid "TextureCompressor:button:previewSkip"
+msgstr "跳过"
+
+msgid "TextureCompressor:button:previewSkip:tooltip"
+msgstr "保持此纹理的原始尺寸和格式。它将移至冻结纹理，并开启“跳过压缩”。"
+
 msgid "TextureCompressor:label:previewComplexity"
 msgstr "复杂度："
 
