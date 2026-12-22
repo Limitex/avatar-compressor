@@ -6,9 +6,8 @@ using UnityEngine;
 namespace dev.limitex.avatar.compressor.editor.texture
 {
     /// <summary>
-    /// CPU-based texture analysis backend.
-    /// Reads pixels via RenderTexture GPU→CPU readback, then runs
-    /// analysis strategies on thread pool threads via Parallel.ForEach.
+    /// Reads each texture back from the GPU through a RenderTexture, then runs the analysis
+    /// strategies on thread pool threads.
     /// </summary>
     internal sealed class CpuAnalysisBackend : ITextureAnalysisBackend
     {
@@ -28,24 +27,17 @@ namespace dev.limitex.avatar.compressor.editor.texture
         }
 
         /// <summary>
-        /// Analyzes a batch of textures in parallel.
-        /// Phase 1 (main thread): reads pixels one texture at a time, immediately
-        /// samples down to analysis resolution, then releases the full-resolution
-        /// array so it can be GC'd before the next texture is read.
-        /// Phase 2 (thread pool): runs analysis strategies on the small sampled data.
-        /// Each work item's pixel data is released immediately after analysis to
-        /// keep peak memory proportional to the degree of parallelism, not to the
-        /// total number of textures.
+        /// Pixels are read on the main thread one texture at a time and sampled down to the
+        /// analysis size right away, so only one full-resolution array is alive at a time.
+        /// The strategies then run on the sampled data in parallel, and each work item drops
+        /// its data as soon as it has been analyzed.
         /// </summary>
         public Dictionary<Texture2D, float> AnalyzeBatch(
             Dictionary<Texture2D, TextureInfo> textures
         )
         {
-            // Phase 1: Read pixels one at a time and downsample immediately.
-            // Only the small ProcessedPixelData (~512×512) is retained; full-resolution
-            // Color[] is released after each texture, keeping peak memory at O(1 texture).
-            // Texture name is cached here because Unity API (Object.name) cannot
-            // be called from background threads used by Parallel.ForEach.
+            // Object.name cannot be called from the worker threads, so each work item keeps
+            // a copy of the texture name for its log messages.
             var workItems = new List<AnalysisWorkItem>();
 
             var results = new ConcurrentDictionary<Texture2D, float>();
@@ -63,13 +55,12 @@ namespace dev.limitex.avatar.compressor.editor.texture
                 if (pixels == null || pixels.Length == 0)
                 {
                     Debug.LogWarning(
-                        $"[TextureCompressor] No pixel data for '{texture.name}', using default analysis"
+                        $"[Texture Compressor] No pixel data for '{texture.name}', using default analysis"
                     );
                     results[texture] = AnalysisConstants.DefaultComplexityScore;
                     continue;
                 }
 
-                // Downsample and preprocess immediately, then discard full-res pixels
                 var processed = PreprocessPixels(
                     pixels,
                     texture.width,
@@ -90,8 +81,8 @@ namespace dev.limitex.avatar.compressor.editor.texture
                 );
             }
 
-            // Phase 2: Truly parallel analysis on small sampled data (no lock contention)
-            // Limit outer parallelism to leave threads for inner parallelism (CombinedStrategy)
+            // The sampled data of every item is already in memory at this point. The cap
+            // limits CPU use and the temporary buffers that running analyses allocate.
             var parallelOptions = new ParallelOptions
             {
                 MaxDegreeOfParallelism = System.Math.Min(
@@ -128,15 +119,14 @@ namespace dev.limitex.avatar.compressor.editor.texture
                     catch (System.Exception e)
                     {
                         Debug.LogWarning(
-                            $"[TextureCompressor] CPU analysis failed for '{item.TextureName}': {e.Message}"
+                            $"[Texture Compressor] CPU analysis failed for '{item.TextureName}': {e.Message}"
                         );
                         results[item.Texture] = AnalysisConstants.DefaultComplexityScore;
                     }
                     finally
                     {
-                        // Release pixel arrays immediately so they can be GC'd while
-                        // other items are still being analyzed.  Peak retained memory
-                        // becomes O(parallelism) instead of O(total textures).
+                        // Drop the sampled data now so the GC can reclaim it while other
+                        // items are still being analyzed.
                         item.Data = default;
                     }
                 }
@@ -146,10 +136,9 @@ namespace dev.limitex.avatar.compressor.editor.texture
         }
 
         /// <summary>
-        /// Mutable work item that allows pixel data to be released after analysis.
-        /// A class (not struct/tuple) so that Parallel.ForEach can null out the Data
-        /// field to release Color[] and float[] references while other items are
-        /// still being processed.
+        /// This is a class so the worker can clear Data on the item stored in the list. A
+        /// struct would be copied into the worker, and the list would keep the pixel arrays
+        /// alive.
         /// </summary>
         private sealed class AnalysisWorkItem
         {
@@ -161,8 +150,8 @@ namespace dev.limitex.avatar.compressor.editor.texture
         }
 
         /// <summary>
-        /// Downsamples full-resolution pixels and preprocesses them into analysis-ready data.
-        /// Called on the main thread so the full-res Color[] can be released immediately after.
+        /// Runs on the main thread right after the readback, so the full-resolution array can
+        /// be released before the next texture is read.
         /// </summary>
         private static ProcessedPixelData PreprocessPixels(
             Color[] pixels,

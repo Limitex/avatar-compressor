@@ -6,14 +6,8 @@ using UnityEngine;
 
 namespace dev.limitex.avatar.compressor.editor.texture.ui
 {
-    /// <summary>
-    /// Draws the settings section (custom settings and advanced settings foldout).
-    /// </summary>
     internal static class SettingsSection
     {
-        /// <summary>
-        /// Draws custom settings when in Custom preset mode, or advanced settings foldout otherwise.
-        /// </summary>
         public static void Draw(
             TextureCompressor config,
             SerializedObject serializedObject,
@@ -51,7 +45,6 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
             if (compactMode)
                 EditorGUI.indentLevel++;
 
-            // Analysis Strategy
             DrawPropertyWithModifiedIndicator(
                 config,
                 serializedObject,
@@ -93,7 +86,6 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
 
             DrawSectionSpacing(compactMode);
 
-            // Complexity Thresholds
             DrawPropertyWithModifiedIndicator(
                 config,
                 serializedObject,
@@ -109,7 +101,6 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
 
             DrawSectionSpacing(compactMode);
 
-            // Resolution Settings
             DrawPropertyWithModifiedIndicator(
                 config,
                 serializedObject,
@@ -141,17 +132,9 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
                 nameof(TextureCompressor.ForcePowerOfTwo),
                 compactMode
             );
-            if (!compactMode)
-            {
-                EditorGUILayout.HelpBox(
-                    AvatarCompressorLocalization.Tr("TextureCompressor:message:multipleOfFourHelp"),
-                    MessageType.Info
-                );
-            }
 
             DrawSectionSpacing(compactMode);
 
-            // Size Filters
             DrawPropertyWithModifiedIndicator(
                 config,
                 serializedObject,
@@ -167,7 +150,6 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
 
             DrawSectionSpacing(compactMode);
 
-            // Compression Format
             DrawPropertyWithModifiedIndicator(
                 config,
                 serializedObject,

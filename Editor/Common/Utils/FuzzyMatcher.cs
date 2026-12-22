@@ -10,13 +10,7 @@ namespace dev.limitex.avatar.compressor.editor
         private const int MaxPatternLength = 31;
         private const int NoMatchMask = ~0;
 
-        /// <summary>
-        /// Performs fuzzy matching using the Bitap algorithm.
-        /// </summary>
-        /// <param name="text">The text to search in</param>
-        /// <param name="pattern">The pattern to search for</param>
-        /// <param name="maxErrors">Maximum number of errors (insertions, deletions, substitutions) allowed</param>
-        /// <returns>True if the pattern matches within the allowed error tolerance</returns>
+        /// <param name="maxErrors">How many insertions, deletions or substitutions are allowed.</param>
         public static bool Match(string text, string pattern, int maxErrors = 1)
         {
             if (string.IsNullOrEmpty(pattern))
@@ -61,7 +55,7 @@ namespace dev.limitex.avatar.compressor.editor
                 patternMask[c] &= ~(1 << i);
             }
 
-            // R[k]: bit i is 0 if first i chars of pattern match with k errors
+            // Bit i of R[k] is 0 if the first i chars of the pattern match with k errors.
             var R = new int[maxErrors + 1];
             for (int k = 0; k <= maxErrors; k++)
                 R[k] = NoMatchMask;

@@ -26,7 +26,6 @@ namespace dev.limitex.avatar.compressor.tests
             _createdObjects = new List<Object>();
             _createdAssetPaths = new List<string>();
 
-            // Ensure test folder exists
             if (!AssetDatabase.IsValidFolder(TestAssetFolder))
             {
                 AssetDatabase.CreateFolder("Assets", "_LAC_TMP");
@@ -45,7 +44,6 @@ namespace dev.limitex.avatar.compressor.tests
             }
             _createdObjects.Clear();
 
-            // Delete created asset files
             foreach (var path in _createdAssetPaths)
             {
                 if (
@@ -58,7 +56,6 @@ namespace dev.limitex.avatar.compressor.tests
             }
             _createdAssetPaths.Clear();
 
-            // Clean up test folder if empty
             if (AssetDatabase.IsValidFolder(TestAssetFolder))
             {
                 var remaining = AssetDatabase.FindAssets("", new[] { TestAssetFolder });
@@ -69,9 +66,8 @@ namespace dev.limitex.avatar.compressor.tests
             }
         }
 
-        // Analysis stays on the pre-existing Auto behavior; resize is pinned to
-        // CPU so pipeline assertions do not depend on untrusted GPU compute
-        // results (dedicated parity suites cover the GPU resize path).
+        // Resize runs on the CPU so these pipeline assertions do not depend on GPU compute
+        // results, which some machines get wrong. The GPU resize path has its own parity tests.
         private static TextureCompressorService CreateService(
             TextureCompressor config,
             AnimationUsageMap animationUsageMap = null,
@@ -99,74 +95,39 @@ namespace dev.limitex.avatar.compressor.tests
             Assert.AreEqual("Texture Compressor", service.Name);
         }
 
-        [Test]
-        public void Constructor_WithDifferentPresets_CreatesService()
-        {
-            var presets = new[]
-            {
-                CompressorPreset.HighQuality,
-                CompressorPreset.Quality,
-                CompressorPreset.Balanced,
-                CompressorPreset.Aggressive,
-                CompressorPreset.Maximum,
-            };
-
-            foreach (var preset in presets)
-            {
-                var config = CreateConfig();
-                config.ApplyPreset(preset);
-                var service = CreateService(config);
-                Assert.IsNotNull(service, $"Failed to create service with preset {preset}");
-            }
-        }
-
         #endregion
 
-        #region Compress Empty/Null Tests
+        #region Size Filter Tests
 
         [Test]
-        public void Compress_EmptyHierarchy_CompletesWithoutError()
+        public void CompressWithMappings_TextureBelowMinSourceSize_LeavesOriginalTextureOnClone()
         {
             var config = CreateConfig();
-            var service = CreateService(config);
-            var root = CreateGameObject("EmptyRoot");
-
-            Assert.DoesNotThrow(() => service.Compress(root, false));
-        }
-
-        [Test]
-        public void Compress_NoTextures_CompletesWithoutError()
-        {
-            var config = CreateConfig();
+            config.MinSourceSize = 512;
+            config.SkipIfSmallerThan = 0;
             var service = CreateService(config);
 
-            var root = CreateGameObject("Root");
-            var renderer = root.AddComponent<MeshRenderer>();
             var material = CreateMaterial();
-            renderer.sharedMaterial = material;
-
-            Assert.DoesNotThrow(() => service.Compress(root, false));
-        }
-
-        [Test]
-        public void Compress_TexturesBelowMinSize_SkipsAll()
-        {
-            var config = CreateConfig();
-            config.MinSourceSize = 512; // High min size
-            var service = CreateService(config);
-
-            var root = CreateGameObject("Root");
-            var renderer = root.AddComponent<MeshRenderer>();
-            var material = CreateMaterial();
-            var texture = CreateTexture(128, 128); // Below min size
-
+            var texture = CreateTexture(256, 256);
             material.SetTexture("_MainTex", texture);
-            renderer.sharedMaterial = material;
 
-            service.Compress(root, false);
+            var references = new List<MaterialReference>
+            {
+                MaterialReference.FromAnimation(material, null),
+            };
 
-            // Should complete without processing
-            Assert.Pass();
+            var (processedTextures, clonedMaterials) = service.CompressWithMappings(
+                references,
+                false
+            );
+
+            foreach (var kvp in clonedMaterials)
+            {
+                _createdObjects.Add(kvp.Value);
+            }
+
+            Assert.AreEqual(0, processedTextures.Count);
+            Assert.AreSame(texture, clonedMaterials[material].GetTexture("_MainTex"));
         }
 
         #endregion
@@ -174,7 +135,7 @@ namespace dev.limitex.avatar.compressor.tests
         #region Compress Basic Tests
 
         [Test]
-        public void Compress_SingleTexture_ProcessesSuccessfully()
+        public void Compress_SingleTexture_BindsCompressedCopyToClonedMaterial()
         {
             var config = CreateConfig();
             config.MinSourceSize = 64;
@@ -191,14 +152,12 @@ namespace dev.limitex.avatar.compressor.tests
 
             service.Compress(root, false);
 
-            // Material should have been cloned
             Assert.AreNotEqual(material, renderer.sharedMaterial);
-            // Texture should have been processed
             var newTexture = renderer.sharedMaterial.GetTexture("_MainTex") as Texture2D;
             Assert.IsNotNull(newTexture);
+            Assert.AreNotSame(texture, newTexture);
             Assert.That(newTexture.name, Does.Contain("_compressed"));
 
-            // Clean up compressed texture
             _createdObjects.Add(newTexture);
         }
 
@@ -231,7 +190,6 @@ namespace dev.limitex.avatar.compressor.tests
             Assert.That(newMainTex.name, Does.Contain("_compressed"));
             Assert.That(newNormalTex.name, Does.Contain("_compressed"));
 
-            // Clean up
             _createdObjects.Add(newMainTex);
             _createdObjects.Add(newNormalTex);
         }
@@ -268,10 +226,8 @@ namespace dev.limitex.avatar.compressor.tests
 
             Assert.IsNotNull(newTex1);
             Assert.IsNotNull(newTex2);
-            // Both should use the same compressed texture
             Assert.AreEqual(newTex1, newTex2);
 
-            // Clean up
             _createdObjects.Add(newTex1);
         }
 
@@ -297,11 +253,9 @@ namespace dev.limitex.avatar.compressor.tests
 
             service.Compress(root, false);
 
-            // Material should be cloned
             Assert.AreNotEqual(originalMaterial, renderer.sharedMaterial);
             Assert.That(renderer.sharedMaterial.name, Does.Contain("_clone"));
 
-            // Clean up compressed texture
             var newTex = renderer.sharedMaterial.GetTexture("_MainTex") as Texture2D;
             if (newTex != null)
             {
@@ -333,10 +287,8 @@ namespace dev.limitex.avatar.compressor.tests
 
             service.Compress(root, false);
 
-            // Both renderers should use the same cloned material
             Assert.AreEqual(renderer1.sharedMaterial, renderer2.sharedMaterial);
 
-            // Clean up compressed texture
             var newTex = renderer1.sharedMaterial.GetTexture("_MainTex") as Texture2D;
             if (newTex != null)
             {
@@ -370,11 +322,9 @@ namespace dev.limitex.avatar.compressor.tests
 
             var newTexture = renderer.sharedMaterial.GetTexture("_MainTex") as Texture2D;
             Assert.IsNotNull(newTexture);
-            // Resolution should be reduced (either by divisor or max resolution)
             Assert.That(newTexture.width, Is.LessThanOrEqualTo(config.MaxResolution));
             Assert.That(newTexture.height, Is.LessThanOrEqualTo(config.MaxResolution));
 
-            // Clean up
             _createdObjects.Add(newTexture);
         }
 
@@ -401,7 +351,6 @@ namespace dev.limitex.avatar.compressor.tests
             Assert.That(IsPowerOfTwo(newTexture.width), Is.True);
             Assert.That(IsPowerOfTwo(newTexture.height), Is.True);
 
-            // Clean up
             _createdObjects.Add(newTexture);
         }
 
@@ -438,7 +387,6 @@ namespace dev.limitex.avatar.compressor.tests
             Assert.IsNotNull(newTexture);
             Assert.That(newTexture.name, Does.Contain("_compressed"));
 
-            // Clean up
             _createdObjects.Add(newTexture);
         }
 
@@ -467,7 +415,6 @@ namespace dev.limitex.avatar.compressor.tests
             Assert.IsNotNull(newTexture);
             Assert.That(newTexture.name, Does.Contain("_compressed"));
 
-            // Clean up
             _createdObjects.Add(newTexture);
         }
 
@@ -496,12 +443,11 @@ namespace dev.limitex.avatar.compressor.tests
 
             service.Compress(root, false);
 
-            // Normal map should be processed, main texture should not
             var newNormalTex = renderer.sharedMaterial.GetTexture("_BumpMap") as Texture2D;
             Assert.IsNotNull(newNormalTex);
             Assert.That(newNormalTex.name, Does.Contain("_compressed"));
+            Assert.AreSame(mainTex, renderer.sharedMaterial.GetTexture("_MainTex"));
 
-            // Clean up
             _createdObjects.Add(newNormalTex);
         }
 
@@ -510,7 +456,7 @@ namespace dev.limitex.avatar.compressor.tests
         #region Preset Tests
 
         [Test]
-        public void Compress_WithHighQualityPreset_UsesConservativeSettings()
+        public void Compress_WithHighQualityPreset_DividesByAtMostMaxDivisor()
         {
             var config = CreateConfig();
             config.ApplyPreset(CompressorPreset.HighQuality);
@@ -527,15 +473,16 @@ namespace dev.limitex.avatar.compressor.tests
 
             var newTexture = renderer.sharedMaterial.GetTexture("_MainTex") as Texture2D;
             Assert.IsNotNull(newTexture);
-            // High quality preset should preserve more resolution
-            Assert.That(newTexture.width, Is.GreaterThanOrEqualTo(config.MinResolution));
+            Assert.That(
+                newTexture.width,
+                Is.GreaterThanOrEqualTo(texture.width / config.MaxDivisor)
+            );
 
-            // Clean up
             _createdObjects.Add(newTexture);
         }
 
         [Test]
-        public void Compress_WithAggressivePreset_ReducesMore()
+        public void Compress_WithAggressivePreset_DividesByAtLeastMinDivisor()
         {
             var config = CreateConfig();
             config.ApplyPreset(CompressorPreset.Aggressive);
@@ -552,10 +499,8 @@ namespace dev.limitex.avatar.compressor.tests
 
             var newTexture = renderer.sharedMaterial.GetTexture("_MainTex") as Texture2D;
             Assert.IsNotNull(newTexture);
-            // Aggressive preset should reduce resolution
-            Assert.That(newTexture.width, Is.LessThanOrEqualTo(512));
+            Assert.That(newTexture.width, Is.LessThanOrEqualTo(texture.width / config.MinDivisor));
 
-            // Clean up
             _createdObjects.Add(newTexture);
         }
 
@@ -564,7 +509,7 @@ namespace dev.limitex.avatar.compressor.tests
         #region Logging Tests
 
         [Test]
-        public void Compress_WithLoggingEnabled_DoesNotThrow()
+        public void Compress_WithLoggingEnabled_WritesInfoLogs()
         {
             var config = CreateConfig();
             config.MinSourceSize = 64;
@@ -578,18 +523,16 @@ namespace dev.limitex.avatar.compressor.tests
             material.SetTexture("_MainTex", texture);
             renderer.sharedMaterial = material;
 
-            Assert.DoesNotThrow(() => service.Compress(root, true));
+            var infoLogs = CaptureServiceInfoLogs(service, () => service.Compress(root, true));
 
-            // Clean up
             var newTex = renderer.sharedMaterial.GetTexture("_MainTex") as Texture2D;
-            if (newTex != null)
-            {
-                _createdObjects.Add(newTex);
-            }
+            Assert.IsNotNull(newTex);
+            _createdObjects.Add(newTex);
+            Assert.That(infoLogs, Is.Not.Empty);
         }
 
         [Test]
-        public void Compress_WithLoggingDisabled_DoesNotThrow()
+        public void Compress_WithLoggingDisabled_WritesNoInfoLogs()
         {
             var config = CreateConfig();
             config.MinSourceSize = 64;
@@ -603,14 +546,44 @@ namespace dev.limitex.avatar.compressor.tests
             material.SetTexture("_MainTex", texture);
             renderer.sharedMaterial = material;
 
-            Assert.DoesNotThrow(() => service.Compress(root, false));
+            var infoLogs = CaptureServiceInfoLogs(service, () => service.Compress(root, false));
 
-            // Clean up
             var newTex = renderer.sharedMaterial.GetTexture("_MainTex") as Texture2D;
-            if (newTex != null)
+            Assert.IsNotNull(newTex);
+            _createdObjects.Add(newTex);
+            // The service writes the fallback compression log even with logging off. That log
+            // only appears when the first compression attempt throws, so it is left out here.
+            Assert.That(infoLogs.Where(m => !m.Contains("Fallback compression")), Is.Empty);
+        }
+
+        // Application.logMessageReceived gets every log in the editor, so only messages with the
+        // service's own prefix are kept.
+        private static List<string> CaptureServiceInfoLogs(
+            TextureCompressorService service,
+            System.Action action
+        )
+        {
+            string prefix = $"[{service.Name}]";
+            var messages = new List<string>();
+            void OnLog(string condition, string stackTrace, LogType type)
             {
-                _createdObjects.Add(newTex);
+                if (
+                    type == LogType.Log
+                    && condition.StartsWith(prefix, System.StringComparison.Ordinal)
+                )
+                    messages.Add(condition);
             }
+
+            Application.logMessageReceived += OnLog;
+            try
+            {
+                action();
+            }
+            finally
+            {
+                Application.logMessageReceived -= OnLog;
+            }
+            return messages;
         }
 
         #endregion
@@ -644,7 +617,6 @@ namespace dev.limitex.avatar.compressor.tests
             Assert.AreEqual(1, processedTextures.Count);
             Assert.AreEqual(1, clonedMaterials.Count);
 
-            // Clean up compressed texture
             foreach (var kvp in processedTextures)
             {
                 _createdObjects.Add(kvp.Value);
@@ -656,7 +628,7 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         [Test]
-        public void CompressWithMappings_WithRendererReferences_CompletesSuccessfully()
+        public void CompressWithMappings_WithRendererReferences_RebindsRendererToMappedCloneAndTexture()
         {
             var config = CreateConfig();
             config.MinSourceSize = 64;
@@ -676,16 +648,22 @@ namespace dev.limitex.avatar.compressor.tests
                 false
             );
 
-            Assert.IsNotNull(processedTextures);
-            Assert.IsNotNull(clonedMaterials);
-            Assert.AreEqual(1, processedTextures.Count);
-            Assert.AreEqual(1, clonedMaterials.Count);
-
-            // Clean up
             foreach (var kvp in processedTextures)
             {
                 _createdObjects.Add(kvp.Value);
             }
+            foreach (var kvp in clonedMaterials)
+            {
+                _createdObjects.Add(kvp.Value);
+            }
+
+            Assert.AreEqual(1, processedTextures.Count);
+            Assert.AreEqual(1, clonedMaterials.Count);
+            Assert.AreSame(clonedMaterials[material], renderer.sharedMaterial);
+            Assert.AreSame(
+                processedTextures[texture],
+                renderer.sharedMaterial.GetTexture("_MainTex")
+            );
         }
 
         [Test]
@@ -712,7 +690,6 @@ namespace dev.limitex.avatar.compressor.tests
             Assert.IsTrue(clonedMaterials.ContainsKey(additionalMaterial));
             Assert.AreNotSame(additionalMaterial, clonedMaterials[additionalMaterial]);
 
-            // Clean up
             foreach (var kvp in clonedMaterials)
             {
                 _createdObjects.Add(kvp.Value);
@@ -747,11 +724,9 @@ namespace dev.limitex.avatar.compressor.tests
             var clonedMaterial = clonedMaterials[additionalMaterial];
             var textureOnClonedMaterial = clonedMaterial.GetTexture("_MainTex") as Texture2D;
 
-            // Cloned material should have the compressed texture
             Assert.IsNotNull(textureOnClonedMaterial);
             Assert.That(textureOnClonedMaterial.name, Does.Contain("_compressed"));
 
-            // Clean up
             foreach (var kvp in processedTextures)
             {
                 _createdObjects.Add(kvp.Value);
@@ -795,7 +770,6 @@ namespace dev.limitex.avatar.compressor.tests
             Assert.IsTrue(processedTextures.ContainsKey(rendererTexture));
             Assert.IsTrue(processedTextures.ContainsKey(additionalTexture));
 
-            // Clean up
             foreach (var kvp in processedTextures)
             {
                 _createdObjects.Add(kvp.Value);
@@ -833,11 +807,9 @@ namespace dev.limitex.avatar.compressor.tests
                 false
             );
 
-            // Same texture should be processed only once
             Assert.AreEqual(1, processedTextures.Count);
             Assert.IsTrue(processedTextures.ContainsKey(sharedTexture));
 
-            // Both materials should have the same compressed texture
             var compressedTexture = processedTextures[sharedTexture];
             var rendererClonedMaterial = clonedMaterials[rendererMaterial];
             var additionalClonedMaterial = clonedMaterials[additionalMaterial];
@@ -845,7 +817,6 @@ namespace dev.limitex.avatar.compressor.tests
             Assert.AreEqual(compressedTexture, rendererClonedMaterial.GetTexture("_MainTex"));
             Assert.AreEqual(compressedTexture, additionalClonedMaterial.GetTexture("_MainTex"));
 
-            // Clean up
             foreach (var kvp in processedTextures)
             {
                 _createdObjects.Add(kvp.Value);
@@ -883,7 +854,6 @@ namespace dev.limitex.avatar.compressor.tests
             config.SkipIfSmallerThan = 0;
             var service = CreateService(config);
 
-            // Material without textures
             var additionalMaterial = CreateMaterial();
 
             var references = new List<MaterialReference>
@@ -899,7 +869,6 @@ namespace dev.limitex.avatar.compressor.tests
             Assert.AreEqual(0, processedTextures.Count);
             Assert.AreEqual(1, clonedMaterials.Count);
 
-            // Clean up
             foreach (var kvp in clonedMaterials)
             {
                 _createdObjects.Add(kvp.Value);
@@ -1136,7 +1105,7 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         [Test]
-        public void Compress_WithFrozenSkip_DoesNotProcessTexture()
+        public void Compress_WithFrozenSkip_KeepsOriginalTextureOnClone()
         {
             var texture = CreateTexture(256, 256);
             string assetPath = AssetDatabase.GetAssetPath(texture);
@@ -1165,19 +1134,15 @@ namespace dev.limitex.avatar.compressor.tests
 
             service.Compress(root, false);
 
-            // Skipped texture should not be replaced (material may still be cloned but texture unchanged)
-            var newMaterial = renderer.sharedMaterial;
-            var resultTex = newMaterial.GetTexture("_MainTex") as Texture2D;
-            // The texture should either be the original or not contain "_compressed"
-            if (resultTex != null && resultTex != texture)
-            {
-                Assert.That(
-                    resultTex.name,
-                    Does.Not.Contain("_compressed"),
-                    "Skipped frozen texture should not be compressed"
-                );
-                _createdObjects.Add(resultTex);
-            }
+            var clonedMaterial = renderer.sharedMaterial;
+            _createdObjects.Add(clonedMaterial);
+
+            Assert.AreNotSame(material, clonedMaterial);
+            Assert.AreSame(
+                texture,
+                clonedMaterial.GetTexture("_MainTex"),
+                "A texture frozen with Skip should stay bound to the cloned material as is"
+            );
         }
 
         [Test]
@@ -1213,7 +1178,6 @@ namespace dev.limitex.avatar.compressor.tests
 
             var newTexture = renderer.sharedMaterial.GetTexture("_MainTex") as Texture2D;
             Assert.IsNotNull(newTexture);
-            // 512/4 = 128
             Assert.AreEqual(
                 128,
                 newTexture.width,
@@ -1248,7 +1212,6 @@ namespace dev.limitex.avatar.compressor.tests
             var newTexture = renderer.sharedMaterial.GetTexture("_MainTex") as Texture2D;
             Assert.IsNotNull(newTexture);
 
-            // Verify mipmap streaming is enabled using SerializedObject
             var serializedTexture = new SerializedObject(newTexture);
             var streamingMipmaps = serializedTexture.FindProperty("m_StreamingMipmaps");
             Assert.IsNotNull(streamingMipmaps, "m_StreamingMipmaps property should exist");
@@ -1257,7 +1220,6 @@ namespace dev.limitex.avatar.compressor.tests
                 "Mipmap streaming should be enabled on compressed texture"
             );
 
-            // Clean up
             _createdObjects.Add(newTexture);
         }
 
@@ -1287,7 +1249,6 @@ namespace dev.limitex.avatar.compressor.tests
             Assert.IsNotNull(newMainTex);
             Assert.IsNotNull(newNormalTex);
 
-            // Verify mipmap streaming is enabled on both textures
             var serializedMainTex = new SerializedObject(newMainTex);
             var mainTexStreaming = serializedMainTex.FindProperty("m_StreamingMipmaps");
             Assert.IsTrue(
@@ -1302,7 +1263,6 @@ namespace dev.limitex.avatar.compressor.tests
                 "Normal texture should have mipmap streaming enabled"
             );
 
-            // Clean up
             _createdObjects.Add(newMainTex);
             _createdObjects.Add(newNormalTex);
         }
@@ -1337,7 +1297,6 @@ namespace dev.limitex.avatar.compressor.tests
             var newTex = renderer1.sharedMaterial.GetTexture("_MainTex") as Texture2D;
             Assert.IsNotNull(newTex);
 
-            // Verify mipmap streaming is enabled on shared texture
             var serializedTexture = new SerializedObject(newTex);
             var streamingMipmaps = serializedTexture.FindProperty("m_StreamingMipmaps");
             Assert.IsTrue(
@@ -1345,7 +1304,6 @@ namespace dev.limitex.avatar.compressor.tests
                 "Shared compressed texture should have mipmap streaming enabled"
             );
 
-            // Clean up
             _createdObjects.Add(newTex);
         }
 
@@ -1636,7 +1594,7 @@ namespace dev.limitex.avatar.compressor.tests
 
         #endregion
 
-        #region Frozen Format Override Tests (Additional)
+        #region Frozen Format Edge Case Tests
 
         [Test]
         public void Compress_WithFrozenFormatAuto_KeepsUnfrozenFormatAtSameDivisor()
@@ -2110,7 +2068,7 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         [TestCase(false)]
         [TestCase(true)]
-        public void Compress_DXT5NormalMapSource_UsesCorrectInputLayout(bool sourceIsAGLayout)
+        public void Compress_DXT5NormalMapSource_KeepsXYForEitherLayout(bool sourceIsAGLayout)
         {
             var config = CreateConfig();
             config.MinSourceSize = 64;
@@ -2580,12 +2538,11 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         [Test]
-        [TestCase((byte)0, "NegativeZ", NormalMapPreprocessor.SourceLayout.RGB)]
-        [TestCase((byte)255, "PositiveZ", NormalMapPreprocessor.SourceLayout.RGB)]
-        public void DetectDXTnmLikeSourceLayout_BC7RGBLayout_WithSingleSignedZOpaqueAlpha_ReturnsExpectedLayout(
+        [TestCase((byte)0, "NegativeZ")]
+        [TestCase((byte)255, "PositiveZ")]
+        public void DetectDXTnmLikeSourceLayout_BC7RGBLayout_WithSingleSignedZOpaqueAlpha_ReturnsRGB(
             byte encodedZ,
-            string signedZLabel,
-            NormalMapPreprocessor.SourceLayout expectedLayout
+            string signedZLabel
         )
         {
             var source = CreateBC7RGBLayoutObjectSpaceNormalWithOpaqueAlphaSingleSign(
@@ -2597,7 +2554,7 @@ namespace dev.limitex.avatar.compressor.tests
             var layout = NormalMapSourceLayoutDetector.DetectDXTnmLike(source);
 
             Assert.AreEqual(
-                expectedLayout,
+                NormalMapPreprocessor.SourceLayout.RGB,
                 layout,
                 $"Single-sign {signedZLabel} detection mismatch"
             );
@@ -2753,9 +2710,9 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void CompressWithMappings_DoesNotProcessTexture_WhoseOnlySlotWasCleared()
         {
-            // End-to-end guard for the prune-before-collect ordering: a texture whose only slot
-            // the optimizer clears must never be collected, analyzed, or compressed — it is
-            // excluded from the build entirely.
+            // The optimizer clears the only slot that holds the unused texture. Pruning runs before
+            // collection, so that texture is never collected, analyzed or compressed and drops out
+            // of the build.
             var config = CreateConfig();
             config.MinSourceSize = 64;
             config.SkipIfSmallerThan = 0;
@@ -2975,7 +2932,7 @@ namespace dev.limitex.avatar.compressor.tests
             Assert.AreEqual(
                 2,
                 baker.CallCount,
-                "A throwing bake must degrade to a per-material warning, not abort the loop"
+                "A bake that throws should only skip its own material, and the loop should go on"
             );
         }
 
@@ -3066,13 +3023,13 @@ namespace dev.limitex.avatar.compressor.tests
             texture.SetPixels(pixels);
             texture.Apply();
 
-            // Save as asset to get a valid asset path
+            // The collector skips textures without an asset path, and frozen settings look
+            // textures up by asset GUID, so the test texture is saved as an asset.
             string assetPath =
                 $"{TestAssetFolder}/TestTexture_{width}x{height}_{System.Guid.NewGuid():N}.asset";
             AssetDatabase.CreateAsset(texture, assetPath);
             _createdAssetPaths.Add(assetPath);
 
-            // Reload from asset to ensure it has a valid asset path
             var loadedTexture = AssetDatabase.LoadAssetAtPath<Texture2D>(assetPath);
             return loadedTexture;
         }

@@ -33,8 +33,8 @@ namespace dev.limitex.avatar.compressor.tests
                 Assert.Ignore("Compute shader asset not found (not running inside Unity package)");
             }
 
-            // No fallback: every CPU delegation is disabled so parity tests
-            // exercise the full GPU pipeline, including at scale 1.0.
+            // Passing no fallback turns off every hand-off to the CPU resizer, so these tests run
+            // the GPU pipeline even when the target has the source size.
             _gpuResizer = new GpuAreaAverageResizer(shader, fallback: null);
         }
 
@@ -144,13 +144,13 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void Parity_NonReadableSource_MatchesWithinTolerance()
         {
-            // Mid-tone colors: 0 and 1 are fixed points of the sRGB curve and
-            // would hide color-space errors in the non-readable readback path.
+            // The checkerboard uses mid-tones because 0 and 1 map to themselves under the sRGB
+            // curve and would hide a color-space error in the readback of a non-readable source.
             var midGrayA = new Color(96f / 255f, 96f / 255f, 96f / 255f, 1f);
             var midGrayB = new Color(160f / 255f, 160f / 255f, 160f / 255f, 1f);
             var source = Track(CreateCheckerboardTexture(64, 64, midGrayA, midGrayB));
             source.Apply(false, true);
-            Assert.IsFalse(source.isReadable, "sanity: source must be non-readable");
+            Assert.IsFalse(source.isReadable, "Source should be non-readable");
 
             var cpuResult = Track(_cpuResizer.Resize(source, 16, 16, forceLinearOutput: false));
             var gpuResult = Track(_gpuResizer.Resize(source, 16, 16, forceLinearOutput: false));
@@ -161,8 +161,8 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void Parity_VerticalGradient_NonIntegralDownscale_MatchesWithinTolerance()
         {
-            // Exercises the vertical pass's fractional box weights against the
-            // CPU plan; x-only patterns are constant per column and cannot.
+            // A vertical gradient checks the fractional box weights of the vertical pass. A
+            // gradient along X is constant down each column, so it cannot catch errors there.
             var source = Track(CreateGradientTexture(48, 48, vertical: true));
 
             var cpuResult = Track(_cpuResizer.Resize(source, 20, 20, forceLinearOutput: false));
@@ -174,7 +174,7 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void Parity_VerticalGradient_Upscale_MatchesWithinTolerance()
         {
-            // Exercises the vertical pass's bilinear lerp factor.
+            // A vertical gradient checks the bilinear weights of the vertical pass.
             var source = Track(CreateGradientTexture(20, 20, vertical: true));
 
             var cpuResult = Track(_cpuResizer.Resize(source, 48, 48, forceLinearOutput: false));
@@ -197,8 +197,8 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void Parity_TallNonIntegralDownscale_MatchesWithinTolerance()
         {
-            // Enough output rows to span several of the CPU backend's parallel
-            // row chunks, with a fractional tap window crossing every boundary.
+            // The output has enough rows to span several of the CPU resizer's parallel row chunks,
+            // and each chunk boundary falls inside a fractional tap window.
             var source = Track(CreateGradientTexture(64, 1024, vertical: true));
 
             var cpuResult = Track(_cpuResizer.Resize(source, 48, 333, forceLinearOutput: false));
@@ -255,9 +255,9 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void Parity_SRGBSource_ForcedLinearOutput_MatchesWithinTolerance()
         {
-            // An sRGB-flagged texture bound to a normal-map slot: both backends
-            // must decode to linear, skip the re-encode, and flag the output
-            // linear (AssertPixelsParity checks the flag too).
+            // The source stands in for an sRGB-flagged texture bound to a normal-map slot. Both
+            // backends must decode it to linear, skip the encode back to sRGB, and flag the output
+            // linear. AssertPixelsParity also compares the flag.
             var flatNormal = new Color(0.5f, 0.5f, 1f, 1f);
             var source = Track(CreateSolidTexture(64, 64, flatNormal));
 

@@ -94,7 +94,7 @@ namespace dev.limitex.avatar.compressor.tests
         #region GetInfo Tests
 
         [Test]
-        public void GetInfo_DXT1_ReturnsCorrectInfo()
+        public void GetInfo_DXT1_DescribesRGBAt4Bpp()
         {
             var result = TextureFormatUtils.GetInfo(TextureFormat.DXT1);
 
@@ -103,7 +103,7 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         [Test]
-        public void GetInfo_DXT5_ReturnsCorrectInfo()
+        public void GetInfo_DXT5_DescribesRGBAAt8Bpp()
         {
             var result = TextureFormatUtils.GetInfo(TextureFormat.DXT5);
 
@@ -120,15 +120,15 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         [Test]
-        public void GetInfo_BC7_MentionsHighQuality()
+        public void GetInfo_BC7_Describes8Bpp()
         {
             var result = TextureFormatUtils.GetInfo(TextureFormat.BC7);
 
-            Assert.That(result, Does.Contain("highest quality"));
+            Assert.That(result, Does.Contain("8 bpp"));
         }
 
         [Test]
-        public void GetInfo_ASTC4x4_ReturnsCorrectInfo()
+        public void GetInfo_ASTC4x4_Describes8Bpp()
         {
             var result = TextureFormatUtils.GetInfo(TextureFormat.ASTC_4x4);
 
@@ -136,19 +136,19 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         [Test]
-        public void GetInfo_ASTC6x6_MentionsBalanced()
+        public void GetInfo_ASTC6x6_Describes3Point56Bpp()
         {
             var result = TextureFormatUtils.GetInfo(TextureFormat.ASTC_6x6);
 
-            Assert.That(result, Does.Contain("balanced"));
+            Assert.That(result, Does.Contain("3.56 bpp"));
         }
 
         [Test]
-        public void GetInfo_ASTC8x8_MentionsEfficient()
+        public void GetInfo_ASTC8x8_Describes2Bpp()
         {
             var result = TextureFormatUtils.GetInfo(TextureFormat.ASTC_8x8);
 
-            Assert.That(result, Does.Contain("efficient"));
+            Assert.That(result, Does.Contain("2 bpp"));
         }
 
         [Test]
@@ -168,7 +168,6 @@ namespace dev.limitex.avatar.compressor.tests
         {
             var result = TextureFormatUtils.GetColor(TextureFormat.BC7);
 
-            // Green indicates high quality
             Assert.That(result.g, Is.GreaterThan(result.r));
         }
 
@@ -185,7 +184,6 @@ namespace dev.limitex.avatar.compressor.tests
         {
             var result = TextureFormatUtils.GetColor(TextureFormat.BC5);
 
-            // Cyan for normal maps
             Assert.That(result.b, Is.GreaterThan(result.r));
             Assert.That(result.g, Is.GreaterThan(result.r));
         }
@@ -195,7 +193,6 @@ namespace dev.limitex.avatar.compressor.tests
         {
             var result = TextureFormatUtils.GetColor(TextureFormat.DXT5);
 
-            // Yellow for balanced
             Assert.That(result.r, Is.GreaterThan(result.b));
             Assert.That(result.g, Is.GreaterThan(result.b));
         }
@@ -205,7 +202,6 @@ namespace dev.limitex.avatar.compressor.tests
         {
             var result = TextureFormatUtils.GetColor(TextureFormat.DXT1);
 
-            // Orange for efficient
             Assert.That(result.r, Is.GreaterThan(result.b));
             Assert.That(result.r, Is.GreaterThan(result.g));
         }

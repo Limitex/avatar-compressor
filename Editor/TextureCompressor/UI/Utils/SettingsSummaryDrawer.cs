@@ -3,17 +3,8 @@ using UnityEditor;
 
 namespace dev.limitex.avatar.compressor.editor.texture.ui
 {
-    /// <summary>
-    /// Draws settings summary for TextureCompressor.
-    /// Shared by PresetSection and CustomSection without coupling the sections.
-    /// </summary>
     internal static class SettingsSummaryDrawer
     {
-        /// <summary>
-        /// Draws a compact summary of the current compression settings.
-        /// </summary>
-        /// <param name="config">The compressor configuration.</param>
-        /// <param name="title">Optional title for the summary section.</param>
         public static void Draw(TextureCompressor config, string title = null)
         {
             EditorGUILayout.BeginVertical(EditorStyles.helpBox);

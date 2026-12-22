@@ -6,14 +6,8 @@ using UnityEngine;
 
 namespace dev.limitex.avatar.compressor.editor.texture.ui
 {
-    /// <summary>
-    /// Draws the texture filter and exclusion list sections.
-    /// </summary>
     internal static class FilterSection
     {
-        /// <summary>
-        /// Draws the unified exclusions section containing both texture and path exclusions.
-        /// </summary>
         public static void DrawExclusions(TextureCompressor config, ref bool showSection)
         {
             showSection = EditorGUILayout.Foldout(
@@ -29,10 +23,6 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
             DrawExcludedPathsContent(config);
         }
 
-        /// <summary>
-        /// Draws the lilToon optimization section containing texture baking and unused-slot
-        /// detection toggles under a shared foldout.
-        /// </summary>
         public static void DrawLilToonOptimizations(TextureCompressor config, ref bool showSection)
         {
             showSection = EditorGUILayout.Foldout(
@@ -84,10 +74,6 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
             }
         }
 
-        /// <summary>
-        /// Draws texture type filters (Main, Normal, Emission, Other) with foldout
-        /// and an inline sub-option for skipping uncompressed textures on unknown properties.
-        /// </summary>
         public static void DrawTextureFilters(TextureCompressor config, ref bool showSection)
         {
             showSection = EditorGUILayout.Foldout(
@@ -108,17 +94,11 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
                 config.ProcessMainTextures
             );
             bool normal = EditorGUILayout.ToggleLeft(
-                AvatarCompressorLocalization.Content(
-                    "TextureCompressor:prop:normalMaps",
-                    "TextureCompressor:prop:normalMaps:tooltip"
-                ),
+                AvatarCompressorLocalization.Content("TextureCompressor:prop:normalMaps"),
                 config.ProcessNormalMaps
             );
             bool emission = EditorGUILayout.ToggleLeft(
-                AvatarCompressorLocalization.Content(
-                    "TextureCompressor:prop:emissionMaps",
-                    "TextureCompressor:prop:emissionMaps:tooltip"
-                ),
+                AvatarCompressorLocalization.Content("TextureCompressor:prop:emissionMaps"),
                 config.ProcessEmissionMaps
             );
             bool other = EditorGUILayout.ToggleLeft(
@@ -139,8 +119,8 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
                 EditorUtility.SetDirty(config);
             }
 
-            // Sub-option for Other: skip uncompressed textures on unknown properties.
-            // Only meaningful when Other is enabled; disabled state shows the toggle grayed out.
+            // Skipping uncompressed textures on unknown properties only matters when Other is
+            // enabled, so the toggle is grayed out while Other is off.
             using (new EditorGUI.DisabledScope(!config.ProcessOtherTextures))
             {
                 EditorGUI.indentLevel++;
@@ -164,9 +144,6 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
             }
         }
 
-        /// <summary>
-        /// Draws the excluded textures content (label + list, no foldout).
-        /// </summary>
         private static void DrawExcludedTexturesContent(TextureCompressor config)
         {
             int count = config.ExcludedTextures.Count;
@@ -201,7 +178,7 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
                     )
                     {
                         Debug.LogWarning(
-                            $"[LAC] Texture '{newValue.name}' is already in the excluded list."
+                            $"[Texture Compressor] Texture '{newValue.name}' is already in the excluded list."
                         );
                         return false;
                     }
@@ -210,9 +187,6 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
             );
         }
 
-        /// <summary>
-        /// Draws the excluded paths content (label + list, no foldout).
-        /// </summary>
         private static void DrawExcludedPathsContent(TextureCompressor config)
         {
             int count = config.ExcludedPaths.Count;

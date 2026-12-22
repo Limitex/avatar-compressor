@@ -223,7 +223,7 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void IsCustomEditable_CustomPresetWithAssetDefaultState_ReturnsFalse()
         {
-            // When no explicit edit mode is set, defaults to use-only mode
+            // A component that never entered edit mode opens in use-only mode.
             _config.Preset = CompressorPreset.Custom;
             _config.CustomPresetAsset = _preset;
 
@@ -233,7 +233,6 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void IsCustomEditable_CustomPresetWithLockedAssetInEditMode_ReturnsFalse()
         {
-            // Even in edit mode, locked presets should not be editable
             _preset.Lock = true;
             _config.Preset = CompressorPreset.Custom;
             _config.CustomPresetAsset = _preset;

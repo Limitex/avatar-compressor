@@ -17,70 +17,48 @@ namespace dev.limitex.avatar.compressor.tests
             _processor = new TextureProcessor(32, 2048, true, ResizeBackendPreference.CPU);
         }
 
-        #region Constructor Tests
+        #region Strategy Configuration Tests
 
-        [Test]
-        public void Constructor_WithFastStrategy_CreatesAnalyzer()
-        {
-            var analyzer = new TextureAnalyzer(AnalysisStrategyType.Fast, 1f, 0f, 0f, _processor);
-
-            Assert.IsNotNull(analyzer);
-        }
-
-        [Test]
-        public void Constructor_WithHighAccuracyStrategy_CreatesAnalyzer()
-        {
-            var analyzer = new TextureAnalyzer(
-                AnalysisStrategyType.HighAccuracy,
-                0f,
-                1f,
-                0f,
-                _processor
-            );
-
-            Assert.IsNotNull(analyzer);
-        }
-
-        [Test]
-        public void Constructor_WithPerceptualStrategy_CreatesAnalyzer()
+        [TestCase(AnalysisStrategyType.Fast, 1f, 0f, 0f)]
+        [TestCase(AnalysisStrategyType.HighAccuracy, 0f, 1f, 0f)]
+        [TestCase(AnalysisStrategyType.Perceptual, 0f, 0f, 1f)]
+        [TestCase(AnalysisStrategyType.Combined, 1f, 1f, 1f)]
+        [TestCase(AnalysisStrategyType.Combined, 0f, 0f, 0f)]
+        public void AnalyzeBatch_WithStrategyAndWeights_ScoresNoiseAboveUniform(
+            AnalysisStrategyType strategy,
+            float fastWeight,
+            float highAccuracyWeight,
+            float perceptualWeight
+        )
         {
             var analyzer = new TextureAnalyzer(
-                AnalysisStrategyType.Perceptual,
-                0f,
-                0f,
-                1f,
-                _processor
+                strategy,
+                fastWeight,
+                highAccuracyWeight,
+                perceptualWeight,
+                _processor,
+                AnalysisBackendPreference.CPU
             );
+            var noise = CreateNoiseTexture(64, 64, 42);
+            var uniform = CreateUniformTexture(64, 64, Color.gray);
+            var textures = new Dictionary<Texture2D, TextureInfo>
+            {
+                {
+                    noise,
+                    new TextureInfo { IsNormalMap = false, IsEmission = false }
+                },
+                {
+                    uniform,
+                    new TextureInfo { IsNormalMap = false, IsEmission = false }
+                },
+            };
 
-            Assert.IsNotNull(analyzer);
-        }
+            var result = analyzer.AnalyzeBatch(textures);
 
-        [Test]
-        public void Constructor_WithCombinedStrategy_CreatesAnalyzer()
-        {
-            var analyzer = new TextureAnalyzer(
-                AnalysisStrategyType.Combined,
-                1f,
-                1f,
-                1f,
-                _processor
-            );
+            Assert.That(result[noise], Is.GreaterThan(result[uniform]));
 
-            Assert.IsNotNull(analyzer);
-        }
-
-        [Test]
-        public void Constructor_WithZeroWeights_CreatesAnalyzer()
-        {
-            var analyzer = new TextureAnalyzer(
-                AnalysisStrategyType.Combined,
-                0f,
-                0f,
-                0f,
-                _processor
-            );
-
-            Assert.IsNotNull(analyzer);
+            Object.DestroyImmediate(noise);
+            Object.DestroyImmediate(uniform);
         }
 
         #endregion
@@ -159,7 +137,7 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         [Test]
-        public void AnalyzeBatch_NormalMapTexture_UsesNormalMapAnalyzer()
+        public void AnalyzeBatch_FlatNormalMap_ReturnsLowComplexity()
         {
             var analyzer = new TextureAnalyzer(AnalysisStrategyType.Fast, 1f, 0f, 0f, _processor);
 
@@ -176,7 +154,6 @@ namespace dev.limitex.avatar.compressor.tests
 
             Assert.AreEqual(1, result.Count);
             Assert.IsTrue(result.ContainsKey(texture));
-            // Normal maps with flat normals should have low complexity
             Assert.That(result[texture], Is.LessThan(0.5f));
 
             Object.DestroyImmediate(texture);
@@ -208,7 +185,7 @@ namespace dev.limitex.avatar.compressor.tests
             var resultNormal = analyzer.AnalyzeBatch(texturesNormal);
             var resultEmission = analyzer.AnalyzeBatch(texturesEmission);
 
-            // Backend returns raw scores; emission boost is applied in the service layer
+            // The backend returns raw scores. The service layer applies the emission boost later.
             Assert.That(
                 resultEmission[textureEmission],
                 Is.EqualTo(resultNormal[textureNormal]).Within(0.001f)
@@ -219,7 +196,7 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         [Test]
-        public void AnalyzeBatch_MixedTextureTypes_HandlesCorrectly()
+        public void AnalyzeBatch_MixedTextureTypes_ScoresMatchSingleTextureBatches()
         {
             var analyzer = new TextureAnalyzer(AnalysisStrategyType.Fast, 1f, 0f, 0f, _processor);
 
@@ -244,8 +221,30 @@ namespace dev.limitex.avatar.compressor.tests
             };
 
             var result = analyzer.AnalyzeBatch(textures);
+            var mainAlone = analyzer.AnalyzeBatch(
+                new Dictionary<Texture2D, TextureInfo>
+                {
+                    {
+                        mainTex,
+                        new TextureInfo { IsNormalMap = false, IsEmission = false }
+                    },
+                }
+            );
+            var normalAlone = analyzer.AnalyzeBatch(
+                new Dictionary<Texture2D, TextureInfo>
+                {
+                    {
+                        normalTex,
+                        new TextureInfo { IsNormalMap = true, IsEmission = false }
+                    },
+                }
+            );
 
             Assert.AreEqual(3, result.Count);
+            Assert.That(result[mainTex], Is.EqualTo(mainAlone[mainTex]).Within(0.001f));
+            Assert.That(result[normalTex], Is.EqualTo(normalAlone[normalTex]).Within(0.001f));
+            // mainTex and emissionTex have the same pixels, and the raw score ignores IsEmission.
+            Assert.That(result[emissionTex], Is.EqualTo(result[mainTex]).Within(0.001f));
 
             Object.DestroyImmediate(mainTex);
             Object.DestroyImmediate(normalTex);
@@ -420,7 +419,7 @@ namespace dev.limitex.avatar.compressor.tests
             var texture = new Texture2D(width, height, TextureFormat.RGBA32, false);
             var pixels = new Color[width * height];
 
-            // Flat normal pointing up: (0, 0, 1) encoded as (0.5, 0.5, 1.0)
+            // A flat normal (0, 0, 1) is stored as the color (0.5, 0.5, 1.0).
             Color flatNormal = new Color(0.5f, 0.5f, 1f, 1f);
 
             for (int i = 0; i < pixels.Length; i++)

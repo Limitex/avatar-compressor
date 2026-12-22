@@ -4,7 +4,7 @@ using UnityEngine;
 namespace dev.limitex.avatar.compressor.editor.texture
 {
     /// <summary>
-    /// Perceptual analysis strategy using variance, edge density, and detail density.
+    /// Scores a texture from its block variance, edge density and detail density.
     /// </summary>
     internal sealed class PerceptualStrategy : ITextureComplexityAnalyzer
     {

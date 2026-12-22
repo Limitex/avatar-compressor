@@ -6,14 +6,8 @@ using UnityEngine;
 
 namespace dev.limitex.avatar.compressor.editor.texture.ui
 {
-    /// <summary>
-    /// Draws the preset selection section.
-    /// </summary>
     internal static class PresetSection
     {
-        /// <summary>
-        /// Draws the complete preset section including buttons, description, and summary.
-        /// </summary>
         public static void Draw(TextureCompressor config)
         {
             EditorDrawUtils.DrawSectionHeader(

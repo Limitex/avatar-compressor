@@ -18,7 +18,7 @@ namespace dev.limitex.avatar.compressor.editor
             PrefsPrefix + "showLanguagePickerInInspector";
 
         /// <summary>
-        /// When true, debug log output is enabled during build and preview.
+        /// Enables the progress logs written during builds and previews.
         /// </summary>
         public static bool EnableLogging
         {
@@ -33,11 +33,10 @@ namespace dev.limitex.avatar.compressor.editor
         }
 
         /// <summary>
-        /// Instantiates and title-sorts the preference sections. A section
-        /// that fails to construct — or whose Title/Keywords getters throw —
-        /// is skipped with an error, so one broken implementer cannot take
-        /// down the whole settings page (SettingsService drops the entire
-        /// provider when its factory throws).
+        /// Creates the preference sections and sorts them by title. A section whose
+        /// constructor, Title or Keywords throws is skipped with an error. Letting the
+        /// exception through would hide the whole settings page, because SettingsService
+        /// drops a provider when its factory throws.
         /// </summary>
         public static List<IPreferencesSection> CreateSections(IEnumerable<System.Type> types)
         {
@@ -50,8 +49,8 @@ namespace dev.limitex.avatar.compressor.editor
                 try
                 {
                     var section = (IPreferencesSection)System.Activator.CreateInstance(type);
-                    // Evaluate everything the provider reads inside the guard,
-                    // so a broken member surfaces here and not mid-layout.
+                    // Read every member the provider uses while still inside the try block,
+                    // so a broken section is caught here and skipped.
                     _ = section.Title;
                     _ = section.Keywords.Count();
                     sections.Add(section);
@@ -59,7 +58,7 @@ namespace dev.limitex.avatar.compressor.editor
                 catch (System.Exception e)
                 {
                     Debug.LogError(
-                        $"[AvatarCompressor] Skipping preferences section '{type.FullName}': {e}"
+                        $"[Avatar Compressor] Skipping preferences section '{type.FullName}': {e}"
                     );
                 }
             }

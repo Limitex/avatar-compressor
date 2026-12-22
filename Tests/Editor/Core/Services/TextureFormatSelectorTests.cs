@@ -37,7 +37,6 @@ namespace dev.limitex.avatar.compressor.tests
                 highQualityComplexityThreshold: 0.7f
             );
 
-            // Normal maps with alpha should use BC7 to preserve the alpha channel
             var format = selector.PredictFormat(
                 isNormalMap: true,
                 complexity: 0.5f,
@@ -222,8 +221,8 @@ namespace dev.limitex.avatar.compressor.tests
                 highQualityComplexityThreshold: 0.7f
             );
 
-            // Medium complexity: >= threshold * MediumComplexityRatio && < threshold
-            // 0.7 * 0.5 = 0.35, so 0.5 is medium
+            // 0.5 lies between the medium cutoff, which is the threshold times
+            // MediumComplexityRatio, and the threshold itself.
             var format = selector.PredictFormat(
                 isNormalMap: false,
                 complexity: 0.5f,
@@ -242,7 +241,7 @@ namespace dev.limitex.avatar.compressor.tests
                 highQualityComplexityThreshold: 0.7f
             );
 
-            // Low complexity: < threshold * MediumComplexityRatio = 0.35
+            // 0.2 is below the medium cutoff, which is the threshold times MediumComplexityRatio.
             var format = selector.PredictFormat(
                 isNormalMap: false,
                 complexity: 0.2f,
@@ -253,7 +252,7 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         [Test]
-        public void PredictFormat_Mobile_HighQualityDisabled_UsesComplexityBasedSelection()
+        public void PredictFormat_Mobile_HighQualityDisabledHighComplexity_ReturnsASTC6x6()
         {
             var selector = new TextureFormatSelector(
                 CompressionPlatform.Mobile,
@@ -261,18 +260,14 @@ namespace dev.limitex.avatar.compressor.tests
                 highQualityComplexityThreshold: 0.7f
             );
 
-            // With high quality disabled, even high complexity should use larger block size
             var format = selector.PredictFormat(
                 isNormalMap: false,
                 complexity: 0.9f,
                 hasAlpha: false
             );
 
-            // Should still use complexity-based selection but without the high quality ASTC_4x4
-            Assert.That(
-                format,
-                Is.EqualTo(TextureFormat.ASTC_6x6).Or.EqualTo(TextureFormat.ASTC_8x8)
-            );
+            // Without the high quality option, the best opaque format is the medium one.
+            Assert.AreEqual(TextureFormat.ASTC_6x6, format);
         }
 
         #endregion
@@ -316,7 +311,7 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         [Test]
-        public void PredictFormat_CustomThreshold_Works()
+        public void PredictFormat_LoweredThreshold_ReturnsBC7AtThatComplexity()
         {
             var selector = new TextureFormatSelector(
                 CompressionPlatform.Desktop,
@@ -331,6 +326,38 @@ namespace dev.limitex.avatar.compressor.tests
             );
 
             Assert.AreEqual(TextureFormat.BC7, format);
+        }
+
+        [Test]
+        public void PredictFormat_Mobile_LoweredThreshold_LowersMediumComplexityCutoff()
+        {
+            var loweredSelector = new TextureFormatSelector(
+                CompressionPlatform.Mobile,
+                useHighQualityFormatForHighComplexity: false,
+                highQualityComplexityThreshold: 0.5f
+            );
+            var defaultSelector = new TextureFormatSelector(
+                CompressionPlatform.Mobile,
+                useHighQualityFormatForHighComplexity: false,
+                highQualityComplexityThreshold: 0.7f
+            );
+            // The medium cutoff is the threshold times MediumComplexityRatio, so this value sits
+            // above the cutoff for 0.5 and below the cutoff for 0.7.
+            float complexity = 0.6f * AnalysisConstants.MediumComplexityRatio;
+
+            var loweredFormat = loweredSelector.PredictFormat(
+                isNormalMap: false,
+                complexity: complexity,
+                hasAlpha: false
+            );
+            var defaultFormat = defaultSelector.PredictFormat(
+                isNormalMap: false,
+                complexity: complexity,
+                hasAlpha: false
+            );
+
+            Assert.AreEqual(TextureFormat.ASTC_6x6, loweredFormat);
+            Assert.AreEqual(TextureFormat.ASTC_8x8, defaultFormat);
         }
 
         #endregion
@@ -613,30 +640,6 @@ namespace dev.limitex.avatar.compressor.tests
 
         #endregion
 
-        #region Constructor Tests
-
-        [Test]
-        public void Constructor_WithDefaultParameters_CreatesInstance()
-        {
-            var selector = new TextureFormatSelector();
-
-            Assert.IsNotNull(selector);
-        }
-
-        [Test]
-        public void Constructor_WithAllParameters_CreatesInstance()
-        {
-            var selector = new TextureFormatSelector(
-                CompressionPlatform.Mobile,
-                useHighQualityFormatForHighComplexity: false,
-                highQualityComplexityThreshold: 0.5f
-            );
-
-            Assert.IsNotNull(selector);
-        }
-
-        #endregion
-
         #region ConvertFrozenFormat Tests
 
         [Test]
@@ -761,7 +764,6 @@ namespace dev.limitex.avatar.compressor.tests
 
             for (int i = 0; i < pixels.Length; i++)
             {
-                // Half transparent, half opaque
                 byte alpha = (byte)(i % 2 == 0 ? 128 : 255);
                 pixels[i] = new Color32(128, 128, 128, alpha);
             }
@@ -776,7 +778,6 @@ namespace dev.limitex.avatar.compressor.tests
             var texture = new Texture2D(width, height, TextureFormat.RGBA32, false);
             var pixels = new Color32[width * height];
 
-            // Alpha value above threshold (SignificantAlphaThreshold = 250)
             byte opaqueAlpha = (byte)(AnalysisConstants.SignificantAlphaThreshold + 2);
             for (int i = 0; i < pixels.Length; i++)
             {
@@ -793,7 +794,6 @@ namespace dev.limitex.avatar.compressor.tests
             var texture = new Texture2D(width, height, TextureFormat.RGBA32, false);
             var pixels = new Color32[width * height];
 
-            // Alpha value below threshold (SignificantAlphaThreshold = 250)
             byte transparentAlpha = (byte)(AnalysisConstants.SignificantAlphaThreshold - 50);
             for (int i = 0; i < pixels.Length; i++)
             {

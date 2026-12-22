@@ -12,20 +12,19 @@ A non-destructive avatar optimization utility for VRChat. Create lightweight ava
 
 ### Texture Compressor
 
-Analyzes and compresses avatar textures based on their complexity.
+Analyzes each texture on the avatar and compresses it according to how much detail it has.
 
-- **Complexity-based analysis** - Textures are analyzed to determine optimal compression levels
-- **Multiple analysis strategies** - Fast, HighAccuracy, Perceptual, and Combined modes
-- **Preset configurations** - Quick setup with 5 built-in presets
-- **Texture type awareness** - Specialized handling for normal maps, emission maps, and more
-- **Platform-specific formats** - Automatic format selection for PC (DXT/BC) and Quest (ASTC)
-- **High-quality compression** - BC7/ASTC_4x4 for high complexity textures
-- **Memory estimation** - Preview estimated VRAM usage before building
-- **Shared texture optimization** - Shared textures are processed once and reused
+- Textures with more detail are downscaled less, and simple ones are downscaled more.
+- Detail is measured with the Fast, High Accuracy, Perceptual, or Combined strategy.
+- Five built-in presets range from High Quality to Maximum. Your own settings can be saved as a custom preset and shared.
+- Normal maps are analyzed by how their vectors vary, and emission maps get a small score boost so they are downscaled less.
+- PC builds use DXT or BC formats and Quest builds use ASTC. Complex textures can use BC7 or ASTC 4x4.
+- The inspector preview estimates VRAM use before you build.
+- A texture shared by several materials is processed once.
 
 ## Requirements
 
-- Unity 2022.3.22f1 (VRChat specified version)
+- Unity 2022.3.22f1, the version VRChat specifies
 - VRChat SDK Avatars 3.10.0 or later
 - NDMF 1.10.0 or later
 
@@ -53,7 +52,7 @@ Add optimization components to your avatar's root GameObject, configure settings
 
 ## Recommended
 
-For best results, we recommend using this tool together with [Avatar Optimizer (AAO)](https://vpm.anatawa12.com/avatar-optimizer/). Avatar Optimizer provides additional optimization features such as mesh merging, bone reduction, and more. LAC runs before Avatar Optimizer in the build pipeline, ensuring optimal texture compression before other optimizations are applied.
+We recommend using LAC together with [Avatar Optimizer (AAO)](https://vpm.anatawa12.com/avatar-optimizer/), which merges meshes, removes unneeded bones, and more. In the build, LAC runs before Avatar Optimizer.
 
 ## License
 

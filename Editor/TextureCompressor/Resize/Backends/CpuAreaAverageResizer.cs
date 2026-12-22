@@ -5,13 +5,11 @@ using UnityEngine;
 namespace dev.limitex.avatar.compressor.editor.texture
 {
     /// <summary>
-    /// CPU implementation of separable two-pass area averaging.
-    /// Color space policy: readback obtains the stored bytes unchanged,
-    /// sRGB sources are decoded to linear before averaging and re-encoded
-    /// afterwards, and the output texture keeps the source's color space
-    /// flag — so sampling the result yields the area average of what
-    /// sampling the source yielded. With forceLinearOutput the re-encode
-    /// is skipped and the output is flagged linear instead.
+    /// Resizes on the CPU with separable two-pass area averaging. The source bytes are read back
+    /// unchanged. sRGB sources are decoded to linear before averaging and encoded back to sRGB
+    /// afterwards, and the output keeps the source's color space flag. Sampling the result then
+    /// gives the area average of what sampling the source gave. With forceLinearOutput the output
+    /// skips the sRGB encode and is flagged linear.
     /// </summary>
     internal sealed class CpuAreaAverageResizer : ITextureResizer
     {
@@ -48,10 +46,8 @@ namespace dev.limitex.avatar.compressor.editor.texture
                 );
             }
 
-            // A same-size target needs no filtering: copy the bytes, decoding
-            // sRGB to linear first when the output is forced linear (normal
-            // maps). Skipping the two-pass filter also skips its full-image
-            // intermediate buffer.
+            // A same-size target needs no filtering, so the bytes are copied. When the output is
+            // forced linear, as for normal maps, sRGB values are decoded to linear first.
             if (targetWidth == srcW && targetHeight == srcH)
             {
                 if (outputSRGB != isSRGB)
@@ -65,14 +61,12 @@ namespace dev.limitex.avatar.compressor.editor.texture
 
             var result = new Color32[targetWidth * targetHeight];
 
-            // Output rows are processed in contiguous chunks, each streaming
-            // the horizontal pass through a ring buffer that holds only one
-            // vertical tap window. Peak memory is O(targetWidth * tap window)
-            // instead of the full-image O(targetWidth * srcH) intermediate,
-            // which exceeded the 2 GiB managed-array limit for 16K sources.
-            // Chunks re-run the horizontal pass only for the few tap-window
-            // rows they share with a neighbour. Per-pixel tap order is
-            // unchanged, so the output is bit-identical to the two-pass form.
+            // Output rows are split into contiguous chunks that run in parallel. Each chunk streams
+            // the horizontal pass through its own ring buffer, which holds the rows of the tallest
+            // vertical tap window at targetWidth, so a chunk keeps only one tap window of rows in
+            // memory at a time. A chunk runs the horizontal pass again for the few rows it shares
+            // with its neighbour. The chunking does not change the output, because each pixel's
+            // taps are summed in the same order as in an unchunked two-pass filter.
             int ringRows = 0;
             for (int i = 0; i < targetHeight; i++)
                 ringRows = Math.Max(ringRows, planY.Len[i]);
@@ -131,9 +125,8 @@ namespace dev.limitex.avatar.compressor.editor.texture
         }
 
         /// <summary>
-        /// Horizontal pass for one source row: box/bilinear taps from planX,
-        /// decoded into the averaging space, written to the row's ring slot
-        /// (source row index modulo the ring height).
+        /// Runs the horizontal pass for one source row with the taps in planX, after decoding the
+        /// pixels into the averaging space. The result goes into ring slot y modulo ringRows.
         /// </summary>
         private static void ResampleRowHorizontally(
             Color32[] pixels,
@@ -170,10 +163,9 @@ namespace dev.limitex.avatar.compressor.editor.texture
         }
 
         /// <summary>
-        /// Point-filtered sources are resampled with nearest neighbor to keep
-        /// exact texel values (pixel art): averaging would introduce blended
-        /// colors that the Point filter then displays crisply. Matches the old
-        /// blit path, which sampled with the source's own filter mode.
+        /// Point-filtered sources such as pixel art are resampled with nearest neighbor so every
+        /// texel keeps an exact source color. Averaging would create blended colors, and the Point
+        /// filter would show them as sharp texels.
         /// </summary>
         private static Texture2D ResizeNearest(
             Color32[] pixels,
@@ -220,11 +212,11 @@ namespace dev.limitex.avatar.compressor.editor.texture
         }
 
         /// <summary>
-        /// Builds per-output-pixel taps for one axis: a box filter over the
-        /// covered source interval when downscaling, 2-tap bilinear
-        /// interpolation when upscaling (a box interval covers at most one
-        /// source pixel there, which would degenerate to nearest-neighbor
-        /// replication). Must match ResampleAxis in AreaAverageResize.compute.
+        /// Builds the taps of every output pixel along one axis. Downscaling uses a box filter over
+        /// the source interval that the output pixel covers. Upscaling uses 2-tap bilinear
+        /// interpolation, because a box interval there covers at most one source pixel and would
+        /// only repeat it like nearest neighbor. Must match ResampleAxis in
+        /// AreaAverageResize.compute.
         /// </summary>
         public static AxisPlan BuildPlan(int srcN, int dstN)
         {
@@ -341,8 +333,8 @@ namespace dev.limitex.avatar.compressor.editor.texture
         }
 
         /// <summary>
-        /// In-place sRGB→linear decode of the RGB channels (alpha is stored
-        /// linearly). Used by the 1:1 paths where no filtering runs.
+        /// Decodes the RGB channels from sRGB to linear in place, for the paths that copy texels
+        /// without filtering. Alpha is already stored linearly.
         /// </summary>
         private static void DecodeToLinear(Color32[] pixels)
         {
@@ -360,9 +352,9 @@ namespace dev.limitex.avatar.compressor.editor.texture
         }
 
         /// <summary>
-        /// Maps stored byte values to the averaging space: sRGB sources are
-        /// decoded to linear (exact sRGB curve, matching the GPU's hardware
-        /// decode), linear sources pass through unchanged.
+        /// Maps stored byte values into the averaging space. sRGB values are decoded to linear
+        /// with the exact sRGB curve, which matches the GPU's hardware decode. Linear values pass
+        /// through unchanged.
         /// </summary>
         private static float[] BuildDecodeTable(bool isSRGB)
         {
@@ -397,9 +389,9 @@ namespace dev.limitex.avatar.compressor.editor.texture
         }
 
         /// <summary>
-        /// Returns the texture's stored bytes unchanged. Non-readable textures
-        /// are read back through a RenderTexture whose color space matches the
-        /// source, so the hardware decode/encode round-trip preserves the bytes.
+        /// Returns the texture's stored bytes unchanged. Non-readable textures are read back
+        /// through a RenderTexture whose color space matches the source, so the hardware
+        /// decode/encode round-trip preserves the bytes.
         /// </summary>
         private static Color32[] GetStoredPixels(Texture2D texture)
         {

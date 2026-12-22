@@ -5,7 +5,7 @@ Thank you for your interest in contributing to Avatar Compressor!
 
 ## Requirements
 
-- **Unity 2022.3.22f1** (VRChat specified version)
+- Unity 2022.3.22f1, the version VRChat specifies
 
 ## Architecture
 
@@ -14,13 +14,16 @@ Thank you for your interest in contributing to Avatar Compressor!
 ```text
 Runtime/
 ├── Components/          # User-facing MonoBehaviours
-└── Models/              # Runtime data models
+├── Models/              # Runtime data models
+└── Presets/             # Built-in custom preset assets
 
 Editor/
 ├── <Feature>/
 │   ├── Plugin/          # NDMF integration
 │   ├── Core/            # Processing logic
 │   ├── Analysis/        # Analysis algorithms
+│   ├── Resize/          # Texture resizing
+│   ├── Integrations/    # Bridges to optional shader packages
 │   └── UI/              # Inspector components
 └── Common/              # Shared utilities
 ```
@@ -40,9 +43,9 @@ Example: For the `texture` feature, namespaces are `dev.limitex.avatar.compresso
 
 ## Coding Style
 
-- Use C# naming conventions (PascalCase for public, camelCase for private)
-- Add XML documentation for public APIs
-- Use interfaces for testability
+- Use PascalCase for types, members, and constants, `_camelCase` for private fields, and camelCase for parameters and local variables.
+- Write comments that explain why the code does something or point out a pitfall. Skip comments that only repeat what the code says.
+- Use interfaces for testability.
 
 ### Code Formatting
 
@@ -52,33 +55,31 @@ This project uses [CSharpier](https://csharpier.com/) for code formatting. Forma
 dotnet csharpier format .
 ```
 
-CI will automatically check formatting with `dotnet csharpier check .`.
+Pull requests are checked with `dotnet csharpier check .`.
 
 ## Key Conventions
 
-- **NDMF tracking:** Always call `ObjectRegistry.RegisterReplacedObject()` when replacing assets
-- **NDMF extensions:** Use `WithRequiredExtensions` to declare required extension contexts (e.g., `AnimatorServicesContext`)
+- Call `ObjectRegistry.RegisterReplacedObject()` whenever you replace an asset, so NDMF can track it.
+- Declare the extension contexts a pass needs with `WithRequiredExtensions` (e.g., `AnimatorServicesContext`).
 
 ## Localization
 
 Editor UI strings live in `Editor/Common/Localization/`. Edit source text in `en-US.po` and translations in each locale's `.po` file (e.g., `ja-JP.po`).
 
-- **UI strings:** Use `AvatarCompressorLocalization` and shared localized UI controls.
-- **Keys:** Follow `Scope:kind:name`, appending `:tooltip` for tooltips. Keep keys stable unless their meaning changes.
-- **Translations:** Preserve placeholders such as `{0}` and leave untranslated entries empty.
-- **New locales:** Add a locale-named `.po` file (e.g., `zh-Hans.po`) and its `.meta`. The file name sets the locale, not the `Language` header.
-
-Pull requests that only change `Editor/Common/Localization/` do not need a changelog entry.
+- Draw UI strings through `AvatarCompressorLocalization` and the shared localized UI controls.
+- Keys use the form `Scope:kind:name`, with `:tooltip` appended for tooltips. Keep a key unchanged unless its meaning changes.
+- Keep placeholders such as `{0}` in translations, and leave an entry empty if it is not translated.
+- To add a locale, add a `.po` file named after it (e.g., `zh-Hans.po`) together with its `.meta`. The locale comes from the file name, and the `Language` header does not change it.
 
 ## Running Tests
 
 Window > General > Test Runner > EditMode > Run All
 
-Tests are located in `Tests/Editor/`. All tests must pass in CI (GameCI) before merging.
+Tests are located in `Tests/Editor/`. All tests must pass before a pull request is merged.
 
 ## Commit Messages
 
-Format: `type: description` — Follows [Conventional Commits](https://www.conventionalcommits.org/).
+Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/) and use the form `type: description`.
 
 | Type       | Usage                    |
 | ---------- | ------------------------ |
@@ -96,11 +97,11 @@ Examples:
 
 ## Pull Requests
 
-1. Fork & create a feature branch
-2. Make changes
-3. **Run `dotnet csharpier format .`** to format code
-4. **Add tests** for new functionality
-5. **Update `CHANGELOG.md`** under `[Unreleased]` section following [Keep a Changelog](https://keepachangelog.com/) format
-6. Submit PR
+1. Fork the repository and create a feature branch
+2. Make your changes
+3. Run `dotnet csharpier format .` to format the code
+4. Add tests for new functionality
+5. Add an entry to `CHANGELOG.md` under `[Unreleased]`, following the [Keep a Changelog](https://keepachangelog.com/) format
+6. Open the pull request
 
-PRs changing only files under `Editor/Common/Localization/` do not require a CHANGELOG entry.
+Pull requests that only change files under `Editor/Common/Localization/` do not need a CHANGELOG entry.

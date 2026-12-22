@@ -16,7 +16,7 @@ msgid "Common:label:close"
 msgstr "閉じる"
 
 msgid "Common:message:avatarRootWarning"
-msgstr "このコンポーネントはアバターのルート GameObject に配置することを推奨します。他の場所に置いても動作します。"
+msgstr "アバターのルートに配置してください。子オブジェクトに置くと、プレビューはその配下だけが対象になります。"
 
 msgid "Common:label:general"
 msgstr "一般"
@@ -31,37 +31,28 @@ msgid "Common:prop:enableLogging:tooltip"
 msgstr "ビルド中およびプレビュー中にデバッグログを出力します"
 
 msgid "Common:prop:showLanguagePickerInInspector"
-msgstr ""
+msgstr "インスペクタに言語選択を表示"
 
 msgid "Common:prop:showLanguagePickerInInspector:tooltip"
-msgstr ""
-
-msgid "TextureCompressor:label:preferences"
-msgstr "テクスチャ圧縮"
+msgstr "コンプレッサーのコンポーネントとカスタムプリセットのインスペクタに言語選択を表示します。"
 
 msgid "TextureCompressor:prop:analysisBackend"
 msgstr "解析バックエンド"
 
 msgid "TextureCompressor:prop:analysisBackend:tooltip"
-msgstr "テクスチャの複雑度解析に使用するバックエンドを選択します"
+msgstr "自動では GPU が使えれば GPU、使えなければ CPU を使います。"
 
-msgid "TextureCompressor:message:analysisBackendCpuHelp"
-msgstr "テクスチャ解析に常に CPU を使用します。GPU の結果が不安定な場合やデバッグ時に選択してください。"
+msgid "TextureCompressor:message:backendInUse"
+msgstr "使用中：{0}"
 
-msgid "TextureCompressor:message:analysisBackendAutoHelp"
-msgstr "現在は {0} を使用しています。GPU コンピュートシェーダーが使える場合は GPU で解析し、使えない場合は CPU で解析します。"
+msgid "TextureCompressor:message:backendCpuGpuUnavailable"
+msgstr "CPU（GPU を使用できません）"
 
 msgid "TextureCompressor:prop:resizeBackend"
 msgstr "リサイズバックエンド"
 
 msgid "TextureCompressor:prop:resizeBackend:tooltip"
-msgstr "Area Averaging によるテクスチャリサイズのバックエンドを選択します"
-
-msgid "TextureCompressor:message:resizeBackendCpuHelp"
-msgstr "Area Averaging リサイズに常に CPU を使用します。GPU の結果が不安定な場合やデバッグ時に選択してください。"
-
-msgid "TextureCompressor:message:resizeBackendAutoHelp"
-msgstr "現在は {0} を使用しています。GPU コンピュートシェーダーが使える場合は GPU で Area Averaging リサイズを行い、使えない場合は CPU で行います。"
+msgstr "自動では GPU が使えれば GPU、使えなければ CPU を使います。"
 
 msgid "Common:prop:fuzzySearch"
 msgstr "あいまい"
@@ -76,7 +67,7 @@ msgid "Common:label:thumbnailHighlight:tooltip"
 msgstr "クリックして Project ウィンドウで強調表示"
 
 msgid "Common:message:githubFeedback"
-msgstr "不具合やアイデアがあればお知らせください。Star も励みになります。"
+msgstr "不具合や要望は GitHub へ"
 
 msgid "Common:button:openGitHub:tooltip"
 msgstr "GitHub リポジトリを開く"
@@ -86,60 +77,57 @@ msgstr "圧縮プリセット"
 
 msgid "TextureCompressor:label:presetHighQuality:tooltip"
 msgstr "最高品質\n"
-"最小限の圧縮"
+"縮小は最小限"
 
 msgid "TextureCompressor:message:presetHighQualityDescription"
-msgstr "高品質モード：圧縮を最小限に抑え、品質をできるだけ保ちます。単色など非常に単純なテクスチャだけを軽く圧縮します。展示用のアバターや、VRAM を気にしない場合に向いています。"
+msgstr "解像度を保ち、ディテールのごく少ないテクスチャだけを 1/2 にします。"
 
 msgid "TextureCompressor:label:presetQuality:tooltip"
 msgstr "品質優先\n"
-"軽い圧縮"
+"軽い縮小"
 
 msgid "TextureCompressor:message:presetQualityDescription"
-msgstr "品質優先モード：テクスチャの細部をできるだけ保ちます。単色や単純なグラデーションなど、複雑度の低いテクスチャだけを圧縮します。見た目の品質を優先したいアバターに向いています。"
+msgstr "ディテールの少ないテクスチャを最大 1/4 まで縮小し、細かいテクスチャは解像度を保ちます。"
 
 msgid "TextureCompressor:label:presetBalanced:tooltip"
 msgstr "品質とサイズの\n"
 "バランス"
 
 msgid "TextureCompressor:message:presetBalancedDescription"
-msgstr "バランスモード：品質と VRAM 削減のバランスを取ります。細部の多いテクスチャは保ち、単純なテクスチャを圧縮します。ほとんどの場合はこのモードがおすすめです。"
+msgstr "細かいテクスチャは保ち、単純なテクスチャを最大 1/8 まで縮小します。多くのアバターに向きます。"
 
 msgid "TextureCompressor:label:presetAggressive:tooltip"
-msgstr "小さいファイル\n"
-"多少の品質低下"
+msgstr "小さいサイズ\n"
+"目に見える品質低下"
 
 msgid "TextureCompressor:message:presetAggressiveDescription"
-msgstr "強圧縮モード：品質よりファイルサイズを優先します。ほとんどのテクスチャがある程度圧縮されます。Quest 向けのアバターや、VRAM に余裕がない場合に向いています。"
+msgstr "処理対象のテクスチャをすべて 1/2 以下にし、単純なものは 1/8 まで縮小します。細部の劣化が見えます。"
 
 msgid "TextureCompressor:label:presetMaximum:tooltip"
 msgstr "最小サイズ\n"
-"目立つ品質低下"
+"はっきりした品質低下"
 
 msgid "TextureCompressor:message:presetMaximumDescription"
-msgstr "最大圧縮モード：すべてのテクスチャをできるだけ圧縮します。品質が大きく下がることがあります。ファイルサイズを何より優先する場合にのみ使用してください。"
+msgstr "処理対象のテクスチャをすべて 1/4〜1/16 に縮小します。見た目ははっきり劣化します。"
 
 msgid "TextureCompressor:label:presetCustom:tooltip"
 msgstr "手動\n"
 "設定"
 
 msgid "TextureCompressor:message:presetCustomDescription"
-msgstr "カスタムモード：すべての圧縮設定を手動で細かく調整できます。"
+msgstr "値を個別に設定するか、カスタムプリセットを読み込みます。"
 
 msgid "TextureCompressor:prop:customEditMode"
 msgstr "編集モード"
 
 msgid "TextureCompressor:prop:customEditMode:tooltip"
-msgstr "圧縮設定を手動で編集します"
+msgstr "このコンポーネントで設定を編集します"
 
 msgid "TextureCompressor:prop:customEditModeUnlink:tooltip"
 msgstr "プリセットのリンクを解除して設定を手動編集します"
 
 msgid "TextureCompressor:prop:customPreset"
 msgstr "カスタムプリセット ▼"
-
-msgid "TextureCompressor:prop:customPreset:tooltip"
-msgstr "メニューからカスタムプリセットを選択します"
 
 msgid "TextureCompressor:label:customUseOnly"
 msgstr "カスタムプリセット（使用のみ）"
@@ -181,8 +169,7 @@ msgid "TextureCompressor:button:unlinkCustomPreset:tooltip"
 msgstr "プリセットのリンクを解除（現在の設定は維持）"
 
 msgid "TextureCompressor:message:customComponentOnly"
-msgstr "設定はこのコンポーネントにのみ保存されています。\n"
-"複数のアバターで使い回すには、プリセットを作成してください。"
+msgstr "設定はこのコンポーネントにのみ保存されます。\n+ でプリセットとして保存できます。"
 
 msgid "TextureCompressor:message:customModified"
 msgstr "● 変更あり"
@@ -271,7 +258,7 @@ msgid "TextureCompressor:prop:strategy"
 msgstr "方式"
 
 msgid "TextureCompressor:prop:strategy:tooltip"
-msgstr "複雑度の解析方法"
+msgstr "細かさの測り方です。組み合わせは他の 3 つを混ぜて使います。"
 
 msgid "TextureCompressor:prop:fastWeight"
 msgstr "高速解析の重み"
@@ -283,51 +270,46 @@ msgid "TextureCompressor:prop:perceptualWeight"
 msgstr "知覚解析の重み"
 
 msgid "TextureCompressor:prop:highThreshold"
-msgstr "高（細部を維持）"
+msgstr "高（細部優先）"
 
 msgid "TextureCompressor:prop:highThreshold:tooltip"
-msgstr "複雑度がこの値より高いテクスチャは、圧縮を最小限にします"
+msgstr "複雑度がこの値以上のテクスチャは最小縮小率を使います"
 
 msgid "TextureCompressor:prop:lowThreshold"
-msgstr "低（より強く圧縮）"
+msgstr "低（縮小優先）"
 
 msgid "TextureCompressor:prop:lowThreshold:tooltip"
-msgstr "複雑度がこの値より低いテクスチャは、最大限に圧縮します"
+msgstr "複雑度がこの値以下のテクスチャは最大縮小率を使います"
 
 msgid "TextureCompressor:prop:minDivisor"
 msgstr "最小縮小率"
 
 msgid "TextureCompressor:prop:minDivisor:tooltip"
-msgstr "解像度の最小縮小率（1 = 縮小なし）"
+msgstr "最も細かいテクスチャに使う縮小率です（1 = 縮小なし）"
 
 msgid "TextureCompressor:prop:maxDivisor"
 msgstr "最大縮小率"
 
 msgid "TextureCompressor:prop:maxDivisor:tooltip"
-msgstr "解像度の最大縮小率"
+msgstr "最も単純なテクスチャに使う縮小率です"
 
 msgid "TextureCompressor:prop:maxResolution"
 msgstr "最大解像度"
 
 msgid "TextureCompressor:prop:maxResolution:tooltip"
-msgstr "出力の最大解像度"
+msgstr "各辺の上限です。超えるテクスチャは収まるまで縮小します。"
 
 msgid "TextureCompressor:prop:minResolution"
 msgstr "最小解像度"
 
 msgid "TextureCompressor:prop:minResolution:tooltip"
-msgstr "出力の最小解像度"
+msgstr "縮小で各辺がこの値を下回ることはありません"
 
 msgid "TextureCompressor:prop:forcePowerOfTwo"
-msgstr "2 の累乗に固定"
+msgstr "2 の累乗サイズ"
 
 msgid "TextureCompressor:prop:forcePowerOfTwo:tooltip"
-msgstr "有効時は最も近い 2 の累乗に丸めます。\n"
-"無効時は最も近い 4 の倍数に丸めます。\n"
-"DXT/BC との互換性のため、出力サイズは常に 4 の倍数になります。"
-
-msgid "TextureCompressor:message:multipleOfFourHelp"
-msgstr "DXT/BC 圧縮との互換性のため、出力サイズは常に 4 の倍数です。例：150x150 は 152x152 になります。"
+msgstr "縮小後のサイズを最も近い 2 の累乗にそろえます。オフのときは 4 の倍数に切り上げます。"
 
 msgid "TextureCompressor:prop:minSourceSize"
 msgstr "最小ソースサイズ"
@@ -336,10 +318,10 @@ msgid "TextureCompressor:prop:minSourceSize:tooltip"
 msgstr "長辺がこのサイズ以上のテクスチャを処理します"
 
 msgid "TextureCompressor:prop:skipIfSmaller"
-msgstr "これ以下ならスキップ"
+msgstr "スキップ対象の最大サイズ"
 
 msgid "TextureCompressor:prop:skipIfSmaller:tooltip"
-msgstr "このサイズ以下のテクスチャをスキップします"
+msgstr "長辺がこのサイズ以下のテクスチャをスキップします"
 
 msgid "TextureCompressor:prop:targetPlatform"
 msgstr "対象プラットフォーム"
@@ -348,10 +330,10 @@ msgid "TextureCompressor:prop:targetPlatform:tooltip"
 msgstr "圧縮形式を決める対象のプラットフォーム（自動の場合はビルドターゲットから判定）"
 
 msgid "TextureCompressor:prop:highQualityComplex"
-msgstr "複雑なテクスチャを高品質化"
+msgstr "複雑なテクスチャの高品質形式"
 
 msgid "TextureCompressor:prop:highQualityComplex:tooltip"
-msgstr "複雑度の高いテクスチャに BC7/ASTC_4x4 を使用します（複雑度しきい値で判定）"
+msgstr "複雑度が「高」以上のテクスチャに BC7（デスクトップ）/ASTC 4x4（モバイル）を使います"
 
 msgid "TextureCompressor:label:exclusions"
 msgstr "除外"
@@ -363,19 +345,19 @@ msgid "TextureCompressor:prop:bakeLiltoon"
 msgstr "色調整をテクスチャへベイク"
 
 msgid "TextureCompressor:prop:bakeLiltoon:tooltip"
-msgstr "ビルド時に、色相・彩度・グラデーション、有効な第 2/3 レイヤー、アルファマスクをメインテクスチャへ、色調補正を輪郭線テクスチャへベイクします。入力がアニメーションで変化する場合や、固定・除外したテクスチャ、アニメーションから参照されているテクスチャはベイクしません。カラーはベイクせず、実行時にそのまま適用されます。lilToon が必要です。"
+msgstr "ビルド時に、lilToon の色調補正・第 2/3 レイヤー・アルファマスクをメインテクスチャへ、輪郭線の色調補正を輪郭線テクスチャへベイクします。アニメーションする入力など、再現できないものはスキップします。固定したテクスチャとアニメーションで使うテクスチャはそのままです。"
 
 msgid "TextureCompressor:prop:reuseBakedMainForOutline"
 msgstr "ベイク済みメインテクスチャを輪郭線に再利用"
 
 msgid "TextureCompressor:prop:reuseBakedMainForOutline:tooltip"
-msgstr "メインと輪郭線が元々同じテクスチャを使っている場合に限り、ベイク後のメインテクスチャを輪郭線にも使います。輪郭線の色や透明度が変わることがあります。輪郭線専用のテクスチャや保護されたテクスチャは変更しません。"
+msgstr "輪郭線がメインと同じテクスチャを使っていた場合、ベイク後のメインテクスチャを輪郭線にも使います。輪郭線の見た目が変わることがあります。"
 
 msgid "TextureCompressor:prop:removeUnused"
 msgstr "未使用テクスチャスロットを削除"
 
 msgid "TextureCompressor:prop:removeUnused:tooltip"
-msgstr "機能がオフで、アニメーションによる切り替えもない lilToon のスロットを空にし、参照されなくなったテクスチャをアップロード対象から外します。固定したテクスチャやアニメーションから参照されているテクスチャは削除しません。除外の設定はこの処理には適用されません。"
+msgstr "オフでアニメーションもしない lilToon 機能のテクスチャスロットを空にし、使われなくなったテクスチャをアップロードしないようにします。固定したテクスチャとアニメーションで使うテクスチャは残ります。除外設定は適用されません。"
 
 msgid "TextureCompressor:label:textureFilters"
 msgstr "テクスチャフィルター"
@@ -389,14 +371,8 @@ msgstr "メインテクスチャ（_MainTex、_BaseMap など）を処理しま�
 msgid "TextureCompressor:prop:normalMaps"
 msgstr "ノーマルマップ"
 
-msgid "TextureCompressor:prop:normalMaps:tooltip"
-msgstr "ノーマルマップを処理します"
-
 msgid "TextureCompressor:prop:emissionMaps"
 msgstr "発光マップ"
-
-msgid "TextureCompressor:prop:emissionMaps:tooltip"
-msgstr "発光テクスチャを処理します"
 
 msgid "TextureCompressor:prop:otherTextures"
 msgstr "その他のテクスチャ"
@@ -450,7 +426,7 @@ msgid "TextureCompressor:label:frozenTexturesFiltered"
 msgstr "固定テクスチャ（{0}/{1}）"
 
 msgid "TextureCompressor:message:frozenEmpty"
-msgstr "固定テクスチャはありません。プレビューのテクスチャで「固定」をクリックすると手動設定を追加できます。"
+msgstr "プレビューでテクスチャを「固定」すると、縮小率と形式を手動で指定できます。"
 
 msgid "TextureCompressor:message:frozenNoSearchResults"
 msgstr "検索に一致する固定テクスチャはありません。"
@@ -480,7 +456,7 @@ msgid "TextureCompressor:button:previewGenerate"
 msgstr "圧縮結果をプレビュー"
 
 msgid "TextureCompressor:message:previewOutdated"
-msgstr "プレビューが古くなっています。生成後に設定または対象オブジェクトが変更されました。「圧縮結果をプレビュー」をクリックして更新してください。"
+msgstr "プレビュー後に設定が変わりました。「圧縮結果をプレビュー」で更新してください。"
 
 msgid "TextureCompressor:message:previewNoTextures"
 msgstr "現在のフィルター設定に一致するテクスチャがありません。"
@@ -507,13 +483,13 @@ msgid "TextureCompressor:label:previewSavings"
 msgstr "削減量："
 
 msgid "TextureCompressor:message:previewBuildOnlyBoth"
-msgstr "未使用テクスチャスロットの削除と lilToon テクスチャのベイクは NDMF ビルド時のみ実行され、このプレビューには反映されません。実際のビルドサイズは表示された推定値と異なる場合があります。"
+msgstr "未使用スロットの削除と lilToon のベイクはビルド時のみ実行され、このサイズには含まれません。"
 
 msgid "TextureCompressor:message:previewBuildOnlyUnused"
-msgstr "未使用テクスチャスロットの削除は NDMF ビルド時のみ実行され、このプレビューには反映されません。実際のビルドサイズは表示された推定値と異なる場合があります。"
+msgstr "未使用スロットの削除はビルド時のみ実行され、このサイズには含まれません。"
 
 msgid "TextureCompressor:message:previewBuildOnlyBake"
-msgstr "lilToon テクスチャのベイクは NDMF ビルド時のみ実行され、このプレビューには反映されません。実際のビルドサイズは表示された推定値と異なる場合があります。"
+msgstr "lilToon のベイクはビルド時のみ実行され、このサイズには含まれません。"
 
 msgid "TextureCompressor:message:previewNoSearchResults"
 msgstr "検索に一致するテクスチャはありません。"
@@ -555,25 +531,25 @@ msgid "TextureCompressor:label:previewReason"
 msgstr "理由："
 
 msgid "TextureCompressor:format:dxt1"
-msgstr "4 bpp、RGB のみ、最速"
+msgstr "4 bpp、RGB"
 
 msgid "TextureCompressor:format:dxt5"
-msgstr "8 bpp、RGBA、良好な品質"
+msgstr "8 bpp、RGBA"
 
 msgid "TextureCompressor:format:bc5"
 msgstr "8 bpp、ノーマルマップ"
 
 msgid "TextureCompressor:format:bc7"
-msgstr "8 bpp、最高品質"
+msgstr "8 bpp、高品質"
 
 msgid "TextureCompressor:format:astc4x4"
-msgstr "8 bpp、最高品質"
+msgstr "8 bpp、高品質"
 
 msgid "TextureCompressor:format:astc6x6"
-msgstr "3.56 bpp、バランス"
+msgstr ""
 
 msgid "TextureCompressor:format:astc8x8"
-msgstr "2 bpp、最高効率"
+msgstr ""
 
 msgid "TextureCompressor:label:presetSettings"
 msgstr "プリセット設定"
@@ -582,7 +558,7 @@ msgid "TextureCompressor:prop:presetLock"
 msgstr "ロック"
 
 msgid "TextureCompressor:prop:presetLock:tooltip"
-msgstr "選択時に編集できないよう、このプリセットをロックします。"
+msgstr "コンポーネント側からの編集を禁止します。このインスペクタでは編集できます。"
 
 msgid "TextureCompressor:prop:presetDescription"
 msgstr "説明"
@@ -654,13 +630,13 @@ msgid "TextureCompressor:enum:analysisBackendPreferenceAuto"
 msgstr "自動"
 
 msgid "TextureCompressor:enum:analysisBackendPreferenceCPU"
-msgstr "ソフトウェア"
+msgstr ""
 
 msgid "TextureCompressor:enum:resizeBackendPreferenceAuto"
 msgstr "自動"
 
 msgid "TextureCompressor:enum:resizeBackendPreferenceCPU"
-msgstr "ソフトウェア"
+msgstr ""
 
 msgid "TextureCompressor:enum:texturePropertyCategoryMain"
 msgstr "メイン"
@@ -675,7 +651,7 @@ msgid "TextureCompressor:enum:texturePropertyCategoryOther"
 msgstr "その他"
 
 msgid "TextureCompressor:enum:skipReasonNone"
-msgstr "スキップ"
+msgstr "解析できませんでした"
 
 msgid "TextureCompressor:enum:skipReasonTooSmall"
 msgstr "小さすぎます"

@@ -4,11 +4,6 @@ using UnityEngine;
 
 namespace dev.limitex.avatar.compressor.editor.texture
 {
-    /// <summary>
-    /// Result of running texture baking over one material: how many texture slots received a
-    /// baked replacement, and how many bake operations were skipped because one of their input
-    /// properties is driven by animation.
-    /// </summary>
     internal readonly struct LilToonBakeResult
     {
         public LilToonBakeResult(int bakedSlots, int skippedByAnimation)
@@ -17,23 +12,25 @@ namespace dev.limitex.avatar.compressor.editor.texture
             SkippedByAnimation = skippedByAnimation;
         }
 
-        /// <summary>Number of texture slots replaced with a baked texture.</summary>
         public int BakedSlots { get; }
 
-        /// <summary>Number of bake operations skipped because an input property is animated.</summary>
+        /// <summary>
+        /// A bake is skipped when one of its input properties is animated.
+        /// </summary>
         public int SkippedByAnimation { get; }
     }
 
     /// <summary>
-    /// Bakes lilToon's color adjustments into textures at build time so the adjusted texture
-    /// ships instead of runtime shader parameters plus their input textures.
+    /// Bakes lilToon's color adjustments into textures at build time. The avatar then ships the
+    /// adjusted texture and does not need the adjustment parameters and their input textures at
+    /// runtime.
     /// </summary>
     /// <remarks>
-    /// This is the boundary between the build pipeline and the optional, externally-owned lilToon
-    /// package, mirroring <see cref="IUnusedSlotOptimizer"/>: the implementation depends only on
-    /// lilToon's baker shader and property names, so the project compiles whether or not lilToon
-    /// is installed; when it is absent it reports <see cref="IsAvailable"/> = false and does
-    /// nothing. See the <c>Integrations</c> folder for the concrete implementation.
+    /// lilToon is optional and is not a compile-time dependency. Because the implementation
+    /// reaches lilToon only by name at run time, the project compiles whether or not lilToon is
+    /// installed. When lilToon is missing, <see cref="IsAvailable"/> is false and baking does
+    /// nothing. The implementation lives in the <c>Integrations</c> folder next to the one for
+    /// <see cref="IUnusedSlotOptimizer"/>.
     /// </remarks>
     internal interface ILilToonBaker
     {
@@ -43,27 +40,29 @@ namespace dev.limitex.avatar.compressor.editor.texture
         bool IsAvailable { get; }
 
         /// <summary>
-        /// Bakes, in place on the given (cloned) material, every supported adjustment whose input
-        /// properties are not animated, replacing the affected texture slots with newly generated
-        /// textures. Implementations no-op on materials they do not recognize.
+        /// Bakes every supported adjustment whose input properties are not animated and puts the
+        /// newly generated textures into the affected slots. The material is changed in place, and
+        /// the caller is expected to pass a clone. A material the implementation does not
+        /// recognize is not touched.
         /// </summary>
         /// <param name="animatedProperties">
-        /// Material property names driven by animation; a bake whose input appears here is
-        /// skipped entirely so the animation keeps working.
+        /// Material property names driven by animation. A bake that reads any of them is skipped
+        /// so the animation keeps working.
         /// </param>
         /// <param name="canReplaceTexture">
-        /// Consulted with (texture, propertyName) before a slot's texture is replaced; returning
-        /// false skips that bake. Used to honor the user's exclusion and frozen-skip settings —
-        /// baked output is uncompressed, so baking a texture the pipeline will then refuse to
-        /// recompress would inflate it. Null means always allowed.
+        /// Called with the texture and property name before a slot's texture is replaced.
+        /// Returning false skips that bake. The pipeline uses it to apply the user's exclusion and
+        /// frozen-skip settings. Baked output is uncompressed, and a baked texture that the
+        /// pipeline then refuses to compress ends up larger than its source. Null allows every
+        /// replacement.
         /// </param>
         /// <param name="isProtectedTexture">
-        /// Returns true for textures the bake must not repaint or drop: pinned by frozen
-        /// settings ("ship exactly as configured"), or referenced by an animation curve — such
-        /// a texture ships with the avatar regardless, so consuming its slot would only stop it
-        /// from being collected and compressed. A protected texture is never used as a bake
-        /// target and never consumed (slot-cleared) as a bake input; the affected bake or layer
-        /// is skipped instead. Null means no textures are protected.
+        /// Returns true for a texture the bake must not repaint or drop. A frozen texture is
+        /// protected because the user asked for it to ship as configured. A texture referenced by
+        /// an animation curve ships with the avatar anyway, and clearing its slot would only keep
+        /// it from being collected and compressed. Any bake or layer that would use a protected
+        /// texture as its target, or clear its slot as an input, is skipped. Null means no texture
+        /// is protected.
         /// </param>
         LilToonBakeResult Bake(
             Material material,
@@ -73,11 +72,12 @@ namespace dev.limitex.avatar.compressor.editor.texture
         );
 
         /// <summary>
-        /// Destroys baked textures no longer referenced by any of the given materials —
-        /// intermediates superseded by a chained bake or by the compressed copy the pipeline
-        /// swapped in. Implementations cache bake outputs, so every consumer must call this
-        /// once the build has finished using them (after animation-reference remapping);
-        /// otherwise full-resolution intermediates stay alive until domain reload.
+        /// Destroys baked textures that none of the given materials reference anymore. These are
+        /// intermediates that a later bake in a chain replaced, or bake outputs that the pipeline
+        /// replaced with a compressed copy. Because implementations cache their bake outputs,
+        /// every caller has to call this once the build is done with them, after animation
+        /// references have been remapped. Otherwise the full-resolution intermediates stay in
+        /// memory until the next domain reload.
         /// </summary>
         void DestroyOrphanedBakes(IEnumerable<Material> materials);
     }

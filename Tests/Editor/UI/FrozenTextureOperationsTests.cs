@@ -99,7 +99,7 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         [Test]
-        public void SetFrozenSettings_MultipleDifferentTextures_WorksCorrectly()
+        public void SetFrozenSettings_MultipleDifferentTextures_AddsEntryForEach()
         {
             _config.SetFrozenSettings(
                 "guid-1",
@@ -183,64 +183,6 @@ namespace dev.limitex.avatar.compressor.tests
 
         #endregion
 
-        #region Frozen Settings Modification Tests
-
-        [Test]
-        public void FrozenSettings_DivisorCanBeModified()
-        {
-            var settings = new FrozenTextureSettings(
-                "test-guid",
-                2,
-                FrozenTextureFormat.Auto,
-                false
-            );
-            _config.SetFrozenSettings("test-guid", settings);
-
-            var frozen = _config.GetFrozenSettings("test-guid");
-            frozen.Divisor = 8;
-
-            Assert.That(_config.GetFrozenSettings("test-guid").Divisor, Is.EqualTo(8));
-        }
-
-        [Test]
-        public void FrozenSettings_FormatCanBeModified()
-        {
-            var settings = new FrozenTextureSettings(
-                "test-guid",
-                2,
-                FrozenTextureFormat.Auto,
-                false
-            );
-            _config.SetFrozenSettings("test-guid", settings);
-
-            var frozen = _config.GetFrozenSettings("test-guid");
-            frozen.Format = FrozenTextureFormat.BC7;
-
-            Assert.That(
-                _config.GetFrozenSettings("test-guid").Format,
-                Is.EqualTo(FrozenTextureFormat.BC7)
-            );
-        }
-
-        [Test]
-        public void FrozenSettings_SkipCanBeModified()
-        {
-            var settings = new FrozenTextureSettings(
-                "test-guid",
-                2,
-                FrozenTextureFormat.Auto,
-                false
-            );
-            _config.SetFrozenSettings("test-guid", settings);
-
-            var frozen = _config.GetFrozenSettings("test-guid");
-            frozen.Skip = true;
-
-            Assert.That(_config.GetFrozenSettings("test-guid").Skip, Is.True);
-        }
-
-        #endregion
-
         #region GetFrozenSettings Tests
 
         [Test]
@@ -275,52 +217,35 @@ namespace dev.limitex.avatar.compressor.tests
         #region Edge Case Tests
 
         [Test]
-        public void FrozenTextures_EmptyGuid_HandledGracefully()
+        public void IsFrozen_EmptyGuid_DoesNotMatchFrozenEntry()
         {
-            Assert.DoesNotThrow(() => _config.IsFrozen(""));
+            _config.SetFrozenSettings("test-guid", new FrozenTextureSettings("test-guid"));
+
             Assert.That(_config.IsFrozen(""), Is.False);
         }
 
         [Test]
-        public void FrozenTextures_NullGuid_HandledGracefully()
+        public void IsFrozen_NullGuid_DoesNotMatchFrozenEntry()
         {
-            Assert.DoesNotThrow(() => _config.IsFrozen(null));
+            _config.SetFrozenSettings("test-guid", new FrozenTextureSettings("test-guid"));
+
             Assert.That(_config.IsFrozen(null), Is.False);
         }
 
-        [Test]
-        public void FrozenTextures_DivisorBoundaries_Valid()
+        [TestCase(1)]
+        [TestCase(16)]
+        public void SetFrozenSettings_SmallestOrLargestValidDivisor_KeepsDivisor(int divisor)
         {
-            int[] validDivisors = { 1, 2, 4, 8, 16 };
+            var settings = new FrozenTextureSettings(
+                "test-guid",
+                divisor,
+                FrozenTextureFormat.Auto,
+                false
+            );
 
-            foreach (int divisor in validDivisors)
-            {
-                var settings = new FrozenTextureSettings(
-                    $"guid-{divisor}",
-                    divisor,
-                    FrozenTextureFormat.Auto,
-                    false
-                );
-                Assert.DoesNotThrow(
-                    () => _config.SetFrozenSettings($"guid-{divisor}", settings),
-                    $"Divisor {divisor} should be valid"
-                );
-            }
-        }
+            _config.SetFrozenSettings("test-guid", settings);
 
-        [Test]
-        public void FrozenTextures_AllFormats_Valid()
-        {
-            foreach (
-                FrozenTextureFormat format in System.Enum.GetValues(typeof(FrozenTextureFormat))
-            )
-            {
-                var settings = new FrozenTextureSettings($"guid-{format}", 2, format, false);
-                Assert.DoesNotThrow(
-                    () => _config.SetFrozenSettings($"guid-{format}", settings),
-                    $"Format {format} should be valid"
-                );
-            }
+            Assert.That(_config.FrozenTextures[0].Divisor, Is.EqualTo(divisor));
         }
 
         #endregion

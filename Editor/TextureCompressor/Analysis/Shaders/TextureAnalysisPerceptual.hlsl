@@ -1,12 +1,10 @@
-// TextureAnalysisPerceptual.hlsl
-// Kernels for the Perceptual analysis strategy:
-// BlockVariance, EdgeDensity, DetailDensity.
+// Kernels for the Perceptual strategy.
 
 #ifndef TEXTURE_ANALYSIS_PERCEPTUAL_INCLUDED
 #define TEXTURE_ANALYSIS_PERCEPTUAL_INCLUDED
 
-// Kernel 9: Block Variance (4x4 blocks, Welford's algorithm)
-// One thread group per 4x4 block.
+// One thread group per block. Thread 0 computes the block variance with Welford's
+// algorithm, as the CPU does.
 groupshared float gs_BlockPixels[16];
 groupshared uint gs_BlockValidCount;
 
@@ -26,7 +24,6 @@ void BlockVariance(uint3 groupId : SV_GroupID, uint3 gtid : SV_GroupThreadID)
         gs_BlockValidCount = 0;
     GroupMemoryBarrierWithGroupSync();
 
-    // Load pixel
     float value = -1.0; // sentinel for transparent
     if (px < _Width && py < _Height)
     {
@@ -41,7 +38,6 @@ void BlockVariance(uint3 groupId : SV_GroupID, uint3 gtid : SV_GroupThreadID)
     gs_BlockPixels[localIdx] = value;
     GroupMemoryBarrierWithGroupSync();
 
-    // Thread 0 computes Welford's variance for this block
     if (localIdx == 0)
     {
         uint n = gs_BlockValidCount;
@@ -73,7 +69,8 @@ void BlockVariance(uint3 groupId : SV_GroupID, uint3 gtid : SV_GroupThreadID)
     }
 }
 
-// Kernel 10: Edge Density (4-neighbor gradient)
+// Adds up the luminance differences across each sample's left and right neighbors and
+// across its upper and lower neighbors.
 [numthreads(16, 16, 1)]
 void EdgeDensity(uint3 id : SV_DispatchThreadID)
 {
@@ -83,7 +80,7 @@ void EdgeDensity(uint3 id : SV_DispatchThreadID)
     if (x < 1 || x >= _Width - 1 || y < 1 || y >= _Height - 1)
         return;
 
-    // Match CPU sub-sampling: step = max(1, width / EDGE_DENSITY_SAMPLING_DENOMINATOR)
+    // Sub-samples with the step that ImageMath.CalculateEdgeDensity uses.
     uint step = max(1, _Width / EDGE_DENSITY_SAMPLING_DENOMINATOR);
     if ((x - 1) % step != 0 || (y - 1) % step != 0)
         return;
@@ -112,8 +109,8 @@ void EdgeDensity(uint3 id : SV_DispatchThreadID)
     AtomicIncrement(IDX_EDGE_COUNT);
 }
 
-// Kernel 11: Detail Density (16x16 block variance > threshold)
-// Requires _AvgBlockVariance to be set from CPU after BlockVariance kernel.
+// Counts the blocks whose variance is above a threshold derived from _AvgBlockVariance.
+// GpuAnalysisBackend sets _AvgBlockVariance from the BlockVariance results before this runs.
 groupshared float gs_DetailPixels[256];
 groupshared uint gs_DetailValidCount;
 
@@ -147,7 +144,6 @@ void DetailDensity(uint3 groupId : SV_GroupID, uint3 gtid : SV_GroupThreadID)
     gs_DetailPixels[localIdx] = value;
     GroupMemoryBarrierWithGroupSync();
 
-    // Thread 0 computes Welford's variance and checks threshold
     if (localIdx == 0)
     {
         if (gs_DetailValidCount == 0)

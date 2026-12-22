@@ -5,25 +5,20 @@ using UnityEngine;
 
 namespace dev.limitex.avatar.compressor.editor.texture.ui
 {
-    /// <summary>
-    /// Texture Compressor section of the shared Avatar Compressor
-    /// preferences window.
-    /// </summary>
     internal sealed class TextureCompressorPreferencesSection : IPreferencesSection
     {
-        public string Title =>
-            AvatarCompressorLocalization.Tr("TextureCompressor:label:preferences");
+        public string Title => "Texture Compressor";
 
         public IEnumerable<string> Keywords =>
-            new[] { "Texture", "Analysis", "Resize", "Backend", "GPU", "CPU", "Software" };
+            new[] { "Texture", "Analysis", "Resize", "Backend", "GPU", "CPU" };
 
         // GPU availability is static per editor session (statics reset on
-        // domain reload), so resolved names are cached per preference value
+        // domain reload), so the GPU check is cached per preference value
         // to keep the shader-asset probes off the repaint path.
-        private AnalysisBackendPreference? _analysisNameFor;
-        private string _analysisName;
-        private ResizeBackendPreference? _resizeNameFor;
-        private string _resizeName;
+        private AnalysisBackendPreference? _analysisCheckedFor;
+        private bool _analysisSelectsGpu;
+        private ResizeBackendPreference? _resizeCheckedFor;
+        private bool _resizeSelectsGpu;
 
         public void Draw()
         {
@@ -39,17 +34,12 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
             );
             if (EditorGUI.EndChangeCheck())
                 TextureCompressorPreferences.AnalysisBackend = analysisBackend;
-            if (_analysisNameFor != analysisBackend)
+            if (_analysisCheckedFor != analysisBackend)
             {
-                _analysisName = AnalysisBackendFactory.ResolveBackendName(analysisBackend);
-                _analysisNameFor = analysisBackend;
+                _analysisSelectsGpu = AnalysisBackendFactory.SelectsGpu(analysisBackend);
+                _analysisCheckedFor = analysisBackend;
             }
-            DrawBackendHelpBox(
-                analysisBackend == AnalysisBackendPreference.CPU,
-                _analysisName,
-                "TextureCompressor:message:analysisBackendCpuHelp",
-                "TextureCompressor:message:analysisBackendAutoHelp"
-            );
+            DrawBackendInUse(analysisBackend == AnalysisBackendPreference.CPU, _analysisSelectsGpu);
 
             EditorGUILayout.Space(4);
 
@@ -64,30 +54,26 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
             );
             if (EditorGUI.EndChangeCheck())
                 TextureCompressorPreferences.ResizeBackend = resizeBackend;
-            if (_resizeNameFor != resizeBackend)
+            if (_resizeCheckedFor != resizeBackend)
             {
-                _resizeName = AreaAverageResizerFactory.ResolveBackendName(resizeBackend);
-                _resizeNameFor = resizeBackend;
+                _resizeSelectsGpu = AreaAverageResizerFactory.SelectsGpu(resizeBackend);
+                _resizeCheckedFor = resizeBackend;
             }
-            DrawBackendHelpBox(
-                resizeBackend == ResizeBackendPreference.CPU,
-                _resizeName,
-                "TextureCompressor:message:resizeBackendCpuHelp",
-                "TextureCompressor:message:resizeBackendAutoHelp"
-            );
+            DrawBackendInUse(resizeBackend == ResizeBackendPreference.CPU, _resizeSelectsGpu);
         }
 
-        private static void DrawBackendHelpBox(
-            bool isCpuForced,
-            string resolvedName,
-            string cpuHelpKey,
-            string autoHelpKey
-        )
+        private static void DrawBackendInUse(bool cpuForced, bool selectsGpu)
         {
-            var help = isCpuForced
-                ? AvatarCompressorLocalization.Tr(cpuHelpKey)
-                : AvatarCompressorLocalization.Tr(autoHelpKey, resolvedName);
-            EditorGUILayout.HelpBox(help, MessageType.Info);
+            string backend =
+                selectsGpu ? "GPU"
+                : cpuForced ? "CPU"
+                : AvatarCompressorLocalization.Tr(
+                    "TextureCompressor:message:backendCpuGpuUnavailable"
+                );
+            EditorGUILayout.HelpBox(
+                AvatarCompressorLocalization.Tr("TextureCompressor:message:backendInUse", backend),
+                MessageType.None
+            );
         }
     }
 }

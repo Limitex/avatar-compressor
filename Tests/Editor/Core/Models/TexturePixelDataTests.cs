@@ -85,35 +85,5 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         #endregion
-
-        #region Struct Behavior Tests
-
-        [Test]
-        public void ProcessedPixelData_Assignment_CopiesValues()
-        {
-            var opaquePixels = new Color[] { Color.white };
-            var grayscale = new float[] { 1.0f };
-
-            var original = new ProcessedPixelData
-            {
-                OpaquePixels = opaquePixels,
-                Grayscale = grayscale,
-                Width = 1,
-                Height = 1,
-                OpaqueCount = 1,
-                IsNormalMap = true,
-            };
-            var copy = original;
-
-            Assert.That(copy.Width, Is.EqualTo(original.Width));
-            Assert.That(copy.Height, Is.EqualTo(original.Height));
-            Assert.That(copy.OpaqueCount, Is.EqualTo(original.OpaqueCount));
-            Assert.That(copy.IsNormalMap, Is.EqualTo(original.IsNormalMap));
-            // Arrays are reference types
-            Assert.That(copy.OpaquePixels, Is.SameAs(original.OpaquePixels));
-            Assert.That(copy.Grayscale, Is.SameAs(original.Grayscale));
-        }
-
-        #endregion
     }
 }

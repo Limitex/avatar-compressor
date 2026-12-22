@@ -3,8 +3,8 @@ using UnityEngine;
 namespace dev.limitex.avatar.compressor.editor.texture
 {
     /// <summary>
-    /// Specialized analyzer for Normal Map textures.
-    /// Measures normal vector variation instead of color variance.
+    /// Scores a normal map by how far each sampled normal turns away from its four neighbors.
+    /// NormalMapVariation in TextureAnalysisNormalMap.hlsl must give the same result.
     /// </summary>
     internal sealed class NormalMapAnalyzer : ITextureComplexityAnalyzer
     {

@@ -4,7 +4,8 @@ using UnityEngine;
 namespace dev.limitex.avatar.compressor.editor.texture
 {
     /// <summary>
-    /// High accuracy analysis strategy using DCT, GLCM, and entropy.
+    /// Scores a texture from its DCT high-frequency energy, GLCM texture features and
+    /// luminance entropy.
     /// </summary>
     internal sealed class HighAccuracyStrategy : ITextureComplexityAnalyzer
     {

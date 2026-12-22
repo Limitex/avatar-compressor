@@ -60,16 +60,7 @@ namespace dev.limitex.avatar.compressor.tests
         #region Create Tests - Combined Strategy Weights
 
         [Test]
-        public void Create_CombinedWithDefaultWeights_UsesDefaultWeights()
-        {
-            var analyzer = AnalyzerFactory.Create(AnalysisStrategyType.Combined);
-
-            Assert.IsNotNull(analyzer);
-            Assert.IsInstanceOf<CombinedStrategy>(analyzer);
-        }
-
-        [Test]
-        public void Create_CombinedWithCustomWeights_AcceptsCustomWeights()
+        public void Create_CombinedWithCustomWeights_ReturnsCombinedStrategy()
         {
             var analyzer = AnalyzerFactory.Create(
                 AnalysisStrategyType.Combined,
@@ -83,7 +74,7 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         [Test]
-        public void Create_CombinedWithZeroWeights_AcceptsZeroWeights()
+        public void Create_CombinedWithSomeZeroWeights_ReturnsCombinedStrategy()
         {
             var analyzer = AnalyzerFactory.Create(
                 AnalysisStrategyType.Combined,
@@ -97,7 +88,7 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         [Test]
-        public void Create_CombinedWithAllZeroWeights_StillCreates()
+        public void Create_CombinedWithAllZeroWeights_ReturnsCombinedStrategy()
         {
             var analyzer = AnalyzerFactory.Create(
                 AnalysisStrategyType.Combined,
@@ -112,10 +103,10 @@ namespace dev.limitex.avatar.compressor.tests
 
         #endregion
 
-        #region Create Tests - Non-Combined Strategies Ignore Weights
+        #region Create Tests - Non-Combined Strategies With Weights
 
         [Test]
-        public void Create_FastWithWeights_IgnoresWeights()
+        public void Create_FastWithWeights_ReturnsFastAnalysisStrategy()
         {
             var analyzer = AnalyzerFactory.Create(
                 AnalysisStrategyType.Fast,
@@ -129,7 +120,7 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         [Test]
-        public void Create_HighAccuracyWithWeights_IgnoresWeights()
+        public void Create_HighAccuracyWithWeights_ReturnsHighAccuracyStrategy()
         {
             var analyzer = AnalyzerFactory.Create(
                 AnalysisStrategyType.HighAccuracy,
@@ -143,7 +134,7 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         [Test]
-        public void Create_PerceptualWithWeights_IgnoresWeights()
+        public void Create_PerceptualWithWeights_ReturnsPerceptualStrategy()
         {
             var analyzer = AnalyzerFactory.Create(
                 AnalysisStrategyType.Perceptual,

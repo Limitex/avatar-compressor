@@ -3,9 +3,9 @@ using UnityEngine;
 namespace dev.limitex.avatar.compressor.editor.texture
 {
     /// <summary>
-    /// Combined analysis strategy using weighted average of Fast, HighAccuracy, and Perceptual strategies.
-    /// Sub-strategies run sequentially; outer-level parallelism (CpuAnalysisBackend.Parallel.ForEach)
-    /// provides throughput by processing multiple textures concurrently.
+    /// Weighted average of the Fast, HighAccuracy and Perceptual scores. The three strategies
+    /// run one after another, because CpuAnalysisBackend already analyzes several textures in
+    /// parallel.
     /// </summary>
     internal sealed class CombinedStrategy : ITextureComplexityAnalyzer
     {
@@ -36,7 +36,7 @@ namespace dev.limitex.avatar.compressor.editor.texture
 
             float totalWeight = _fastWeight + _highAccuracyWeight + _perceptualWeight;
 
-            // Avoid division by zero - use equal weights if all are zero
+            // Use equal weights when all weights are zero.
             if (totalWeight < AnalysisConstants.ZeroWeightThreshold)
             {
                 return new TextureComplexityResult(

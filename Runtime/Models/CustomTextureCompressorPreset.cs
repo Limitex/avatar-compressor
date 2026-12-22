@@ -2,10 +2,6 @@ using UnityEngine;
 
 namespace dev.limitex.avatar.compressor
 {
-    /// <summary>
-    /// ScriptableObject that stores custom texture compressor preset settings.
-    /// Can be shared across multiple avatars and projects.
-    /// </summary>
     [CreateAssetMenu(
         fileName = "NewTextureCompressorPreset",
         menuName = "Avatar Compressor/Texture Compressor/CustomTextureCompressorPreset"
@@ -58,9 +54,6 @@ namespace dev.limitex.avatar.compressor
 
         public bool UseHighQualityFormatForHighComplexity = true;
 
-        /// <summary>
-        /// Applies settings from this preset to a TextureCompressor component.
-        /// </summary>
         public void ApplyTo(TextureCompressor compressor)
         {
             compressor.Strategy = Strategy;
@@ -81,9 +74,6 @@ namespace dev.limitex.avatar.compressor
                 UseHighQualityFormatForHighComplexity;
         }
 
-        /// <summary>
-        /// Copies settings from a TextureCompressor component to this preset.
-        /// </summary>
         public void CopyFrom(TextureCompressor compressor)
         {
             Strategy = compressor.Strategy;
@@ -104,9 +94,6 @@ namespace dev.limitex.avatar.compressor
                 compressor.UseHighQualityFormatForHighComplexity;
         }
 
-        /// <summary>
-        /// Checks if the given compressor has the same settings as this preset.
-        /// </summary>
         public bool MatchesSettings(TextureCompressor compressor)
         {
             return Strategy == compressor.Strategy
@@ -127,12 +114,9 @@ namespace dev.limitex.avatar.compressor
                     == compressor.UseHighQualityFormatForHighComplexity;
         }
 
-        /// <summary>
-        /// Checks if a specific field differs from the compressor's current value.
-        /// </summary>
-        /// <param name="fieldName">The field name (property name on TextureCompressor)</param>
-        /// <param name="compressor">The compressor to compare against</param>
-        /// <returns>True if the field value differs from the preset</returns>
+        /// <param name="fieldName">
+        /// A TextureCompressor field name. Names that are not preset fields return false.
+        /// </param>
         public bool IsFieldModified(string fieldName, TextureCompressor compressor)
         {
             return fieldName switch

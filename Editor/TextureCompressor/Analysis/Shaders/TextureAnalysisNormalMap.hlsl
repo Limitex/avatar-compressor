@@ -1,14 +1,14 @@
-// TextureAnalysisNormalMap.hlsl
-// Kernel for normal map analysis: NormalMapVariation.
+// Normal maps are scored by this kernel alone, in place of the strategy kernels.
 
 #ifndef TEXTURE_ANALYSIS_NORMAL_MAP_INCLUDED
 #define TEXTURE_ANALYSIS_NORMAL_MAP_INCLUDED
 
-// Kernel 12: Normal Map Variation (5-tap cross, dot product)
+// Averages 1 - dot(n, neighbor) over the four neighbors of each sampled normal, like
+// NormalMapAnalyzer on the CPU.
 [numthreads(16, 16, 1)]
 void NormalMapVariation(uint3 id : SV_DispatchThreadID)
 {
-    // Offset by 1 to match CPU sampling positions (1, 3, 5, ...)
+    // Start at 1 so the sample positions match the CPU loop.
     uint x = id.x * NORMAL_MAP_SAMPLE_STEP + 1;
     uint y = id.y * NORMAL_MAP_SAMPLE_STEP + 1;
 
@@ -21,9 +21,8 @@ void NormalMapVariation(uint3 id : SV_DispatchThreadID)
     float4 c3 = SamplePixel(x - 1, y);
     float4 c4 = SamplePixel(x, y - 1);
 
-    // Decode normals: n = normalize(rgb * 2 - 1)
-    // Use SafeNormalize to handle degenerate (0,0,0) vectors that cause
-    // undefined behavior with normalize(). Matches CPU fix (NormalMapPreprocessor).
+    // n = normalize(rgb * 2 - 1). SafeNormalize is used because normalize() of a zero
+    // vector is undefined.
     float3 n0 = SafeNormalize(c0.rgb * 2.0 - 1.0);
     float3 n1 = SafeNormalize(c1.rgb * 2.0 - 1.0);
     float3 n2 = SafeNormalize(c2.rgb * 2.0 - 1.0);

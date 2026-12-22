@@ -71,7 +71,6 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void Set_EvictsOldestEntry_WhenAtCapacity()
         {
-            // Fill cache to capacity
             _mockTime = 1.0;
             _cache.Set(1, "value1");
             _mockTime = 2.0;
@@ -83,7 +82,6 @@ namespace dev.limitex.avatar.compressor.tests
 
             Assert.That(_cache.Count, Is.EqualTo(4));
 
-            // Add one more (should evict key 1, the oldest)
             _mockTime = 5.0;
             _cache.Set(5, "value5");
 
@@ -95,7 +93,6 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void Set_DoesNotEvict_WhenUpdatingExistingKey()
         {
-            // Fill cache to capacity
             _mockTime = 1.0;
             _cache.Set(1, "value1");
             _mockTime = 2.0;
@@ -105,7 +102,6 @@ namespace dev.limitex.avatar.compressor.tests
             _mockTime = 4.0;
             _cache.Set(4, "value4");
 
-            // Update existing key (should not trigger eviction)
             _mockTime = 5.0;
             _cache.Set(1, "updated");
 
@@ -119,7 +115,6 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void TryGetValue_UpdatesAccessTime_PreventingEviction()
         {
-            // Fill cache: key 1 is oldest
             _mockTime = 1.0;
             _cache.Set(1, "value1");
             _mockTime = 2.0;
@@ -129,11 +124,9 @@ namespace dev.limitex.avatar.compressor.tests
             _mockTime = 4.0;
             _cache.Set(4, "value4");
 
-            // Access key 1 to update its access time
             _mockTime = 5.0;
             _cache.TryGetValue(1, out _);
 
-            // Add new entry (should evict key 2, now the oldest)
             _mockTime = 6.0;
             _cache.Set(5, "value5");
 
@@ -151,16 +144,14 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         [Test]
-        public void MultipleEvictions_WorkCorrectly()
+        public void Set_RepeatedlyPastCapacity_EvictsInInsertionOrder()
         {
-            // Fill cache to capacity
             for (int i = 1; i <= 4; i++)
             {
                 _mockTime = i;
                 _cache.Set(i, $"value{i}");
             }
 
-            // Add 3 more entries (should evict keys 1, 2, 3)
             for (int i = 5; i <= 7; i++)
             {
                 _mockTime = i;
@@ -208,16 +199,15 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         [Test]
-        public void Set_WithSameTimeForAllEntries_EvictsFirstInserted()
+        public void Set_WithSameTimeForAllEntries_StaysAtCapacity()
         {
-            // All entries have the same timestamp
             _mockTime = 1.0;
             _cache.Set(1, "value1");
             _cache.Set(2, "value2");
             _cache.Set(3, "value3");
             _cache.Set(4, "value4");
 
-            // Add new entry (should evict first one due to iteration order)
+            // A tie has no defined winner, so the test does not check which old key was evicted.
             _cache.Set(5, "value5");
 
             Assert.That(_cache.Count, Is.EqualTo(4));

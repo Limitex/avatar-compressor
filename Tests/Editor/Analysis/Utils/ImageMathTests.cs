@@ -12,7 +12,6 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void CalculateSobelGradient_UniformImage_ReturnsZero()
         {
-            // Uniform gray image should have zero gradient
             int width = 16;
             int height = 16;
             float[] grayscale = CreateUniformGrayscale(width, height, 0.5f);
@@ -30,7 +29,6 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void CalculateSobelGradient_VerticalEdge_ReturnsPositiveValue()
         {
-            // Image with vertical edge should have positive gradient
             int width = 16;
             int height = 16;
             float[] grayscale = CreateVerticalEdgeGrayscale(width, height);
@@ -138,7 +136,7 @@ namespace dev.limitex.avatar.compressor.tests
 
             float variance = ImageMath.CalculateColorVariance(pixels, 50);
 
-            // Should be zero since all opaque pixels are the same color
+            // The opaque pixels all share one color, so their variance is zero.
             Assert.That(variance, Is.EqualTo(0f).Within(0.001f));
         }
 
@@ -160,7 +158,6 @@ namespace dev.limitex.avatar.compressor.tests
                 width * height
             );
 
-            // Uniform image should have low high-frequency content
             Assert.That(ratio, Is.LessThan(0.2f));
         }
 
@@ -178,15 +175,14 @@ namespace dev.limitex.avatar.compressor.tests
                 width * height
             );
 
-            // Noise image should have high high-frequency content
             Assert.That(ratio, Is.GreaterThan(0.2f));
         }
 
         [Test]
         public void CalculateDctHighFrequencyRatio_TooSmallImage_ReturnsZero()
         {
-            // Image smaller than DCT block size (8x8)
-            float[] grayscale = new float[16]; // 4x4
+            // A 4x4 image is smaller than one DCT block.
+            float[] grayscale = new float[16];
             float ratio = ImageMath.CalculateDctHighFrequencyRatio(grayscale, 4, 4, 16);
             Assert.AreEqual(0f, ratio);
         }
@@ -209,7 +205,6 @@ namespace dev.limitex.avatar.compressor.tests
                 width * height
             );
 
-            // Uniform image: low contrast, high homogeneity, high energy
             Assert.That(contrast, Is.LessThan(1f));
             Assert.That(homogeneity, Is.GreaterThan(0.9f));
             Assert.That(energy, Is.GreaterThan(0.5f));
@@ -243,7 +238,6 @@ namespace dev.limitex.avatar.compressor.tests
 
             float entropy = ImageMath.CalculateEntropy(grayscale, width * height);
 
-            // Uniform image has zero entropy (all same value)
             Assert.That(entropy, Is.EqualTo(0f).Within(0.001f));
         }
 
@@ -258,7 +252,7 @@ namespace dev.limitex.avatar.compressor.tests
 
             float entropy = ImageMath.CalculateEntropy(grayscale, 256);
 
-            // Two equally likely outcomes: entropy = 1 bit
+            // Two equally likely values carry one bit of entropy.
             Assert.That(entropy, Is.EqualTo(1f).Within(0.01f));
         }
 

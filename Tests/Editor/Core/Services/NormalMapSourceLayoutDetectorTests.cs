@@ -66,34 +66,34 @@ namespace dev.limitex.avatar.compressor.tests
 
         #region Resolve - Ambiguous Formats (DXT5/BC7) Delegating to DetectDXTnmLike
 
+        // These use a mixed-Z texture because only pixel detection returns RGB for DXT5 and BC7.
+        // An AG texture would also pass if Resolve skipped detection and returned its AG default.
         [Test]
-        public void Resolve_DXT5Format_DelegatesDetection()
+        public void Resolve_DXT5Format_MixedZPixels_ReturnsRGB()
         {
-            // DXT5 with AG layout texture should detect AG
-            var texture = NormalMapTestTextureFactory.CreateSphereAG(32);
+            var texture = NormalMapTestTextureFactory.CreateMixedZ(32);
             _createdObjects.Add(texture);
 
             var result = NormalMapSourceLayoutDetector.Resolve(texture, TextureFormat.DXT5);
 
-            Assert.AreEqual(NormalMapPreprocessor.SourceLayout.AG, result);
+            Assert.AreEqual(NormalMapPreprocessor.SourceLayout.RGB, result);
         }
 
         [Test]
-        public void Resolve_BC7Format_DelegatesDetection()
+        public void Resolve_BC7Format_MixedZPixels_ReturnsRGB()
         {
-            // BC7 with AG layout texture should detect AG
-            var texture = NormalMapTestTextureFactory.CreateSphereAG(32);
+            var texture = NormalMapTestTextureFactory.CreateMixedZ(32);
             _createdObjects.Add(texture);
 
             var result = NormalMapSourceLayoutDetector.Resolve(texture, TextureFormat.BC7);
 
-            Assert.AreEqual(NormalMapPreprocessor.SourceLayout.AG, result);
+            Assert.AreEqual(NormalMapPreprocessor.SourceLayout.RGB, result);
         }
 
         [Test]
         public void Resolve_ReadableUnityImportedDXTnmWithGentleNormals_ReturnsAG()
         {
-            // With gentle normals the RGB rules also match this layout (#124).
+            // With gentle normals the RGB rules also match this layout.
             var texture = NormalMapTestTextureFactory.CreateUnityImportedGentleBumpsAG(64);
             _createdObjects.Add(texture);
 
@@ -109,7 +109,6 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void DetectDXTnmLike_AGLayoutTexture_ReturnsAG()
         {
-            // AG layout: R=255, B=255, normal data in A and G
             var texture = NormalMapTestTextureFactory.CreateSphereAG(32);
             _createdObjects.Add(texture);
 
@@ -136,9 +135,8 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void DetectDXTnmLike_RGLayoutTexture_ReturnsRG()
         {
-            // RG layout with varying normals and B=128 (neutral Z).
-            // B=128 decodes to zFromB~0, which stays in the neutral zone (-0.2 to 0.2),
-            // producing zero Z-sign evidence and low RGB consistency.
+            // RG-layout normals with B fixed at 128. B decodes to a Z near 0, so it says nothing
+            // about the sign of Z and does not match the Z rebuilt from R and G.
             var texture = new Texture2D(32, 32, TextureFormat.RGBA32, false, true);
             _createdObjects.Add(texture);
             var pixels = new Color32[32 * 32];
@@ -176,7 +174,6 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void DetectDXTnmLike_MixedZTexture_ReturnsRGB()
         {
-            // Object-space with mixed Z signs
             var texture = NormalMapTestTextureFactory.CreateMixedZ(32);
             _createdObjects.Add(texture);
 
@@ -188,9 +185,9 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void DetectDXTnmLike_NegativeZTexture_ReturnsRGB()
         {
-            // Object-space with varying negative Z normals.
-            // Varying normals ensure rgbAbsConsistency is meaningful (B matches
-            // reconstructed Z magnitude), distinguishing from RG layout with constant B.
+            // Object-space normals that all have negative Z. They vary across the texture, so B
+            // follows the size of the Z rebuilt from R and G. A constant B, as in an RG-layout
+            // texture, would not.
             var texture = new Texture2D(32, 32, TextureFormat.RGBA32, false, true);
             _createdObjects.Add(texture);
             var pixels = new Color32[32 * 32];
@@ -220,7 +217,6 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void DetectDXTnmLike_RGBWithAlpha_ReturnsRGB()
         {
-            // RGB normals with significant alpha (cutout mask)
             var texture = NormalMapTestTextureFactory.CreateWithAlpha(32);
             _createdObjects.Add(texture);
 
@@ -231,14 +227,13 @@ namespace dev.limitex.avatar.compressor.tests
 
         #endregion
 
-        #region DetectDXTnmLike - Branch 2: AG Without R/B Constants
+        #region DetectDXTnmLike - AG Without R/B Constants
 
         [Test]
         public void DetectDXTnmLike_AGLayoutWithoutRBConstants_ReturnsAG()
         {
-            // AG layout with non-standard R/B values (not near 255).
-            // This exercises Branch 2 (validAgRatio >= 0.9 && rgAdvantage <= -0.1)
-            // because Branch 1 (R/B match the DXTnm layout) is not satisfied.
+            // AG-layout normals with R and B at 100, so the usual DXTnm pattern of R and B near
+            // 255 is missing. The detector must still return AG.
             var texture = NormalMapTestTextureFactory.CreateSphereAGWithCustomRB(32, 100, 100);
             _createdObjects.Add(texture);
 
@@ -249,16 +244,15 @@ namespace dev.limitex.avatar.compressor.tests
 
         #endregion
 
-        #region DetectDXTnmLike - Branch 6: RG Clear Advantage
+        #region DetectDXTnmLike - RG Clear Advantage
 
         [Test]
         public void DetectDXTnmLike_RGBSphereWithOpaqueAlpha_ReturnsRG()
         {
-            // Standard RGB tangent-space sphere with opaque alpha (A=255).
-            // Branch 5 is blocked because strongRgbEvidence is true (B matches
-            // reconstructed Z from RG). Branch 6 fires because RG validity is high
-            // and rgAdvantage is large (A=255 makes xFromA=1.0, invalidating most
-            // AG unit vector checks).
+            // An RGB tangent-space sphere with alpha at 255. B matches the Z rebuilt from R and G,
+            // which counts as RGB evidence and keeps the rule for opaque RG data from deciding.
+            // Reading X from alpha gives 1, so almost no pixel is a valid AG vector, and the
+            // clear lead of RG over AG decides the result.
             var texture = NormalMapTestTextureFactory.CreateSphere(32);
             _createdObjects.Add(texture);
 

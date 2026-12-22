@@ -3,21 +3,19 @@ using UnityEngine;
 namespace dev.limitex.avatar.compressor.editor
 {
     /// <summary>
-    /// GPU→CPU texture readback helpers shared by the texture pipeline.
-    /// Global graphics state changes (active RenderTexture, GL.sRGBWrite) are
-    /// saved and restored; multi-step RenderTexture work must hold
-    /// <see cref="RenderTextureLock"/>.
+    /// Helpers that read textures back from the GPU. They restore the global graphics state
+    /// they change (the active RenderTexture and GL.sRGBWrite). Multi-step RenderTexture work
+    /// must hold <see cref="RenderTextureLock"/>.
     /// </summary>
     internal static class TextureReadback
     {
-        // Lock object for thread-safe RenderTexture operations
         internal static readonly object RenderTextureLock = new object();
 
         /// <summary>
-        /// Blits a texture into a temporary RenderTexture with the given color-space
-        /// policy and returns a readable RGBA32 copy (no mip chain, settings not
-        /// copied), or null on failure. Owns the RenderTexture lock, the active-RT
-        /// save/restore, and the GL.sRGBWrite guard. Caller destroys the result.
+        /// Blits the texture into a temporary RenderTexture with the given color space and
+        /// returns a readable RGBA32 copy without mipmaps, or null on failure. Sampler settings
+        /// are not copied (CopyTextureSettings does that). The method takes
+        /// <see cref="RenderTextureLock"/> itself, and the caller destroys the result.
         /// </summary>
         internal static Texture2D BlitToReadable(
             Texture2D source,
@@ -27,17 +25,16 @@ namespace dev.limitex.avatar.compressor.editor
         {
             lock (RenderTextureLock)
             {
-                // Graphics.Blit changes RenderTexture.active, so the caller's
-                // active RT must be captured before the blit, not inside
-                // ReadbackToTexture2D (which would capture — and restore — rt).
+                // Graphics.Blit changes RenderTexture.active, so the caller's active
+                // RenderTexture is saved here before the blit. ReadbackToTexture2D also saves
+                // the active texture, but by then it is already rt.
                 var previousActive = RenderTexture.active;
                 var previousSRGBWrite = GL.sRGBWrite;
                 RenderTexture rt = null;
                 try
                 {
-                    // Use explicit RenderTexture lifecycle instead of GetTemporary/ReleaseTemporary
-                    // so that native GPU memory is freed immediately by DestroyImmediate,
-                    // rather than being held in Unity's RT pool across calls.
+                    // A texture from GetTemporary would stay in Unity's pool between calls.
+                    // Creating and destroying it here frees the GPU memory right away.
                     rt = new RenderTexture(
                         source.width,
                         source.height,
@@ -47,9 +44,9 @@ namespace dev.limitex.avatar.compressor.editor
                     );
                     rt.Create();
 
-                    // The write-side linear->sRGB encode into an sRGB RT is gated by
-                    // GL.sRGBWrite (editor IMGUI leaves it false), not by the RT's
-                    // readWrite flag. Harmless for linear RTs (no conversion).
+                    // Writing to an sRGB RenderTexture only encodes linear values to sRGB
+                    // while GL.sRGBWrite is true, whatever the texture's readWrite setting is.
+                    // Editor IMGUI leaves it false. Linear RenderTextures are not affected.
                     GL.sRGBWrite = true;
                     Graphics.Blit(source, rt);
 
@@ -64,7 +61,7 @@ namespace dev.limitex.avatar.compressor.editor
                 catch (System.Exception e)
                 {
                     Debug.LogWarning(
-                        $"[TextureCompressor] Failed to read back texture '{source.name}': {e.Message}"
+                        $"[Avatar Compressor] Failed to read back texture '{source.name}': {e.Message}"
                     );
                     return null;
                 }
@@ -82,9 +79,9 @@ namespace dev.limitex.avatar.compressor.editor
         }
 
         /// <summary>
-        /// Reads a RenderTexture back into a new RGBA32 Texture2D via
-        /// ReadPixels. Saves and restores the active RenderTexture and never
-        /// leaks the texture on failure. Caller destroys the result.
+        /// Reads rt into a new RGBA32 Texture2D with ReadPixels. The active RenderTexture is
+        /// restored afterwards, and the new texture is destroyed if reading fails. The caller
+        /// destroys the result.
         /// </summary>
         internal static Texture2D ReadbackToTexture2D(
             RenderTexture rt,

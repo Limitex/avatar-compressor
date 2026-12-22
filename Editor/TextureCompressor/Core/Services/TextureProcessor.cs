@@ -3,8 +3,7 @@ using UnityEngine;
 namespace dev.limitex.avatar.compressor.editor.texture
 {
     /// <summary>
-    /// Service for processing textures (resizing only).
-    /// All output dimensions are guaranteed to be multiples of 4 for DXT/BC compression compatibility.
+    /// Output dimensions are kept to multiples of four because DXT and BC compress 4x4 blocks.
     /// </summary>
     internal sealed class TextureProcessor
     {
@@ -13,8 +12,9 @@ namespace dev.limitex.avatar.compressor.editor.texture
         private readonly bool _forcePowerOfTwo;
         private readonly ITextureResizer _resizer;
 
-        // No default for the backend preference: production call sites resolve it
-        // from TextureCompressorPreferences, and tests must pick deterministically.
+        // The backend preference has no default value. Production code reads it from
+        // TextureCompressorPreferences, and tests have to choose a backend explicitly so their
+        // results are deterministic.
         public TextureProcessor(
             int minResolution,
             int maxResolution,
@@ -29,9 +29,8 @@ namespace dev.limitex.avatar.compressor.editor.texture
         }
 
         /// <summary>
-        /// Calculates the target resize dimensions for a texture based on its analysis result.
-        /// When no downscaling is needed and the source fits within max resolution, dimensions are
-        /// kept at the source size (rounded to multiples of 4). Otherwise, uses the recommended resolution.
+        /// Keeps the source size, rounded up to multiples of four, when the divisor is 1 and the
+        /// source fits within the maximum resolution. Otherwise returns the recommended resolution.
         /// </summary>
         private (int Width, int Height) CalculateResizeDimensions(
             Texture2D source,
@@ -51,18 +50,17 @@ namespace dev.limitex.avatar.compressor.editor.texture
         }
 
         /// <summary>
-        /// Ensures a dimension is a multiple of 4 for DXT/BC compression compatibility.
+        /// Rounds up to the next multiple of four. The result is never below four.
         /// </summary>
-        /// <returns>The dimension rounded up to the nearest multiple of 4, minimum 4 (e.g., 150→152, 4→4, 2→4)</returns>
         private static int EnsureMultipleOf4(int dimension)
         {
             return Mathf.Max(4, ((dimension + 3) / 4) * 4);
         }
 
         /// <summary>
-        /// Calculates new dimensions based on divisor.
+        /// Divides the size by the divisor, clamps it to the minimum and maximum resolution, and
+        /// then rounds it to a power of two or to a multiple of four.
         /// </summary>
-        /// <returns>New dimensions clamped to min/max resolution and rounded appropriately</returns>
         public Vector2Int CalculateNewDimensions(int width, int height, int divisor)
         {
             int newWidth = Mathf.Max(width / divisor, _minResolution);
@@ -83,7 +81,6 @@ namespace dev.limitex.avatar.compressor.editor.texture
             }
             else
             {
-                // Ensure dimensions are multiples of 4 for DXT/BC compression compatibility
                 newWidth = EnsureMultipleOf4(newWidth);
                 newHeight = EnsureMultipleOf4(newHeight);
             }
@@ -92,9 +89,9 @@ namespace dev.limitex.avatar.compressor.editor.texture
         }
 
         /// <summary>
-        /// Resizes a single texture, acquiring and releasing the RenderTexture lock per call.
-        /// Normal maps store vectors, not color, so they are always resized into
-        /// linear-flagged output — their compressed formats (BC5 etc.) are sampled raw.
+        /// Resizes one texture while holding the RenderTexture lock. A normal map is always
+        /// resized into output marked linear, because it holds vectors and its compressed formats
+        /// like BC5 are sampled without sRGB decoding.
         /// </summary>
         /// <returns>A new readable RGBA32 Texture2D, or null if resize failed.</returns>
         public Texture2D ResizeSingle(
@@ -118,7 +115,7 @@ namespace dev.limitex.avatar.compressor.editor.texture
                 catch (System.Exception e)
                 {
                     Debug.LogWarning(
-                        $"[TextureCompressor] Failed to resize texture '{source.name}': {e.Message}"
+                        $"[Texture Compressor] Failed to resize texture '{source.name}': {e.Message}"
                     );
                     return null;
                 }
@@ -126,12 +123,11 @@ namespace dev.limitex.avatar.compressor.editor.texture
         }
 
         /// <summary>
-        /// Gets readable pixels from a single texture.
-        /// For non-readable or sRGB textures, performs GPU→CPU readback via RenderTexture.
-        /// sRGB textures always go through the blit path with an explicit linear RT
-        /// so that hardware sRGB-to-linear decode is applied, matching the GPU analysis
-        /// backend which gets the same hardware decode by binding sRGB textures directly.
-        /// The temporary resources are released immediately, keeping peak memory low.
+        /// Returns the pixels of one texture. A texture that is not readable, or that holds sRGB
+        /// data, is read back from the GPU through a linear RenderTexture. The hardware then
+        /// decodes sRGB to linear, which matches what the GPU analysis backend gets by binding
+        /// sRGB textures directly. The temporary texture is destroyed right away to keep peak
+        /// memory low.
         /// </summary>
         public Color[] GetReadablePixelsSingle(Texture2D texture)
         {
@@ -148,7 +144,7 @@ namespace dev.limitex.avatar.compressor.editor.texture
                 catch (System.Exception e)
                 {
                     Debug.LogWarning(
-                        $"[TextureCompressor] Failed to read pixels from readable texture: {e.Message}"
+                        $"[Texture Compressor] Failed to read pixels from readable texture: {e.Message}"
                     );
                     return new Color[0];
                 }

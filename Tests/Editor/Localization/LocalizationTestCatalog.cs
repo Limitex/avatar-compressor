@@ -95,7 +95,8 @@ namespace dev.limitex.avatar.compressor.tests
         {
             internal const string Key = "Tests:catalogLifecycle";
 
-            // Reuse a bundled locale: NDMF has no public API to unregister a new language.
+            // The catalog reuses a bundled locale because NDMF has no public API to unregister a
+            // new language.
             internal readonly string Language;
             private readonly string _assetPath;
             private readonly string _physicalPath;

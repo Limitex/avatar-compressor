@@ -5,9 +5,6 @@ using UnityEngine;
 
 namespace dev.limitex.avatar.compressor.editor.texture.ui
 {
-    /// <summary>
-    /// Scans for CustomTextureCompressorPreset assets with MenuPath and builds hierarchical menus.
-    /// </summary>
     internal static class PresetScanner
     {
         private static List<CustomTextureCompressorPreset> _cachedPresets;
@@ -15,8 +12,8 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
         private const double CacheValiditySeconds = 2.0;
 
         /// <summary>
-        /// Gets all CustomTextureCompressorPreset assets that have a non-empty MenuPath.
-        /// Results are cached for performance.
+        /// Returns the presets that have a non-empty MenuPath. The asset search is cached for
+        /// <see cref="CacheValiditySeconds"/>, and every call returns its own copy of the list.
         /// </summary>
         public static List<CustomTextureCompressorPreset> GetMenuPresets()
         {
@@ -42,7 +39,6 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
                 }
             }
 
-            // Sort by MenuOrder first, then by MenuPath for consistent ordering
             presets.Sort(
                 (a, b) =>
                 {
@@ -59,12 +55,6 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
             return new List<CustomTextureCompressorPreset>(presets);
         }
 
-        /// <summary>
-        /// Builds a GenericMenu for custom preset selection.
-        /// </summary>
-        /// <param name="currentPreset">The currently selected preset (for checkmark display).</param>
-        /// <param name="onPresetSelected">Callback when a preset is selected from the menu.</param>
-        /// <returns>A configured GenericMenu ready to be shown.</returns>
         public static GenericMenu BuildPresetMenu(
             CustomTextureCompressorPreset currentPreset,
             Action<CustomTextureCompressorPreset> onPresetSelected
@@ -97,7 +87,7 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
         {
             foreach (var preset in presets)
             {
-                var presetRef = preset; // Capture for closure
+                var presetRef = preset;
                 bool isSelected = currentPreset != null && currentPreset == preset;
 
                 var restriction = PresetLocationResolver.GetRestriction(preset);

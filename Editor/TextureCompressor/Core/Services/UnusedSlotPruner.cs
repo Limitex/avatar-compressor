@@ -5,16 +5,16 @@ using UnityEngine;
 namespace dev.limitex.avatar.compressor.editor.texture
 {
     /// <summary>
-    /// Drives an <see cref="IUnusedSlotOptimizer"/> over the avatar's cloned materials, restoring
-    /// slots whose texture must survive the build (frozen by the user, or referenced by an
-    /// animation object curve).
+    /// Runs an <see cref="IUnusedSlotOptimizer"/> over the avatar's cloned materials. Afterwards
+    /// it restores the slots whose texture has to stay in the build, because the user froze it or
+    /// an object reference curve in an animation points to it.
     /// </summary>
     /// <remarks>
-    /// The optimizer owns the "which slots are unused" decision (e.g. lilToon's own logic); this
-    /// class owns only the build-pipeline side. It must run <em>before</em> texture collection so
-    /// that <see cref="TextureCollector"/> sees the final slot state — classification (normal map /
-    /// emission upgrades) and filter rules then apply to surviving bindings only, with no
-    /// after-the-fact reconciliation that could drift from the collector's semantics.
+    /// The optimizer decides which slots are unused, for example with lilToon's own logic. The
+    /// pruner only handles the build pipeline side. It has to run before texture collection, so
+    /// <see cref="TextureCollector"/> sees the final slot state. The collector's classification
+    /// and filter rules then apply only to the slots that survived, and nothing has to be
+    /// reconciled with the collector afterwards.
     /// </remarks>
     internal static class UnusedSlotPruner
     {
@@ -27,25 +27,24 @@ namespace dev.limitex.avatar.compressor.editor.texture
             }
 
             /// <summary>
-            /// Number of texture slots left cleared by the optimizer (protected slots that were
-            /// restored are not counted).
+            /// Number of slots left cleared. Protected slots that were restored are not counted.
             /// </summary>
             public int ClearedSlots { get; }
 
             /// <summary>
-            /// Number of distinct textures no longer bound to any slot of the given materials,
-            /// i.e. excluded from the upload (unless an animation curve still references them).
+            /// Counts the distinct textures that no slot of the given materials holds anymore. An
+            /// animation curve can still keep such a texture in the build.
             /// </summary>
             public int DroppedTextures { get; }
         }
 
         /// <summary>
-        /// Clears unused slots on every distinct material in <paramref name="materials"/>. A slot
-        /// is restored after the optimizer ran when its texture is referenced by an animation
-        /// object curve (per <paramref name="usageMap"/>) or <paramref name="isProtectedTexture"/>
-        /// returns true (e.g. frozen by the user): such a texture stays in the build anyway, so
-        /// keeping the slot keeps it collectable and compressible instead of shipping it untouched
-        /// (animation case) or silently overriding an explicit user pin (frozen case).
+        /// Clears unused slots on every distinct material in <paramref name="materials"/>. After
+        /// the optimizer runs, a slot is restored when <paramref name="usageMap"/> reports its
+        /// texture as animated, or when <paramref name="isProtectedTexture"/> returns true, as it
+        /// does for frozen textures. An animated texture ships with the avatar anyway, and keeping
+        /// its slot lets it be collected and compressed. A frozen texture stays because the user
+        /// asked for it explicitly.
         /// </summary>
         public static PruneResult Prune(
             IUnusedSlotOptimizer optimizer,

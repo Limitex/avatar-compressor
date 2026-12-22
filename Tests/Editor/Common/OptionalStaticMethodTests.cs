@@ -7,8 +7,8 @@ namespace dev.limitex.avatar.compressor.tests
     [TestFixture]
     internal class OptionalStaticMethodTests
     {
-        // The target type is resolved by its full name string, exactly like an external package's
-        // type would be — the test assembly plays the role of the optional package.
+        // The target type is looked up by its full name string, the same way an external
+        // package's type is. Here the test assembly stands in for the optional package.
         private const string TargetTypeName =
             "dev.limitex.avatar.compressor.tests.OptionalStaticMethodTestTarget";
 
@@ -133,7 +133,7 @@ namespace dev.limitex.avatar.compressor.tests
 
             Assert.That(invoked, Is.False);
             Assert.That(error, Is.Null, "a disabled method must not re-invoke or re-report");
-            // Status keeps the resolution result; only availability reflects the runtime failure.
+            // Status still reports the resolution result. Only IsAvailable reflects the failure.
             Assert.That(method.Status, Is.EqualTo(OptionalStaticMethod.ResolutionStatus.Resolved));
         }
     }

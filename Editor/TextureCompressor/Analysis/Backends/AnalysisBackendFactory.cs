@@ -2,10 +2,6 @@ using UnityEngine;
 
 namespace dev.limitex.avatar.compressor.editor.texture
 {
-    /// <summary>
-    /// Factory that selects the appropriate analysis backend
-    /// based on system capabilities.
-    /// </summary>
     internal static class AnalysisBackendFactory
     {
         private const string ShaderPath =
@@ -13,9 +9,9 @@ namespace dev.limitex.avatar.compressor.editor.texture
             + "Editor/TextureCompressor/Analysis/Shaders/TextureAnalysis.compute";
 
         /// <summary>
-        /// Creates the best available analysis backend.
-        /// Returns GPU backend if compute shaders are supported and the shader asset is available;
-        /// otherwise falls back to the CPU backend.
+        /// Returns the GPU backend when the preference allows it, compute shaders work and
+        /// the shader compiled. Otherwise, or when the GPU backend fails to initialize, it
+        /// returns the CPU backend.
         /// </summary>
         public static ITextureAnalysisBackend Create(
             AnalysisStrategyType strategy,
@@ -41,7 +37,7 @@ namespace dev.limitex.avatar.compressor.editor.texture
                 catch (System.Exception e)
                 {
                     Debug.LogWarning(
-                        $"[AvatarCompressor] GPU analysis backend initialization failed, "
+                        $"[Texture Compressor] GPU analysis backend initialization failed, "
                             + $"falling back to CPU: {e}"
                     );
                 }
@@ -75,25 +71,16 @@ namespace dev.limitex.avatar.compressor.editor.texture
             return new CpuAnalysisBackend(standardAnalyzer, normalMapAnalyzer, processor);
         }
 
-        /// <summary>
-        /// Returns a display name indicating which backend Create would select
-        /// given the current system capabilities and the backend preference.
-        /// </summary>
-        public static string ResolveBackendName(AnalysisBackendPreference backendPreference)
+        public static bool SelectsGpu(AnalysisBackendPreference backendPreference)
         {
-            if (backendPreference == AnalysisBackendPreference.CPU)
-                return "CPU";
-
-            return IsGpuUsable(out _) ? "GPU" : "CPU (GPU unavailable)";
+            return backendPreference != AnalysisBackendPreference.CPU && IsGpuUsable(out _);
         }
 
         /// <summary>
-        /// Non-throwing availability probe shared by Create and
-        /// ResolveBackendName, so the preferences UI reports the backend Create
-        /// actually selects. The "Preprocess" sentinel kernel catches
-        /// compile-failed assets without duplicating the full required-kernel
-        /// list from GpuAnalysisBackend; a rarer per-kernel failure still makes
-        /// Create's ctor throw and fall back to CPU with a warning.
+        /// Create and SelectsGpu share this check so the preferences UI shows the backend that
+        /// Create will pick. Checking the Preprocess kernel alone is enough to catch a shader
+        /// that failed to compile. If some other kernel is missing, the GpuAnalysisBackend
+        /// constructor throws and Create falls back to the CPU with a warning.
         /// </summary>
         private static bool IsGpuUsable(out ComputeShader shader)
         {

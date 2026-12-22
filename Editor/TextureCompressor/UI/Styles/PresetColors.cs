@@ -2,9 +2,6 @@ using UnityEngine;
 
 namespace dev.limitex.avatar.compressor.editor.texture.ui
 {
-    /// <summary>
-    /// Defines colors for compression presets.
-    /// </summary>
     internal static class PresetColors
     {
         public static readonly Color HighQuality = new Color(0.1f, 0.9f, 0.6f);

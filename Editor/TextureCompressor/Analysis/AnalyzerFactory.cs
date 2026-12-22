@@ -2,14 +2,8 @@ using System;
 
 namespace dev.limitex.avatar.compressor.editor.texture
 {
-    /// <summary>
-    /// Factory for creating texture complexity analyzers.
-    /// </summary>
     internal static class AnalyzerFactory
     {
-        /// <summary>
-        /// Creates an analyzer for the specified strategy type.
-        /// </summary>
         public static ITextureComplexityAnalyzer Create(
             AnalysisStrategyType type,
             float fastWeight = AnalysisConstants.CombinedDefaultFastWeight,
@@ -36,9 +30,6 @@ namespace dev.limitex.avatar.compressor.editor.texture
             }
         }
 
-        /// <summary>
-        /// Creates a Normal Map specialized analyzer.
-        /// </summary>
         public static ITextureComplexityAnalyzer CreateNormalMapAnalyzer()
         {
             return new NormalMapAnalyzer();

@@ -7,8 +7,8 @@ using UnityEngine.Rendering;
 namespace dev.limitex.avatar.compressor.tests
 {
     /// <summary>
-    /// Tests that normal map textures survive the resize pipeline
-    /// without corruption from gamma correction or quantization.
+    /// Checks that resizing a normal map keeps its vectors intact. The resize must not apply
+    /// sRGB gamma to the data or lose precision to 8-bit rounding.
     /// </summary>
     [TestFixture]
     internal class NormalMapResizePipelineTests
@@ -52,7 +52,6 @@ namespace dev.limitex.avatar.compressor.tests
             var sourcePixels = source.GetPixels32();
             var resultPixels = result.GetPixels32();
 
-            // Flat normal should be preserved through same-size resize
             Assert.That(resultPixels[0].r, Is.InRange((byte)124, (byte)132));
             Assert.That(resultPixels[0].g, Is.InRange((byte)124, (byte)132));
             Assert.That(resultPixels[0].b, Is.InRange((byte)248, (byte)255));
@@ -67,9 +66,9 @@ namespace dev.limitex.avatar.compressor.tests
             var result = ResizeToSize(source, 32, 32, isNormalMap: true);
             _createdObjects.Add(result);
 
+            Assert.AreEqual(32, result.width);
+            Assert.AreEqual(32, result.height);
             var resultPixels = result.GetPixels32();
-
-            // Downsampled flat normal should still be approximately flat
             Assert.That(resultPixels[0].r, Is.InRange((byte)120, (byte)136));
             Assert.That(resultPixels[0].g, Is.InRange((byte)120, (byte)136));
             Assert.That(resultPixels[0].b, Is.InRange((byte)240, (byte)255));
@@ -92,7 +91,7 @@ namespace dev.limitex.avatar.compressor.tests
                 float y = (pixels[i].g / 255f) * 2f - 1f;
                 float z = (pixels[i].b / 255f) * 2f - 1f;
                 float length = Mathf.Sqrt(x * x + y * y + z * z);
-                // Allow wider tolerance for resize interpolation
+                // Averaging neighboring unit vectors shortens them, so the length check is loose.
                 if (length >= 0.7f && length <= 1.3f)
                 {
                     validCount++;
@@ -112,25 +111,6 @@ namespace dev.limitex.avatar.compressor.tests
         #region Resize via Analysis Path
 
         [Test]
-        public void Resize_NormalMap_ViaAnalysis_Works()
-        {
-            var source = NormalMapTestTextureFactory.CreateFlat(64);
-            _createdObjects.Add(source);
-
-            var analysis = new TextureAnalysisResult(0.5f, 2, new Vector2Int(32, 32));
-
-            var result = ResizeSingle(source, analysis, isNormalMap: true);
-            _createdObjects.Add(result);
-
-            Assert.AreEqual(32, result.width);
-            Assert.AreEqual(32, result.height);
-
-            var pixels = result.GetPixels32();
-            Assert.That(pixels[0].r, Is.InRange((byte)120, (byte)136));
-            Assert.That(pixels[0].g, Is.InRange((byte)120, (byte)136));
-        }
-
-        [Test]
         public void Resize_NormalMap_NoDivisor_StillUsesLinearSpace()
         {
             var source = NormalMapTestTextureFactory.CreateFlat(64);
@@ -145,7 +125,6 @@ namespace dev.limitex.avatar.compressor.tests
             Assert.AreEqual(64, result.height);
 
             var pixels = result.GetPixels32();
-            // Should be close to source values (not gamma-corrupted)
             Assert.That(pixels[0].r, Is.InRange((byte)124, (byte)132));
             Assert.That(pixels[0].g, Is.InRange((byte)124, (byte)132));
             Assert.That(pixels[0].b, Is.InRange((byte)248, (byte)255));
@@ -153,10 +132,10 @@ namespace dev.limitex.avatar.compressor.tests
 
         #endregion
 
-        #region Non-Normal Map (Regression)
+        #region Color Textures
 
         [Test]
-        public void Resize_NonNormalMap_StillWorks()
+        public void Resize_SRGBColorTexture_KeepsSRGBFlagAndColor()
         {
             var source = new Texture2D(64, 64, TextureFormat.RGBA32, false);
             _createdObjects.Add(source);
@@ -168,31 +147,16 @@ namespace dev.limitex.avatar.compressor.tests
             source.SetPixels32(pixels);
             source.Apply();
 
-            var result = ResizeToSize(source, 32, 32);
+            var result = ResizeToSize(source, 32, 32, isNormalMap: false);
             _createdObjects.Add(result);
 
             Assert.AreEqual(32, result.width);
             Assert.AreEqual(32, result.height);
-        }
-
-        [Test]
-        public void Resize_DefaultParameter_TreatsAsNonNormalMap()
-        {
-            var source = new Texture2D(64, 64, TextureFormat.RGBA32, false);
-            _createdObjects.Add(source);
-            var pixels = new Color32[64 * 64];
-            for (int i = 0; i < pixels.Length; i++)
-            {
-                pixels[i] = new Color32(200, 100, 50, 255);
-            }
-            source.SetPixels32(pixels);
-            source.Apply();
-
-            var result = ResizeToSize(source, 32, 32);
-            _createdObjects.Add(result);
-
-            Assert.AreEqual(32, result.width);
-            Assert.AreEqual(32, result.height);
+            Assert.IsTrue(result.isDataSRGB, "A color texture should stay sRGB-flagged");
+            var resultPixel = result.GetPixels32()[0];
+            Assert.That(resultPixel.r, Is.InRange((byte)199, (byte)201));
+            Assert.That(resultPixel.g, Is.InRange((byte)99, (byte)101));
+            Assert.That(resultPixel.b, Is.InRange((byte)49, (byte)51));
         }
 
         #endregion
@@ -427,7 +391,6 @@ namespace dev.limitex.avatar.compressor.tests
             var sourcePixels = source.GetPixels32();
             var resultPixels = result.GetPixels32();
 
-            // Check that gradient is preserved (left side vs right side)
             int leftIdx = 0;
             int rightIdx = 31;
             int midY = 16;
@@ -435,7 +398,7 @@ namespace dev.limitex.avatar.compressor.tests
             byte leftR = resultPixels[midY * 32 + leftIdx].r;
             byte rightR = resultPixels[midY * 32 + rightIdx].r;
 
-            // Gradient goes from negative X to positive X
+            // CreateGradient runs X from negative on the left to positive on the right.
             Assert.That(rightR, Is.GreaterThan(leftR), "Gradient direction should be preserved");
         }
 
@@ -446,9 +409,9 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void Resize_SRGBFlaggedNormalMap_OutputsLinearizedBytes()
         {
-            // A texture left at sRGB (Default) import but bound to a normal-map
-            // slot: resize must decode to linear and flag the output linear,
-            // because BC5/DXTnm sampling never applies sRGB decode.
+            // The source stands in for a texture imported as sRGB and bound to a normal-map slot.
+            // The resize decodes it to linear and flags the output linear, because BC5 and DXTnm
+            // sampling never apply an sRGB decode.
             var source = NormalMapTestTextureFactory.CreateFlat(64, linear: false);
             _createdObjects.Add(source);
 
@@ -458,7 +421,7 @@ namespace dev.limitex.avatar.compressor.tests
             Assert.IsFalse(result.isDataSRGB, "Normal map output should be linear-flagged");
 
             var pixels = result.GetPixels32();
-            // sRGB byte 128 decodes to linear ~0.216 -> byte ~55
+            // sRGB byte 128 decodes to about 0.216 in linear space, which is byte 55.
             Assert.That(pixels[0].r, Is.InRange((byte)53, (byte)57));
             Assert.That(pixels[0].g, Is.InRange((byte)53, (byte)57));
             Assert.That(pixels[0].b, Is.InRange((byte)253, (byte)255));
@@ -467,7 +430,7 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void Resize_SRGBFlaggedNormalMap_SameSize_AlsoLinearizes()
         {
-            // The same-size fast path must not bypass the sRGB->linear decode.
+            // The same-size path must also decode sRGB to linear.
             var source = NormalMapTestTextureFactory.CreateFlat(64, linear: false);
             _createdObjects.Add(source);
 
@@ -501,7 +464,8 @@ namespace dev.limitex.avatar.compressor.tests
             bool isNormalMap = false
         )
         {
-            // Use divisor=2 to force the resize to use RecommendedResolution
+            // A divisor of 1 would keep the source size, so use 2 to make ResizeSingle resize to
+            // RecommendedResolution.
             var analysis = new TextureAnalysisResult(0.5f, 2, new Vector2Int(newWidth, newHeight));
             return _processor.ResizeSingle(source, analysis, isNormalMap);
         }

@@ -1,8 +1,5 @@
 namespace dev.limitex.avatar.compressor
 {
-    /// <summary>
-    /// Predefined path exclusion presets for common packages.
-    /// </summary>
     internal static class ExcludedPathPresets
     {
         public static readonly ExcludedPathPreset[] Presets = new[]
@@ -11,9 +8,8 @@ namespace dev.limitex.avatar.compressor
         };
 
         /// <summary>
-        /// Gets the default excluded paths for new TextureCompressor components.
-        /// Returns an empty array — presets are available via the UI "Add Path" menu
-        /// but not applied by default.
+        /// New components start with no excluded paths. The presets are offered in the menu
+        /// of the Add Path button.
         /// </summary>
         public static string[] GetDefaultPaths()
         {
@@ -21,9 +17,6 @@ namespace dev.limitex.avatar.compressor
         }
     }
 
-    /// <summary>
-    /// Represents a predefined path exclusion preset.
-    /// </summary>
     internal readonly struct ExcludedPathPreset
     {
         public readonly string Label;

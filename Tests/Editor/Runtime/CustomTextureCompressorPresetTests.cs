@@ -216,8 +216,8 @@ namespace dev.limitex.avatar.compressor.tests
         public void MatchesSettings_SmallFloatDifference_UsesApproximateComparison()
         {
             _preset.CopyFrom(_config);
-            // Very small difference should still match due to Mathf.Approximately
-            // Tolerance is max(1e-6 * max(|a|, |b|), Epsilon * 8), so use a smaller delta
+            // The delta is below the relative tolerance of Mathf.Approximately, so the values
+            // still count as equal.
             _config.FastWeight = _preset.FastWeight + 0.0000001f;
 
             Assert.That(_preset.MatchesSettings(_config), Is.True);
@@ -258,12 +258,10 @@ namespace dev.limitex.avatar.compressor.tests
 
             _preset.CopyFrom(_config);
 
-            // Modify config
             _config.Strategy = AnalysisStrategyType.Combined;
             _config.MaxDivisor = 2;
             _config.LowComplexityThreshold = 0.1f;
 
-            // Apply preset back
             _preset.ApplyTo(_config);
 
             Assert.That(_config.Strategy, Is.EqualTo(AnalysisStrategyType.Fast));
@@ -281,23 +279,6 @@ namespace dev.limitex.avatar.compressor.tests
             Assert.That(_config.CustomPresetAsset, Is.Null);
         }
 
-        [Test]
-        public void CustomPresetAsset_CanBeAssigned()
-        {
-            _config.CustomPresetAsset = _preset;
-
-            Assert.That(_config.CustomPresetAsset, Is.EqualTo(_preset));
-        }
-
-        [Test]
-        public void CustomPresetAsset_CanBeCleared()
-        {
-            _config.CustomPresetAsset = _preset;
-            _config.CustomPresetAsset = null;
-
-            Assert.That(_config.CustomPresetAsset, Is.Null);
-        }
-
         #endregion
 
         #region ApplyPreset Custom Tests
@@ -305,24 +286,18 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void ApplyPreset_Custom_WithAsset_RestoresPresetSettings()
         {
-            // Setup preset with specific values
             _preset.MaxDivisor = 12;
             _preset.Strategy = AnalysisStrategyType.Fast;
             _preset.HighComplexityThreshold = 0.85f;
 
-            // Assign preset to config
             _config.CustomPresetAsset = _preset;
 
-            // Change to different preset
             _config.ApplyPreset(CompressorPreset.Balanced);
 
-            // Verify settings changed
             Assert.That(_config.MaxDivisor, Is.Not.EqualTo(12));
 
-            // Switch back to Custom
             _config.ApplyPreset(CompressorPreset.Custom);
 
-            // Verify preset settings are restored
             Assert.That(_config.MaxDivisor, Is.EqualTo(12));
             Assert.That(_config.Strategy, Is.EqualTo(AnalysisStrategyType.Fast));
             Assert.That(_config.HighComplexityThreshold, Is.EqualTo(0.85f));
@@ -331,17 +306,13 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void ApplyPreset_Custom_WithoutAsset_KeepsCurrentValues()
         {
-            // Set custom values
             _config.MaxDivisor = 7;
             _config.Strategy = AnalysisStrategyType.Perceptual;
 
-            // Ensure no preset asset
             _config.CustomPresetAsset = null;
 
-            // Apply Custom preset
             _config.ApplyPreset(CompressorPreset.Custom);
 
-            // Values should be unchanged
             Assert.That(_config.MaxDivisor, Is.EqualTo(7));
             Assert.That(_config.Strategy, Is.EqualTo(AnalysisStrategyType.Perceptual));
         }
@@ -360,22 +331,6 @@ namespace dev.limitex.avatar.compressor.tests
         public void Description_DefaultIsEmpty()
         {
             Assert.That(_preset.Description, Is.EqualTo(""));
-        }
-
-        [Test]
-        public void MenuPath_CanBeSet()
-        {
-            _preset.MenuPath = "Quest/Optimized";
-
-            Assert.That(_preset.MenuPath, Is.EqualTo("Quest/Optimized"));
-        }
-
-        [Test]
-        public void Description_CanBeSet()
-        {
-            _preset.Description = "Test description for the preset";
-
-            Assert.That(_preset.Description, Is.EqualTo("Test description for the preset"));
         }
 
         #endregion
@@ -522,7 +477,6 @@ namespace dev.limitex.avatar.compressor.tests
         {
             _preset.CopyFrom(_config);
 
-            // All supported fields should return false when identical
             string[] allFields =
             {
                 nameof(CustomTextureCompressorPreset.Strategy),

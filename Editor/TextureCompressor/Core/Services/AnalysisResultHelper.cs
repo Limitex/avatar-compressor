@@ -3,8 +3,8 @@ using UnityEngine;
 namespace dev.limitex.avatar.compressor.editor.texture
 {
     /// <summary>
-    /// Shared helper for building TextureAnalysisResult from a raw complexity score.
-    /// Centralizes the score → divisor → resolution pipeline used by both CPU and GPU backends.
+    /// Turns a raw complexity score into a divisor and a target resolution. The build and the
+    /// inspector preview both go through this helper so they arrive at the same result.
     /// </summary>
     internal static class AnalysisResultHelper
     {

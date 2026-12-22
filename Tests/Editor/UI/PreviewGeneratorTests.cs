@@ -73,8 +73,7 @@ namespace dev.limitex.avatar.compressor.tests
             }
         }
 
-        // Auto/Auto matches what the removed default parameters used to supply;
-        // the hash is pure math, so no GPU is involved.
+        // Any fixed backend preference works; the hash is pure math, so no GPU is involved.
         private static int ComputeHash(TextureCompressor config)
         {
             return PreviewGenerator.ComputeSettingsHash(

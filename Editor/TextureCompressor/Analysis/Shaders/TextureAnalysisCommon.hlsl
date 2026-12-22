@@ -1,10 +1,9 @@
-// TextureAnalysisCommon.hlsl
-// Shared utilities for texture analysis compute shaders.
+// Constants, bindings and helpers shared by the texture analysis kernels.
 
 #ifndef TEXTURE_ANALYSIS_COMMON_INCLUDED
 #define TEXTURE_ANALYSIS_COMMON_INCLUDED
 
-// Constants (must match AnalysisConstants.cs)
+// These values must match AnalysisConstants.cs.
 
 #define ALPHA_THRESHOLD 0.1
 #define GLCM_LEVELS 16
@@ -22,25 +21,26 @@
 #define DETAIL_DENSITY_VARIANCE_MULTIPLIER 0.5
 #define DCT_HIGH_FREQ_THRESHOLD 2
 
-// Strategy type indices (must match GpuAnalysisBackend.GetStrategyIndex)
+// Must match GpuAnalysisBackend.GetStrategyIndex.
 #define STRATEGY_FAST 0
 #define STRATEGY_HIGH_ACCURACY 1
 #define STRATEGY_PERCEPTUAL 2
 #define STRATEGY_COMBINED 3
 
-// Sparse texture penalty (must match AnalysisConstants.SparseTexturePenalty)
+// Must match AnalysisConstants.SparseTexturePenalty.
 #define SPARSE_TEXTURE_PENALTY 0.2
 
-// Sub-sampling denominators (must match ImageMath.cs CPU sub-sampling)
+// Must match AnalysisConstants.SobelSamplingDenominator and
+// EdgeDensitySamplingDenominator, which ImageMath uses on the CPU.
 #define SOBEL_SAMPLING_DENOMINATOR 256
 #define EDGE_DENSITY_SAMPLING_DENOMINATOR 128
 
-// Fixed-point scale for atomic float accumulation.
-// Using 4000 for high precision while preventing uint32 overflow.
-// Worst-case: ColorVariance max 3.0 * 4000 * 262144 = 3.15B < 4.29B (uint32 max).
+// Float sums are accumulated as value * FIXED_POINT_SCALE in a uint, because
+// InterlockedAdd only works on integers. A larger scale keeps more precision but leaves
+// less room before the uint wraps. Color variance adds at most 3.0 per pixel, so
+// 3.0 * FIXED_POINT_SCALE * AnalysisConstants.MaxSampledPixels has to stay below 2^32.
+// Re-check that product before raising the scale or the sample limit.
 #define FIXED_POINT_SCALE 4000.0
-
-// Input / Output Bindings
 
 Texture2D<float4> _InputTexture;
 SamplerState sampler_InputTexture;
@@ -51,13 +51,13 @@ uint _SourceWidth;  // Original texture width (for nearest-neighbor sampling)
 uint _SourceHeight; // Original texture height
 uint _IsNormalMap;
 
-// Result buffer: [0]=score
+// CombineResults writes the score to index 0, which GpuBufferLayout.ResultIdxScore must match.
 RWStructuredBuffer<float> _ResultBuffer;
 
-// Intermediate accumulation buffer (uint for InterlockedAdd)
 RWStructuredBuffer<uint> _IntermediateBuffer;
 
-// Intermediate Buffer Layout
+// Intermediate buffer layout. GpuBufferLayout.cs repeats the indices and the size that the
+// C# side reads, so change both files together.
 
 // Fast strategy
 #define IDX_SOBEL_SUM           0
@@ -75,9 +75,9 @@ RWStructuredBuffer<uint> _IntermediateBuffer;
 // HighAccuracy strategy
 #define IDX_DCT_HIGH_FREQ       11
 #define IDX_DCT_TOTAL_ENERGY    12
-#define IDX_GLCM_MATRIX         13   // 13..268 (256 cells)
+#define IDX_GLCM_MATRIX         13   // GLCM_LEVELS * GLCM_LEVELS cells
 #define IDX_GLCM_PAIRS          269
-#define IDX_ENTROPY_HISTOGRAM   270  // 270..525 (256 bins)
+#define IDX_ENTROPY_HISTOGRAM   270  // HISTOGRAM_BINS bins
 #define IDX_ENTROPY_VALID_COUNT 526
 #define IDX_ENTROPY_RESULT      527
 
@@ -96,15 +96,11 @@ RWStructuredBuffer<uint> _IntermediateBuffer;
 // Common
 #define IDX_OPAQUE_COUNT        536
 
-// Total intermediate buffer size
 #define INTERMEDIATE_BUFFER_SIZE 537
 
-// Utility Functions
-
-// Sample a pixel at sampled-space coordinates using nearest-neighbor.
-// Matches CPU PixelSampler.SampleIfNeeded index math for identical results.
-// sRGB textures are bound directly; *_SRGB SRV formats decode to linear in
-// hardware even for Load(), so no shader-side conversion is needed.
+// Reads the source texel nearest to a sampled-space coordinate. The index math must match
+// PixelSampler.SampleIfNeeded so both backends see the same pixels. sRGB textures need no
+// conversion here, because *_SRGB views decode to linear in hardware, even for Load().
 float4 SamplePixel(uint sx, uint sy)
 {
     float xStep = (float)_SourceWidth / (float)_Width;
@@ -125,25 +121,24 @@ bool IsTransparent(float4 pixel)
     return pixel.a < ALPHA_THRESHOLD;
 }
 
-// Safe normalize: returns flat normal (0,0,1) for degenerate zero vectors.
-// Matches CPU NormalMapPreprocessor behavior (commit cfe11fa).
+// Returns the flat normal (0, 0, 1) for a zero-length vector, like
+// NormalMapAnalyzer.DecodeNormal on the CPU.
 float3 SafeNormalize(float3 v)
 {
     float len = length(v);
     return len > EPSILON ? v / len : float3(0, 0, 1);
 }
 
-// Percentile normalization (matches MathUtils.NormalizeWithPercentile)
+// Maps the value the way MathUtils.NormalizeWithPercentile does.
 float NormalizeWithPercentile(float value, float low, float high)
 {
     float range = high - low;
     return range > EPSILON ? saturate((value - low) / range) : 0.0;
 }
 
-// Atomic add for fixed-point float values.
-// Converts float to fixed-point uint with rounding, atomically adds.
-// Clamps negative values to zero to prevent undefined behavior from
-// floating-point rounding errors (e.g. Welford's m2/count going slightly negative).
+// Adds a float to a fixed-point accumulator, rounded to the nearest step. Negative values
+// are clamped to zero, because casting a negative float to uint is undefined and rounding
+// can push a value such as a Welford variance slightly below zero.
 void AtomicAddFixed(uint index, float value)
 {
     uint fixedVal = (uint)(max(0.0, value) * FIXED_POINT_SCALE + 0.5);
@@ -151,27 +146,23 @@ void AtomicAddFixed(uint index, float value)
     InterlockedAdd(_IntermediateBuffer[index], fixedVal, dummy);
 }
 
-// Atomic increment by 1
 void AtomicIncrement(uint index)
 {
     uint dummy;
     InterlockedAdd(_IntermediateBuffer[index], 1u, dummy);
 }
 
-// Atomic add uint
 void AtomicAddUint(uint index, uint value)
 {
     uint dummy;
     InterlockedAdd(_IntermediateBuffer[index], value, dummy);
 }
 
-// Read fixed-point value back as float
 float ReadFixed(uint index)
 {
     return (float)_IntermediateBuffer[index] / FIXED_POINT_SCALE;
 }
 
-// Read uint value as float
 float ReadUint(uint index)
 {
     return (float)_IntermediateBuffer[index];

@@ -8,19 +8,18 @@ using UnityEngine;
 namespace dev.limitex.avatar.compressor.tests
 {
     /// <summary>
-    /// Integration tests that verify GPU and CPU analysis backends
-    /// produce equivalent results for the same input textures.
-    /// Automatically skipped when GPU compute shaders are unavailable.
+    /// Runs the CPU and GPU analysis backends on the same textures and compares their scores.
+    /// The tests are skipped on machines without a real GPU that supports compute shaders.
     /// </summary>
     [TestFixture]
     internal class GpuCpuParityTests
     {
         private const float ScoreTolerance = 0.02f;
 
-        // sRGB textures use slightly wider tolerance than linear: both backends rely
-        // on hardware sRGB decode, but the CPU path quantizes the decoded values to
-        // 8-bit via its ARGB32 RenderTexture readback while the GPU path reads the
-        // decoded values at full precision directly from the source texture.
+        // sRGB textures get a slightly wider tolerance than linear ones. Both backends use the
+        // hardware sRGB decode, but the CPU backend reads the decoded values back through an
+        // ARGB32 render texture, which rounds them to 8 bits. The GPU backend reads the decoded
+        // values at full precision straight from the source texture.
         private const float SRGBScoreTolerance = 0.03f;
         private const string ShaderPath =
             "Packages/dev.limitex.avatar-compressor/"

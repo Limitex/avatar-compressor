@@ -4,7 +4,7 @@ using UnityEngine;
 namespace dev.limitex.avatar.compressor.editor.texture
 {
     /// <summary>
-    /// Fast analysis strategy using Sobel gradient, spatial frequency, and color variance.
+    /// Scores a texture from its Sobel gradient, spatial frequency and color variance.
     /// </summary>
     internal sealed class FastAnalysisStrategy : ITextureComplexityAnalyzer
     {

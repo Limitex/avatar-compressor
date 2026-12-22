@@ -2,14 +2,8 @@ using UnityEngine;
 
 namespace dev.limitex.avatar.compressor.editor.ui
 {
-    /// <summary>
-    /// Provides memory calculation utilities for textures.
-    /// </summary>
     internal static class MemoryCalculator
     {
-        /// <summary>
-        /// Calculates compressed memory size based on format and mipmap count.
-        /// </summary>
         public static long CalculateCompressedMemory(
             int width,
             int height,
@@ -21,16 +15,13 @@ namespace dev.limitex.avatar.compressor.editor.ui
             long bytes = 0;
             for (int index = 0; index < mipmapCount; ++index)
             {
-                // Each mipmap level is 1/4 the size of previous: (width * height) / 4^index
+                // Each mip level has a quarter of the pixels of the level above it.
                 bytes += (long)
                     Mathf.RoundToInt(((width * height) >> (2 * index)) * bitsPerPixel / 8f);
             }
             return bytes;
         }
 
-        /// <summary>
-        /// Formats bytes to human-readable string.
-        /// </summary>
         public static string FormatBytes(long bytes)
         {
             if (bytes >= 1024 * 1024)
@@ -40,9 +31,6 @@ namespace dev.limitex.avatar.compressor.editor.ui
             return $"{bytes} B";
         }
 
-        /// <summary>
-        /// Returns bits per pixel for the given texture format.
-        /// </summary>
         public static float GetBitsPerPixel(TextureFormat format)
         {
             switch (format)

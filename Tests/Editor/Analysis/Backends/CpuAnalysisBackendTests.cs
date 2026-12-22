@@ -96,8 +96,15 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         [Test]
-        public void AnalyzeBatch_MixedTextureTypes_HandlesCorrectly()
+        public void AnalyzeBatch_MixedTextureTypes_RoutesOnlyNormalMapsToNormalMapAnalyzer()
         {
+            const float standardScore = 0.25f;
+            const float normalMapScore = 0.75f;
+            var backend = new CpuAnalysisBackend(
+                new FixedScoreAnalyzer(standardScore),
+                new FixedScoreAnalyzer(normalMapScore),
+                _processor
+            );
             var mainTex = TrackTexture(CreateNoiseTexture(64, 64, 10));
             var normalTex = TrackTexture(CreateFlatNormalMapTexture(64, 64));
             var emissionTex = TrackTexture(CreateNoiseTexture(64, 64, 20));
@@ -117,9 +124,12 @@ namespace dev.limitex.avatar.compressor.tests
                 },
             };
 
-            var result = _backend.AnalyzeBatch(textures);
+            var result = backend.AnalyzeBatch(textures);
 
             Assert.AreEqual(3, result.Count);
+            Assert.AreEqual(standardScore, result[mainTex]);
+            Assert.AreEqual(normalMapScore, result[normalTex]);
+            Assert.AreEqual(standardScore, result[emissionTex]);
         }
 
         #endregion
@@ -213,7 +223,7 @@ namespace dev.limitex.avatar.compressor.tests
             var resultNormal = _backend.AnalyzeBatch(normalBatch);
             var resultEmission = _backend.AnalyzeBatch(emissionBatch);
 
-            // Backend returns raw scores; emission boost is applied in the service layer
+            // The backend returns raw scores. The service layer applies the emission boost later.
             Assert.That(
                 resultEmission[texEmission],
                 Is.EqualTo(resultNormal[texNormal]).Within(0.001f)
@@ -266,8 +276,8 @@ namespace dev.limitex.avatar.compressor.tests
             Assert.IsTrue(result.ContainsKey(texture));
             Assert.That(result[texture], Is.InRange(0f, 1f));
 
-            // Alpha detection must run on the resized texture to match the build pipeline
-            // (TextureCompressorService detects alpha post-resize).
+            // Alpha is checked on the resized texture because TextureCompressorService also
+            // detects alpha after resizing.
             var analysisResult = AnalysisResultHelper.BuildResult(
                 result[texture],
                 texture.width,
@@ -414,7 +424,6 @@ namespace dev.limitex.avatar.compressor.tests
 
             var result = _backend.AnalyzeBatch(textures);
 
-            // Expected: DefaultComplexityScore * SparseTexturePenalty = 0.5 * 0.2 = 0.1
             float expectedScore =
                 AnalysisConstants.DefaultComplexityScore * AnalysisConstants.SparseTexturePenalty;
             Assert.That(result[texture], Is.EqualTo(expectedScore).Within(0.05f));
@@ -508,6 +517,21 @@ namespace dev.limitex.avatar.compressor.tests
             }
         }
 
+        private class FixedScoreAnalyzer : ITextureComplexityAnalyzer
+        {
+            private readonly float _score;
+
+            public FixedScoreAnalyzer(float score)
+            {
+                _score = score;
+            }
+
+            public TextureComplexityResult Analyze(ProcessedPixelData data)
+            {
+                return new TextureComplexityResult(_score);
+            }
+        }
+
         #endregion
 
         #region Helper Methods
@@ -581,7 +605,6 @@ namespace dev.limitex.avatar.compressor.tests
             var pixels = new Color[width * height];
             for (int i = 0; i < pixels.Length; i++)
             {
-                // Half opaque, half transparent
                 float alpha = i < pixels.Length / 2 ? 1f : 0f;
                 pixels[i] = new Color(0.5f, 0.5f, 0.5f, alpha);
             }

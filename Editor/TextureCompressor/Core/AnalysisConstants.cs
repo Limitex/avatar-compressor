@@ -1,34 +1,29 @@
 namespace dev.limitex.avatar.compressor.editor.texture
 {
-    /// <summary>
-    /// Centralized constants for texture analysis algorithms.
-    /// </summary>
     internal static class AnalysisConstants
     {
         #region Image Processing
 
         /// <summary>
-        /// Block size for DCT (Discrete Cosine Transform) analysis.
-        /// Standard JPEG uses 8x8 blocks.
+        /// The DCT works on blocks of the same size as JPEG.
         /// </summary>
         public const int DctBlockSize = 8;
 
         /// <summary>
-        /// Minimum sum of DCT frequency indices (u + v) to classify as high-frequency.
-        /// Coefficients with u + v &lt;= this value are considered low-frequency (DC and lowest AC).
-        /// Must match the threshold in TextureAnalysisHighAccuracy.hlsl.
+        /// A coefficient whose index sum u + v is at most this value counts as low frequency.
+        /// That covers the DC term and the lowest AC terms.
+        /// Must match DCT_HIGH_FREQ_THRESHOLD in TextureAnalysisCommon.hlsl.
         /// </summary>
         public const int DctHighFrequencyThreshold = 2;
 
         /// <summary>
-        /// Number of gray levels for GLCM (Gray Level Co-occurrence Matrix).
-        /// 16 levels provides good balance between accuracy and performance.
+        /// Gray values are quantized to this many levels before the co-occurrence matrix is
+        /// built. A small number keeps the matrix cheap to fill at some cost in accuracy.
         /// </summary>
         public const int GlcmLevels = 16;
 
         /// <summary>
-        /// Number of bins for histogram-based calculations.
-        /// 256 corresponds to 8-bit grayscale precision.
+        /// There is one bin for each 8-bit gray level.
         /// </summary>
         public const int HistogramBins = 256;
 
@@ -37,32 +32,29 @@ namespace dev.limitex.avatar.compressor.editor.texture
         #region Sampling
 
         /// <summary>
-        /// Maximum pixels to sample for analysis (512x512).
-        /// Larger textures are downsampled to this size for performance.
+        /// Textures with more pixels than this are downsampled before analysis. That keeps the
+        /// cost of a large texture bounded.
         /// </summary>
         public const int MaxSampledPixels = 262144;
 
-        /// <summary>
-        /// Minimum dimension when sampling large textures.
-        /// </summary>
         public const int MinSampledDimension = 64;
 
         /// <summary>
-        /// Denominator for Sobel gradient and spatial frequency sub-sampling.
-        /// step = max(1, width / SobelSamplingDenominator).
+        /// The Sobel gradient and spatial frequency passes sample every step-th pixel along each
+        /// axis, where step = max(1, width / SobelSamplingDenominator).
         /// Must match SOBEL_SAMPLING_DENOMINATOR in TextureAnalysisCommon.hlsl.
         /// </summary>
         public const int SobelSamplingDenominator = 256;
 
         /// <summary>
-        /// Denominator for edge density sub-sampling.
+        /// The edge density pass samples every step-th pixel along each axis, where
         /// step = max(1, width / EdgeDensitySamplingDenominator).
         /// Must match EDGE_DENSITY_SAMPLING_DENOMINATOR in TextureAnalysisCommon.hlsl.
         /// </summary>
         public const int EdgeDensitySamplingDenominator = 128;
 
         /// <summary>
-        /// Denominator for DCT block sub-sampling.
+        /// The DCT pass analyzes every blockStep-th block, where
         /// blockStep = max(1, blocksX / DctBlockSamplingDenominator).
         /// </summary>
         public const int DctBlockSamplingDenominator = 16;
@@ -72,37 +64,33 @@ namespace dev.limitex.avatar.compressor.editor.texture
         #region Analysis Thresholds
 
         /// <summary>
-        /// Alpha threshold for distinguishing opaque from transparent pixels.
-        /// Pixels with alpha below this value are treated as transparent.
+        /// Pixels with alpha below this value count as transparent.
         /// Must match ALPHA_THRESHOLD in TextureAnalysisCommon.hlsl.
         /// </summary>
         public const float AlphaThreshold = 0.1f;
 
         /// <summary>
-        /// Minimum texture dimension for perceptual analysis.
-        /// Textures smaller than this use fallback scoring.
+        /// The perceptual strategy returns <see cref="DefaultComplexityScore"/> for textures
+        /// smaller than this in either dimension.
         /// </summary>
         public const int MinAnalysisDimension = 8;
 
         /// <summary>
-        /// Minimum opaque pixel count for standard analysis.
-        /// Below this threshold, textures are considered too sparse.
+        /// A texture with fewer opaque pixels than this is too sparse to analyze and gets a
+        /// reduced score instead. See <see cref="SparseTexturePenalty"/>.
         /// </summary>
         public const int MinOpaquePixelsForStandardAnalysis = 100;
 
-        /// <summary>
-        /// Minimum dimension for normal map analysis.
-        /// </summary>
         public const int MinNormalMapDimension = 4;
 
         /// <summary>
-        /// Threshold for considering total weight as zero in combined strategy.
+        /// When the combined strategy's weights add up to less than this, it averages the three
+        /// scores with equal weight.
         /// </summary>
         public const float ZeroWeightThreshold = 0.0001f;
 
         /// <summary>
-        /// Small epsilon for safe division and vector normalization.
-        /// Used to guard against division by zero in both CPU and GPU analysis.
+        /// The CPU and GPU analysis both use this value to avoid dividing by zero.
         /// Must match EPSILON in TextureAnalysisCommon.hlsl.
         /// </summary>
         public const float Epsilon = 0.0001f;
@@ -111,19 +99,8 @@ namespace dev.limitex.avatar.compressor.editor.texture
 
         #region Fast Strategy Weights
 
-        /// <summary>
-        /// Weight for Sobel gradient in fast analysis.
-        /// </summary>
         public const float FastGradientWeight = 0.4f;
-
-        /// <summary>
-        /// Weight for spatial frequency in fast analysis.
-        /// </summary>
         public const float FastSpatialFrequencyWeight = 0.35f;
-
-        /// <summary>
-        /// Weight for color variance in fast analysis.
-        /// </summary>
         public const float FastColorVarianceWeight = 0.25f;
 
         #endregion
@@ -141,29 +118,10 @@ namespace dev.limitex.avatar.compressor.editor.texture
 
         #region High Accuracy Strategy Weights
 
-        /// <summary>
-        /// Weight for DCT high frequency ratio.
-        /// </summary>
         public const float HighAccuracyDctWeight = 0.35f;
-
-        /// <summary>
-        /// Weight for GLCM contrast.
-        /// </summary>
         public const float HighAccuracyContrastWeight = 0.25f;
-
-        /// <summary>
-        /// Weight for GLCM homogeneity (inverted).
-        /// </summary>
         public const float HighAccuracyHomogeneityWeight = 0.20f;
-
-        /// <summary>
-        /// Weight for GLCM energy (inverted).
-        /// </summary>
         public const float HighAccuracyEnergyWeight = 0.10f;
-
-        /// <summary>
-        /// Weight for entropy.
-        /// </summary>
         public const float HighAccuracyEntropyWeight = 0.10f;
 
         #endregion
@@ -179,41 +137,26 @@ namespace dev.limitex.avatar.compressor.editor.texture
 
         #region Perceptual Strategy Weights
 
-        /// <summary>
-        /// Weight for block variance in perceptual analysis.
-        /// </summary>
         public const float PerceptualVarianceWeight = 0.4f;
-
-        /// <summary>
-        /// Weight for edge density in perceptual analysis.
-        /// </summary>
         public const float PerceptualEdgeWeight = 0.3f;
-
-        /// <summary>
-        /// Weight for detail density in perceptual analysis.
-        /// </summary>
         public const float PerceptualDetailWeight = 0.3f;
 
-        /// <summary>
-        /// Block size for variance calculation in perceptual analysis.
-        /// </summary>
         public const int PerceptualBlockSize = 4;
 
         /// <summary>
-        /// Block size for detail density calculation in perceptual analysis.
         /// Must match DETAIL_DENSITY_BLOCK_SIZE in TextureAnalysisCommon.hlsl.
         /// </summary>
         public const int DetailDensityBlockSize = 16;
 
         /// <summary>
-        /// Minimum variance threshold for detail density classification.
-        /// Blocks with variance below this are never counted as detailed.
+        /// A block with variance at or below this value never counts as detailed.
         /// Must match DETAIL_DENSITY_MIN_THRESHOLD in TextureAnalysisCommon.hlsl.
         /// </summary>
         public const float DetailDensityMinThreshold = 0.005f;
 
         /// <summary>
-        /// Multiplier applied to average block variance to compute detail density threshold.
+        /// A block counts as detailed when its variance is above the average block variance
+        /// times this value. <see cref="DetailDensityMinThreshold"/> sets the lower bound.
         /// Must match DETAIL_DENSITY_VARIANCE_MULTIPLIER in TextureAnalysisCommon.hlsl.
         /// </summary>
         public const float DetailDensityVarianceMultiplier = 0.5f;
@@ -232,33 +175,19 @@ namespace dev.limitex.avatar.compressor.editor.texture
         #region Normal Map Analysis
 
         /// <summary>
-        /// Multiplier for normal map variation score.
-        /// Amplifies the variation to better utilize the 0-1 range.
+        /// Multiplying the average normal variation by this value before the clamp spreads typical
+        /// normal maps over more of the score range.
         /// </summary>
         public const float NormalMapVariationMultiplier = 2f;
 
-        /// <summary>
-        /// Step size for normal map sampling.
-        /// </summary>
         public const int NormalMapSampleStep = 2;
 
         #endregion
 
         #region Combined Strategy Defaults
 
-        /// <summary>
-        /// Default weight for Fast strategy in combined analysis.
-        /// </summary>
         public const float CombinedDefaultFastWeight = 0.3f;
-
-        /// <summary>
-        /// Default weight for HighAccuracy strategy in combined analysis.
-        /// </summary>
         public const float CombinedDefaultHighAccuracyWeight = 0.5f;
-
-        /// <summary>
-        /// Default weight for Perceptual strategy in combined analysis.
-        /// </summary>
         public const float CombinedDefaultPerceptualWeight = 0.2f;
 
         #endregion
@@ -266,15 +195,15 @@ namespace dev.limitex.avatar.compressor.editor.texture
         #region Default Values
 
         /// <summary>
-        /// Default complexity score when analysis cannot be performed.
-        /// 0.5 represents medium complexity (conservative approach).
+        /// Used when a texture cannot be analyzed, and as the base score for sparse textures.
+        /// Must match DEFAULT_COMPLEXITY_SCORE in TextureAnalysisCommon.hlsl.
         /// </summary>
         public const float DefaultComplexityScore = 0.5f;
 
         /// <summary>
-        /// Divisor applied to emission texture scores to boost their effective complexity.
-        /// Emission textures tend to have lower raw scores but require higher quality
-        /// to preserve glow detail. Dividing by this value raises the score toward 1.0.
+        /// Emission textures tend to score low, but their glow detail needs more resolution than
+        /// the raw score suggests. Their score is divided by this value to raise it, which only
+        /// works while the value stays below one.
         /// </summary>
         public const float EmissionScoreBoostDivisor = 0.9f;
 
@@ -283,9 +212,8 @@ namespace dev.limitex.avatar.compressor.editor.texture
         #region Alpha Detection
 
         /// <summary>
-        /// Threshold for considering a pixel as having significant alpha.
-        /// Pixels with alpha below this value (0-255) are considered transparent.
-        /// 250 allows for near-opaque pixels while detecting meaningful transparency.
+        /// A pixel counts as transparent when its 8-bit alpha is below this value. The value sits
+        /// just under full opacity so that nearly opaque pixels do not force an alpha format.
         /// </summary>
         public const byte SignificantAlphaThreshold = 250;
 
@@ -294,15 +222,12 @@ namespace dev.limitex.avatar.compressor.editor.texture
         #region Sparse Texture Handling
 
         /// <summary>
-        /// Penalty multiplier for textures with too few opaque pixels.
-        /// Applied as DefaultComplexityScore * SparseTexturePenalty.
-        /// Must match SPARSE_TEXTURE_PENALTY in TextureAnalysisCombine.hlsl.
+        /// A texture with fewer than <see cref="MinOpaquePixelsForStandardAnalysis"/> opaque
+        /// pixels gets DefaultComplexityScore * SparseTexturePenalty.
+        /// Must match SPARSE_TEXTURE_PENALTY in TextureAnalysisCommon.hlsl.
         /// </summary>
         public const float SparseTexturePenalty = 0.2f;
 
-        /// <summary>
-        /// Maximum pixels to sample for significant alpha detection.
-        /// </summary>
         public const int MaxAlphaSampleCount = 10000;
 
         #endregion
@@ -310,9 +235,8 @@ namespace dev.limitex.avatar.compressor.editor.texture
         #region Mobile Format Selection
 
         /// <summary>
-        /// Ratio of high complexity threshold used to determine medium complexity.
-        /// Medium complexity = complexity >= HighComplexityThreshold * MediumComplexityRatio.
-        /// 0.5 means textures with complexity at half the high threshold are considered medium.
+        /// An opaque texture gets the medium ASTC block size when
+        /// complexity >= HighComplexityThreshold * MediumComplexityRatio.
         /// </summary>
         public const float MediumComplexityRatio = 0.5f;
 

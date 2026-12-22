@@ -58,7 +58,7 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         [Test]
-        public void GetBitsPerPixel_ASTC6x6_ReturnsCorrectValue()
+        public void GetBitsPerPixel_ASTC6x6_Returns128BitsPer36Pixels()
         {
             var result = MemoryCalculator.GetBitsPerPixel(TextureFormat.ASTC_6x6);
 
@@ -92,7 +92,6 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void GetBitsPerPixel_UnknownFormat_ReturnsDefault32()
         {
-            // Use a format not explicitly handled
             var result = MemoryCalculator.GetBitsPerPixel(TextureFormat.R8);
 
             Assert.That(result, Is.EqualTo(32f));
@@ -103,10 +102,8 @@ namespace dev.limitex.avatar.compressor.tests
         #region CalculateCompressedMemory Tests
 
         [Test]
-        public void CalculateCompressedMemory_SingleMipmap_CalculatesCorrectly()
+        public void CalculateCompressedMemory_SingleMipmapDXT1_ReturnsHalfBytePerPixel()
         {
-            // 1024x1024 texture, DXT1 (4 bpp), 1 mipmap
-            // Expected: (1024 * 1024) * 4 / 8 = 524288 bytes
             var result = MemoryCalculator.CalculateCompressedMemory(
                 1024,
                 1024,
@@ -120,17 +117,6 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void CalculateCompressedMemory_MultipleMipmaps_IncludesAllLevels()
         {
-            // 256x256 texture, DXT1 (4 bpp), multiple mipmaps
-            // Mip 0: 256x256 = 32768 bytes
-            // Mip 1: 128x128 = 8192 bytes
-            // Mip 2: 64x64 = 2048 bytes
-            // Total should be greater than single mipmap
-            var singleMip = MemoryCalculator.CalculateCompressedMemory(
-                256,
-                256,
-                TextureFormat.DXT1,
-                1
-            );
             var multiMip = MemoryCalculator.CalculateCompressedMemory(
                 256,
                 256,
@@ -138,7 +124,8 @@ namespace dev.limitex.avatar.compressor.tests
                 3
             );
 
-            Assert.That(multiMip, Is.GreaterThan(singleMip));
+            // The three levels are 256, 128 and 64 pixels square, and DXT1 uses 4 bits per pixel.
+            Assert.That(multiMip, Is.EqualTo(32768 + 8192 + 2048));
         }
 
         [Test]
@@ -155,10 +142,8 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         [Test]
-        public void CalculateCompressedMemory_SmallTexture_CalculatesCorrectly()
+        public void CalculateCompressedMemory_SingleMipmapRGBA32_ReturnsFourBytesPerPixel()
         {
-            // 64x64 texture, RGBA32 (32 bpp), 1 mipmap
-            // Expected: (64 * 64) * 32 / 8 = 16384 bytes
             var result = MemoryCalculator.CalculateCompressedMemory(
                 64,
                 64,
@@ -172,7 +157,6 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void CalculateCompressedMemory_HigherBpp_UsesMoreMemory()
         {
-            // Same size, different formats
             var dxt1Memory = MemoryCalculator.CalculateCompressedMemory(
                 512,
                 512,
@@ -209,10 +193,8 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         [Test]
-        public void CalculateCompressedMemory_NonSquareTexture_CalculatesCorrectly()
+        public void CalculateCompressedMemory_NonSquareTexture_UsesWidthTimesHeight()
         {
-            // 1024x512 texture, DXT1 (4 bpp), 1 mipmap
-            // Expected: (1024 * 512) * 4 / 8 = 262144 bytes
             var result = MemoryCalculator.CalculateCompressedMemory(
                 1024,
                 512,
@@ -287,9 +269,8 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         [Test]
-        public void FormatBytes_LargeValue_FormatsCorrectly()
+        public void FormatBytes_LargeValue_ReturnsMegabytes()
         {
-            // 100 MB
             var result = MemoryCalculator.FormatBytes(100 * 1024 * 1024);
 
             Assert.That(result, Does.Contain("100"));

@@ -4,9 +4,8 @@ using UnityEngine;
 namespace dev.limitex.avatar.compressor.editor.ui
 {
     /// <summary>
-    /// Provides cached GUIStyle instances for consistent UI appearance.
-    /// Styles are lazily initialized to avoid issues with Unity's skin not being ready.
-    /// Cache is cleared on domain reload to ensure fresh styles after script recompilation.
+    /// Each style is created on first use, because EditorStyles cannot be read before the
+    /// editor skin has loaded.
     /// </summary>
     internal static class EditorStylesCache
     {
@@ -18,9 +17,6 @@ namespace dev.limitex.avatar.compressor.editor.ui
         private static GUIStyle _modifiedStatusStyle;
         private static GUIStyle _syncedStatusStyle;
 
-        /// <summary>
-        /// Clears all cached styles on domain reload to prevent stale references.
-        /// </summary>
         [InitializeOnLoadMethod]
         private static void ClearCacheOnDomainReload()
         {
@@ -33,27 +29,18 @@ namespace dev.limitex.avatar.compressor.editor.ui
             _syncedStatusStyle = null;
         }
 
-        /// <summary>
-        /// Centered mini label style.
-        /// </summary>
         public static GUIStyle CenteredLabel =>
             _centeredLabel ??= new GUIStyle(EditorStyles.miniLabel)
             {
                 alignment = TextAnchor.MiddleCenter,
             };
 
-        /// <summary>
-        /// Centered bold mini label style.
-        /// </summary>
         public static GUIStyle CenteredBoldLabel =>
             _centeredBoldLabel ??= new GUIStyle(EditorStyles.miniBoldLabel)
             {
                 alignment = TextAnchor.MiddleCenter,
             };
 
-        /// <summary>
-        /// Bold label style that clips overflow.
-        /// </summary>
         public static GUIStyle ClippedBoldLabel =>
             _clippedBoldLabel ??= new GUIStyle(EditorStyles.boldLabel)
             {
@@ -61,13 +48,10 @@ namespace dev.limitex.avatar.compressor.editor.ui
             };
 
         /// <summary>
-        /// Link style for clickable text (no underline, uses GUI.color for coloring).
+        /// The style has no link color of its own. Callers set GUI.color instead.
         /// </summary>
         public static GUIStyle LinkStyle => _linkStyle ??= new GUIStyle(EditorStyles.miniLabel);
 
-        /// <summary>
-        /// Hidden count style (center-aligned, gray mini label).
-        /// </summary>
         public static GUIStyle HiddenCountStyle =>
             _hiddenCountStyle ??= new GUIStyle(EditorStyles.miniLabel)
             {
@@ -75,9 +59,6 @@ namespace dev.limitex.avatar.compressor.editor.ui
                 normal = { textColor = new Color(0.6f, 0.6f, 0.6f) },
             };
 
-        /// <summary>
-        /// Creates a button style with optional bold font.
-        /// </summary>
         public static GUIStyle CreateButtonStyle(bool isSelected, float height = 40f)
         {
             return new GUIStyle(GUI.skin.button)
@@ -89,7 +70,7 @@ namespace dev.limitex.avatar.compressor.editor.ui
         }
 
         /// <summary>
-        /// Modified status style (orange mini label for unsaved changes).
+        /// Used when the settings differ from the linked custom preset.
         /// </summary>
         public static GUIStyle ModifiedStatusStyle =>
             _modifiedStatusStyle ??= new GUIStyle(EditorStyles.miniLabel)
@@ -98,7 +79,7 @@ namespace dev.limitex.avatar.compressor.editor.ui
             };
 
         /// <summary>
-        /// Synced status style (green mini label for saved state).
+        /// Used when the settings match the linked custom preset.
         /// </summary>
         public static GUIStyle SyncedStatusStyle =>
             _syncedStatusStyle ??= new GUIStyle(EditorStyles.miniLabel)

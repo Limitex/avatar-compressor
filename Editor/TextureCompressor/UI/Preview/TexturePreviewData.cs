@@ -3,10 +3,6 @@ using UnityEngine;
 
 namespace dev.limitex.avatar.compressor.editor.texture.ui
 {
-    /// <summary>
-    /// Data class for texture preview display.
-    /// Uses class instead of struct because it contains reference types (FrozenTextureSettings).
-    /// </summary>
     internal sealed class TexturePreviewData
     {
         public Texture2D Texture { get; set; }

@@ -5,16 +5,14 @@ using UnityEngine;
 
 namespace dev.limitex.avatar.compressor.editor.texture
 {
-    /// <summary>
-    /// Service for cloning materials and updating references.
-    /// </summary>
     internal static class MaterialCloner
     {
         /// <summary>
-        /// Clones materials from the given references and updates Renderer references.
+        /// Clones each distinct material once and points Renderer references at the clones.
+        /// References from animations and other components get their clone, but their sources
+        /// are left for the caller to update.
         /// </summary>
-        /// <param name="references">Material references to process</param>
-        /// <returns>Dictionary mapping original materials to cloned materials</returns>
+        /// <returns>Maps each original material to its clone.</returns>
         public static Dictionary<Material, Material> CloneAndReplace(
             IEnumerable<MaterialReference> references
         )
@@ -22,7 +20,6 @@ namespace dev.limitex.avatar.compressor.editor.texture
             var clonedMaterials = new Dictionary<Material, Material>();
             var referenceList = references.ToList();
 
-            // First pass: clone all unique materials
             foreach (var reference in referenceList)
             {
                 if (reference?.Material == null)
@@ -30,7 +27,6 @@ namespace dev.limitex.avatar.compressor.editor.texture
                 GetOrCloneMaterial(reference.Material, clonedMaterials);
             }
 
-            // Second pass: update Renderer references
             UpdateRendererReferences(referenceList, clonedMaterials);
 
             return clonedMaterials;
@@ -41,7 +37,6 @@ namespace dev.limitex.avatar.compressor.editor.texture
             Dictionary<Material, Material> clonedMaterials
         )
         {
-            // Group references by Renderer for efficient batch updates
             var rendererGroups = references
                 .Where(r =>
                     r != null
@@ -97,9 +92,8 @@ namespace dev.limitex.avatar.compressor.editor.texture
             clonedMat = Object.Instantiate(originalMat);
             clonedMat.name = originalMat.name + "_clone";
 
-            // Register the material replacement in ObjectRegistry so that subsequent NDMF plugins
-            // can track which original material was cloned. This maintains proper reference
-            // tracking across the build pipeline for tools like TexTransTool and Avatar Optimizer.
+            // Later NDMF plugins, such as TexTransTool and Avatar Optimizer, can look up the
+            // original material behind the clone in ObjectRegistry.
             ObjectRegistry.RegisterReplacedObject(originalMat, clonedMat);
             clonedMaterials[originalMat] = clonedMat;
 

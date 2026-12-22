@@ -86,43 +86,36 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void NormalizationBounds_AreOrdered()
         {
-            // Gradient bounds
             Assert.That(
                 AnalysisConstants.GradientPercentileLow,
                 Is.LessThan(AnalysisConstants.GradientPercentileHigh)
             );
 
-            // Spatial frequency bounds
             Assert.That(
                 AnalysisConstants.SpatialFreqPercentileLow,
                 Is.LessThan(AnalysisConstants.SpatialFreqPercentileHigh)
             );
 
-            // Color variance bounds
             Assert.That(
                 AnalysisConstants.ColorVariancePercentileLow,
                 Is.LessThan(AnalysisConstants.ColorVariancePercentileHigh)
             );
 
-            // Entropy bounds
             Assert.That(
                 AnalysisConstants.EntropyPercentileLow,
                 Is.LessThan(AnalysisConstants.EntropyPercentileHigh)
             );
 
-            // Contrast bounds
             Assert.That(
                 AnalysisConstants.ContrastPercentileLow,
                 Is.LessThan(AnalysisConstants.ContrastPercentileHigh)
             );
 
-            // Variance bounds
             Assert.That(
                 AnalysisConstants.VariancePercentileLow,
                 Is.LessThan(AnalysisConstants.VariancePercentileHigh)
             );
 
-            // Edge bounds
             Assert.That(
                 AnalysisConstants.EdgePercentileLow,
                 Is.LessThan(AnalysisConstants.EdgePercentileHigh)

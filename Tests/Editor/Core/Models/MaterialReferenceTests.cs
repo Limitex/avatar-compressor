@@ -32,7 +32,7 @@ namespace dev.limitex.avatar.compressor.tests
         #region Constructor Tests
 
         [Test]
-        public void Constructor_WithAllParameters_SetsPropertiesCorrectly()
+        public void Constructor_WithAllParameters_StoresEachArgument()
         {
             var material = CreateMaterial();
             var sourceObject = CreateGameObject("SourceObject");
@@ -73,7 +73,7 @@ namespace dev.limitex.avatar.compressor.tests
         #region FromRenderer Factory Method Tests
 
         [Test]
-        public void FromRenderer_CreatesCorrectReference()
+        public void FromRenderer_WithRenderer_StoresMaterialWithRendererAsSource()
         {
             var material = CreateMaterial();
             var root = CreateGameObject("Root");
@@ -97,25 +97,12 @@ namespace dev.limitex.avatar.compressor.tests
             Assert.AreEqual(MaterialSourceType.Renderer, reference.SourceType);
         }
 
-        [Test]
-        public void FromRenderer_WithSkinnedMeshRenderer_Works()
-        {
-            var material = CreateMaterial();
-            var root = CreateGameObject("Root");
-            var renderer = root.AddComponent<SkinnedMeshRenderer>();
-
-            var reference = MaterialReference.FromRenderer(material, renderer);
-
-            Assert.AreEqual(renderer, reference.SourceObject);
-            Assert.AreEqual(MaterialSourceType.Renderer, reference.SourceType);
-        }
-
         #endregion
 
         #region FromAnimation Factory Method Tests
 
         [Test]
-        public void FromAnimation_CreatesCorrectReference()
+        public void FromAnimation_WithClip_StoresMaterialWithClipAsSource()
         {
             var material = CreateMaterial();
             var animationClip = new AnimationClip();
@@ -145,7 +132,7 @@ namespace dev.limitex.avatar.compressor.tests
         #region FromComponent Factory Method Tests
 
         [Test]
-        public void FromComponent_CreatesCorrectReference()
+        public void FromComponent_WithComponent_StoresMaterialWithComponentAsSource()
         {
             var material = CreateMaterial();
             var root = CreateGameObject("Root");
@@ -167,41 +154,6 @@ namespace dev.limitex.avatar.compressor.tests
 
             Assert.IsNull(reference.SourceObject);
             Assert.AreEqual(MaterialSourceType.Component, reference.SourceType);
-        }
-
-        #endregion
-
-        #region MaterialSourceType Enum Tests
-
-        [Test]
-        public void MaterialSourceType_RendererValue_IsDefined()
-        {
-            Assert.That(
-                System.Enum.IsDefined(typeof(MaterialSourceType), MaterialSourceType.Renderer)
-            );
-        }
-
-        [Test]
-        public void MaterialSourceType_AnimationValue_IsDefined()
-        {
-            Assert.That(
-                System.Enum.IsDefined(typeof(MaterialSourceType), MaterialSourceType.Animation)
-            );
-        }
-
-        [Test]
-        public void MaterialSourceType_ComponentValue_IsDefined()
-        {
-            Assert.That(
-                System.Enum.IsDefined(typeof(MaterialSourceType), MaterialSourceType.Component)
-            );
-        }
-
-        [Test]
-        public void MaterialSourceType_HasThreeValues()
-        {
-            var values = System.Enum.GetValues(typeof(MaterialSourceType));
-            Assert.AreEqual(3, values.Length);
         }
 
         #endregion

@@ -117,7 +117,7 @@ namespace dev.limitex.avatar.compressor.tests
 
             var result = strategy.Analyze(data);
 
-            Assert.That(result.Score, Is.InRange(0f, 1f));
+            Assert.That(result.Score, Is.EqualTo(AverageOfSubStrategies(data)).Within(0.001f));
         }
 
         [Test]
@@ -128,7 +128,7 @@ namespace dev.limitex.avatar.compressor.tests
 
             var result = strategy.Analyze(data);
 
-            Assert.That(result.Score, Is.InRange(0f, 1f));
+            Assert.That(result.Score, Is.EqualTo(AverageOfSubStrategies(data)).Within(0.001f));
         }
 
         [Test]
@@ -171,14 +171,16 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         [Test]
-        public void NormalMapAnalyzer_VariedNormals_ReturnsHigherComplexity()
+        public void NormalMapAnalyzer_VariedNormals_ScoresHigherThanFlatNormals()
         {
             var analyzer = new NormalMapAnalyzer();
-            var data = CreateVariedNormalMapData(64, 64);
+            var variedData = CreateVariedNormalMapData(64, 64);
+            var flatData = CreateFlatNormalMapData(64, 64);
 
-            var result = analyzer.Analyze(data);
+            var variedResult = analyzer.Analyze(variedData);
+            var flatResult = analyzer.Analyze(flatData);
 
-            Assert.That(result.Score, Is.GreaterThan(0f));
+            Assert.That(variedResult.Score, Is.GreaterThan(flatResult.Score));
         }
 
         [Test]
@@ -248,13 +250,22 @@ namespace dev.limitex.avatar.compressor.tests
             };
         }
 
+        private static float AverageOfSubStrategies(ProcessedPixelData data)
+        {
+            return (
+                    new FastAnalysisStrategy().Analyze(data).Score
+                    + new HighAccuracyStrategy().Analyze(data).Score
+                    + new PerceptualStrategy().Analyze(data).Score
+                ) / 3f;
+        }
+
         private static ProcessedPixelData CreateFlatNormalMapData(int width, int height)
         {
             int count = width * height;
             Color[] pixels = new Color[count];
             float[] grayscale = new float[count];
 
-            // Flat normal pointing up: (0, 0, 1) encoded as (0.5, 0.5, 1.0)
+            // A flat normal (0, 0, 1) is stored as the color (0.5, 0.5, 1.0).
             Color flatNormal = new Color(0.5f, 0.5f, 1f, 1f);
 
             for (int i = 0; i < count; i++)
@@ -283,7 +294,6 @@ namespace dev.limitex.avatar.compressor.tests
 
             for (int i = 0; i < count; i++)
             {
-                // Random normals encoded as RGB
                 float r = (float)random.NextDouble();
                 float g = (float)random.NextDouble();
                 float b = (float)random.NextDouble() * 0.5f + 0.5f; // Z always positive

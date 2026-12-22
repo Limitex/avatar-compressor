@@ -53,7 +53,6 @@ namespace dev.limitex.avatar.compressor.tests
             );
 
             var pixels = texture.GetPixels32();
-            // Flat normal: X=0 -> R=128, Y=0 -> G=128
             Assert.That(pixels[0].r, Is.InRange((byte)126, (byte)130));
             Assert.That(pixels[0].g, Is.InRange((byte)126, (byte)130));
         }
@@ -71,7 +70,6 @@ namespace dev.limitex.avatar.compressor.tests
             _preprocessor.PrepareForCompression(texture, TextureFormat.RGBA32, TextureFormat.BC5);
 
             var pixels = texture.GetPixels32();
-            // Flat normal (0,0,1): X=0 -> R=128, Y=0 -> G=128, A=255
             Assert.That(pixels[0].r, Is.InRange((byte)126, (byte)130));
             Assert.That(pixels[0].g, Is.InRange((byte)126, (byte)130));
             Assert.AreEqual(255, pixels[0].a);
@@ -80,13 +78,12 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void PrepareForCompression_RGBToBC5_TiltedNormal_PreservesDirection()
         {
-            var texture = CreateSinglePixelTexture(192, 192, 255, 255); // tilted normal
+            var texture = CreateSinglePixelTexture(192, 192, 255, 255);
             _createdObjects.Add(texture);
 
             _preprocessor.PrepareForCompression(texture, TextureFormat.RGBA32, TextureFormat.BC5);
 
             var pixels = texture.GetPixels32();
-            // X and Y should be positive (> 128)
             Assert.That(pixels[0].r, Is.GreaterThan((byte)128));
             Assert.That(pixels[0].g, Is.GreaterThan((byte)128));
         }
@@ -103,8 +100,8 @@ namespace dev.limitex.avatar.compressor.tests
 
             _preprocessor.PrepareForCompression(texture, TextureFormat.RGBA32, TextureFormat.DXT5);
 
+            // The AG layout keeps R and B at 255.
             var pixels = texture.GetPixels32();
-            // Flat normal: X=0 -> A=128, Y=0 -> G=128, R=255, B=255
             Assert.That(pixels[0].a, Is.InRange((byte)126, (byte)130));
             Assert.That(pixels[0].g, Is.InRange((byte)126, (byte)130));
             Assert.AreEqual(255, pixels[0].r);
@@ -129,7 +126,6 @@ namespace dev.limitex.avatar.compressor.tests
             );
 
             var pixels = texture.GetPixels32();
-            // AG layout: X=0 -> A=128, Y=0 -> G=128, R=255, B=255
             Assert.That(pixels[0].a, Is.InRange((byte)126, (byte)130));
             Assert.That(pixels[0].g, Is.InRange((byte)126, (byte)130));
             Assert.AreEqual(255, pixels[0].r);
@@ -157,11 +153,9 @@ namespace dev.limitex.avatar.compressor.tests
             );
 
             var pixels = texture.GetPixels32();
-            // RGB layout with alpha preservation: alpha should be preserved
             Assert.AreEqual(originalAlpha, pixels[0].a);
-            // XY should be in RG
-            Assert.That(pixels[0].r, Is.InRange((byte)126, (byte)130)); // X=0
-            Assert.That(pixels[0].g, Is.InRange((byte)126, (byte)130)); // Y=0
+            Assert.That(pixels[0].r, Is.InRange((byte)126, (byte)130));
+            Assert.That(pixels[0].g, Is.InRange((byte)126, (byte)130));
         }
 
         #endregion
@@ -182,9 +176,8 @@ namespace dev.limitex.avatar.compressor.tests
             );
 
             var pixels = texture.GetPixels32();
-            // After conversion: flat normal in RG layout
-            Assert.That(pixels[0].r, Is.InRange((byte)126, (byte)130)); // X=0
-            Assert.That(pixels[0].g, Is.InRange((byte)126, (byte)130)); // Y=0
+            Assert.That(pixels[0].r, Is.InRange((byte)126, (byte)130));
+            Assert.That(pixels[0].g, Is.InRange((byte)126, (byte)130));
         }
 
         #endregion
@@ -205,9 +198,8 @@ namespace dev.limitex.avatar.compressor.tests
             );
 
             var pixels = texture.GetPixels32();
-            // After conversion: flat normal in AG layout
-            Assert.That(pixels[0].a, Is.InRange((byte)126, (byte)130)); // X=0
-            Assert.That(pixels[0].g, Is.InRange((byte)126, (byte)130)); // Y=0
+            Assert.That(pixels[0].a, Is.InRange((byte)126, (byte)130));
+            Assert.That(pixels[0].g, Is.InRange((byte)126, (byte)130));
             Assert.AreEqual(255, pixels[0].r);
             Assert.AreEqual(255, pixels[0].b);
         }
@@ -231,7 +223,7 @@ namespace dev.limitex.avatar.compressor.tests
                 float y = (pixels[i].g / 255f) * 2f - 1f;
                 float z = (pixels[i].b / 255f) * 2f - 1f;
                 float length = Mathf.Sqrt(x * x + y * y + z * z);
-                // Allow tolerance for 8-bit quantization
+                // 8-bit rounding moves the length a little away from 1.
                 Assert.That(
                     length,
                     Is.InRange(0.85f, 1.15f),
@@ -243,19 +235,18 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void PrepareForCompression_NearZeroXY_NormalizesToFlatNormal()
         {
-            // (128, 128, 128) decodes to approximately (0.004, 0.004, 0.004).
-            // Z is recalculated as sqrt(1 - x² - y²) ≈ 1.0, producing an approximately
-            // flat normal through the regular normalization path (not the degenerate reset).
+            // Each channel of (128, 128, 128) decodes to about 0.004. X and Y lie inside the unit
+            // circle, so Z is rebuilt from them as for any other pixel and comes out close to 1.
+            // The flat-normal reset for XY outside the circle is not involved.
             var texture = NormalMapTestTextureFactory.CreateDegenerate(4);
             _createdObjects.Add(texture);
 
             _preprocessor.PrepareForCompression(texture, TextureFormat.RGBA32, TextureFormat.BC5);
 
             var pixels = texture.GetPixels32();
-            // Near-zero XY normalizes to approximately flat normal -> (128, 128, 255)
-            Assert.That(pixels[0].r, Is.InRange((byte)126, (byte)130)); // X ≈ 0
-            Assert.That(pixels[0].g, Is.InRange((byte)126, (byte)130)); // Y ≈ 0
-            Assert.That(pixels[0].b, Is.GreaterThan((byte)200)); // Z ≈ 1
+            Assert.That(pixels[0].r, Is.InRange((byte)126, (byte)130));
+            Assert.That(pixels[0].g, Is.InRange((byte)126, (byte)130));
+            Assert.That(pixels[0].b, Is.GreaterThan((byte)200));
         }
 
         #endregion
@@ -272,7 +263,6 @@ namespace dev.limitex.avatar.compressor.tests
 
             var pixels = texture.GetPixels32();
             float z = (pixels[0].b / 255f) * 2f - 1f;
-            // Z should be negative (from RGB source with negative Z)
             Assert.That(z, Is.LessThan(0f));
         }
 
@@ -291,7 +281,7 @@ namespace dev.limitex.avatar.compressor.tests
 
             var pixels = texture.GetPixels32();
             float z = (pixels[0].b / 255f) * 2f - 1f;
-            // AG sources have no Z channel, should assume positive
+            // The AG layout has no Z channel, so the rebuilt Z is always positive.
             Assert.That(z, Is.GreaterThan(0f));
         }
 
@@ -315,15 +305,14 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void PrepareForCompression_FromBC7_ReadsFromAGChannels()
         {
-            // BC7 source auto-detects as AG layout (DXTnm)
-            // Create texture with normal data in AG: X>0 in A=192, Y>0 in G=192
+            // With no layout override, a BC7 source is read as AG. The pixel has positive X in
+            // alpha and positive Y in green.
             var texture = CreateSinglePixelTexture(255, 192, 255, 192);
             _createdObjects.Add(texture);
 
             _preprocessor.PrepareForCompression(texture, TextureFormat.BC7, TextureFormat.BC5);
 
             var pixels = texture.GetPixels32();
-            // Should read X from A=192 (positive) and Y from G=192 (positive)
             Assert.That(
                 pixels[0].r,
                 Is.GreaterThan((byte)128),
@@ -339,7 +328,7 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void PrepareForCompression_FromDXT5Crunched_ReadsFromAGChannels()
         {
-            // DXT5Crunched source auto-detects as AG layout
+            // With no layout override, a DXT5Crunched source is read as AG.
             var texture = CreateSinglePixelTexture(255, 192, 255, 192);
             _createdObjects.Add(texture);
 
@@ -365,7 +354,7 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void PrepareForCompression_FromBC5_RecalculatesZChannel()
         {
-            // BC5 stores only RG; Z should be recalculated from unit sphere constraint
+            // CreateFlatRG leaves B at 0, so a Z copied from B would be -1.
             var texture = NormalMapTestTextureFactory.CreateFlatRG(8);
             _createdObjects.Add(texture);
 
@@ -378,7 +367,6 @@ namespace dev.limitex.avatar.compressor.tests
 
             var pixels = texture.GetPixels32();
             float z = (pixels[0].b / 255f) * 2f - 1f;
-            // Flat normal (X=0, Y=0) -> Z should be sqrt(1-0-0) = 1
             Assert.That(
                 z,
                 Is.GreaterThan(0.9f),
@@ -387,9 +375,8 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         [Test]
-        public void PrepareForCompression_FromDXTnm_FlatNormal_ProducesCorrectOutput()
+        public void PrepareForCompression_FromDXTnm_FlatNormal_WritesFlatNormalToRGB()
         {
-            // DXT5 (DXTnm) flat normal in AG layout
             var texture = NormalMapTestTextureFactory.CreateFlatAG(8);
             _createdObjects.Add(texture);
 
@@ -404,7 +391,6 @@ namespace dev.limitex.avatar.compressor.tests
             float x = (pixels[0].r / 255f) * 2f - 1f;
             float y = (pixels[0].g / 255f) * 2f - 1f;
             float z = (pixels[0].b / 255f) * 2f - 1f;
-            // Flat normal should produce (0, 0, 1) in RG layout output
             Assert.That(Mathf.Abs(x), Is.LessThan(0.05f), "X should be ~0");
             Assert.That(Mathf.Abs(y), Is.LessThan(0.05f), "Y should be ~0");
             Assert.That(z, Is.GreaterThan(0.9f), "Z should be ~1");
@@ -417,7 +403,8 @@ namespace dev.limitex.avatar.compressor.tests
             _createdObjects.Add(texture);
             var pixels = new Color[4];
 
-            // Intentionally unnormalized: x=0.8, y=0.8 would give length > 1
+            // With x and y both 0.8, XY lies outside the unit circle, so no Z can make the
+            // vector unit length.
             float unnormalizedX = 0.8f;
             float unnormalizedY = 0.8f;
             float encodedR = unnormalizedX * 0.5f + 0.5f;
@@ -448,7 +435,7 @@ namespace dev.limitex.avatar.compressor.tests
         #region PrepareForCompression - Z Reconstruction Accuracy
 
         [Test]
-        public void PrepareForCompression_FlatNormal_SetsCorrectZ()
+        public void PrepareForCompression_FlatNormal_WritesZNearOne()
         {
             var texture = NormalMapTestTextureFactory.CreateFlat(8);
             _createdObjects.Add(texture);
@@ -456,18 +443,16 @@ namespace dev.limitex.avatar.compressor.tests
             _preprocessor.PrepareForCompression(texture, TextureFormat.RGBA32, TextureFormat.BC5);
 
             var pixels = texture.GetPixels32();
-            // Flat normal (0,0,1): Z should be encoded as ~255
             Assert.That(pixels[0].b, Is.GreaterThan((byte)245), "Z=1 should encode to ~255");
         }
 
         [Test]
-        public void PrepareForCompression_TiltedNormal_CalculatesCorrectZ()
+        public void PrepareForCompression_TiltedNormal_ReconstructsZFromXY()
         {
-            // Create a tilted normal: X=0.5, Y=0 encoded as R=191, G=128, B=~219
-            byte encodedX = (byte)Mathf.Clamp((0.5f * 0.5f + 0.5f) * 255f, 0f, 255f); // 191
-            byte encodedY = (byte)Mathf.Clamp((0f * 0.5f + 0.5f) * 255f, 0f, 255f); // 128
+            byte encodedX = (byte)Mathf.Clamp((0.5f * 0.5f + 0.5f) * 255f, 0f, 255f);
+            byte encodedY = (byte)Mathf.Clamp((0f * 0.5f + 0.5f) * 255f, 0f, 255f);
             byte encodedZ = (byte)
-                Mathf.Clamp((Mathf.Sqrt(1f - 0.25f) * 0.5f + 0.5f) * 255f, 0f, 255f); // ~219
+                Mathf.Clamp((Mathf.Sqrt(1f - 0.25f) * 0.5f + 0.5f) * 255f, 0f, 255f);
             var texture = CreateSinglePixelTexture(encodedX, encodedY, encodedZ, 255);
             _createdObjects.Add(texture);
 
@@ -478,7 +463,6 @@ namespace dev.limitex.avatar.compressor.tests
             float y = (pixels[0].g / 255f) * 2f - 1f;
             float z = (pixels[0].b / 255f) * 2f - 1f;
 
-            // Expected: X~0.5, Y~0, Z~sqrt(1-0.25)=0.866
             float expectedZ = Mathf.Sqrt(1f - x * x - y * y);
             Assert.That(
                 Mathf.Abs(z - expectedZ),
@@ -494,8 +478,9 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void PrepareForCompression_SourceLayoutRG_ReadsFromRG()
         {
-            // Create texture with normal data in RG channels
-            var texture = CreateSinglePixelTexture(192, 192, 0, 255); // X>0, Y>0 in RG
+            // Positive X and Y sit in R and G. Alpha is 255, so reading X from alpha would put XY
+            // outside the unit circle and reset the pixel to a flat normal.
+            var texture = CreateSinglePixelTexture(192, 192, 0, 255);
             _createdObjects.Add(texture);
 
             _preprocessor.PrepareForCompression(
@@ -506,7 +491,6 @@ namespace dev.limitex.avatar.compressor.tests
             );
 
             var pixels = texture.GetPixels32();
-            // Should read from RG: X should be positive (> 128)
             Assert.That(pixels[0].r, Is.GreaterThan((byte)128));
             Assert.That(pixels[0].g, Is.GreaterThan((byte)128));
         }
@@ -514,8 +498,9 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void PrepareForCompression_SourceLayoutAG_ReadsFromAG()
         {
-            // Create texture with normal data in AG channels: R=255, G=192, B=255, A=192
-            var texture = CreateSinglePixelTexture(255, 192, 255, 192); // X>0 in A, Y>0 in G
+            // Positive X and Y sit in alpha and green. Red is 255, so reading X from red would put
+            // XY outside the unit circle and reset the pixel to a flat normal.
+            var texture = CreateSinglePixelTexture(255, 192, 255, 192);
             _createdObjects.Add(texture);
 
             _preprocessor.PrepareForCompression(
@@ -526,9 +511,8 @@ namespace dev.limitex.avatar.compressor.tests
             );
 
             var pixels = texture.GetPixels32();
-            // Should read from AG: X from A=192 -> positive, Y from G=192 -> positive
-            Assert.That(pixels[0].r, Is.GreaterThan((byte)128)); // X written to R
-            Assert.That(pixels[0].g, Is.GreaterThan((byte)128)); // Y written to G
+            Assert.That(pixels[0].r, Is.GreaterThan((byte)128));
+            Assert.That(pixels[0].g, Is.GreaterThan((byte)128));
         }
 
         #endregion
@@ -549,7 +533,8 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void ShouldPreserveSemanticAlpha_BC7_RGB_NoAlpha_ReturnsTrue()
         {
-            // RGB layout stores explicit signed Z, so preserve even without alpha
+            // An RGB source stores a signed Z, and only the RGB output layout keeps it, so this
+            // returns true even when alpha is not significant.
             var result = NormalMapPreprocessor.ShouldPreserveSemanticAlpha(
                 TextureFormat.BC7,
                 NormalMapPreprocessor.SourceLayout.RGB,
@@ -561,7 +546,7 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void ShouldPreserveSemanticAlpha_BC7_AG_WithAlpha_ReturnsFalse()
         {
-            // AG layout: alpha is normal X data, not semantic
+            // An AG source stores the normal's X in alpha, so its alpha has no meaning of its own.
             var result = NormalMapPreprocessor.ShouldPreserveSemanticAlpha(
                 TextureFormat.BC7,
                 NormalMapPreprocessor.SourceLayout.AG,

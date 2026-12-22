@@ -6,8 +6,9 @@ using UnityEngine;
 namespace dev.limitex.avatar.compressor.editor
 {
     /// <summary>
-    /// Base class for compressor custom editors with common utilities.
-    /// Uses Template Method pattern to ensure consistent UI structure across all compressor editors.
+    /// Shared inspector layout for the compressor components. Subclasses draw their own
+    /// settings in DrawInspectorContent, which runs between the avatar root warning and
+    /// the GitHub link.
     /// </summary>
     internal abstract class CompressorEditorBase : Editor
     {
@@ -23,9 +24,6 @@ namespace dev.limitex.avatar.compressor.editor
             AvatarCompressorLocalization.Changed -= Repaint;
         }
 
-        /// <summary>
-        /// Main inspector GUI entry point. Implements common structure for all compressor editors.
-        /// </summary>
         public override void OnInspectorGUI()
         {
             serializedObject.Update();
@@ -46,15 +44,8 @@ namespace dev.limitex.avatar.compressor.editor
             serializedObject.ApplyModifiedProperties();
         }
 
-        /// <summary>
-        /// Override this to draw editor-specific content.
-        /// Called between avatar root warning and GitHub section.
-        /// </summary>
         protected abstract void DrawInspectorContent();
 
-        /// <summary>
-        /// Draws a warning if the component is not placed on an avatar root.
-        /// </summary>
         private void DrawAvatarRootWarningIfNeeded()
         {
             var component = target as Component;

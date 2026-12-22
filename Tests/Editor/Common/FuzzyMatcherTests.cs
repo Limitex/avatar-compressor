@@ -99,7 +99,7 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void Match_OneSubstitution_WithOneErrorAllowed_ReturnsTrue()
         {
-            // "hallo" vs "hello" - one substitution (e -> a)
+            // "hallo" differs from "hello" by one substitution.
             Assert.IsTrue(FuzzyMatcher.Match("hallo", "hello", maxErrors: 1));
         }
 
@@ -112,7 +112,7 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void Match_TwoSubstitutions_WithOneErrorAllowed_ReturnsFalse()
         {
-            // "hxllx" vs "hello" - two substitutions
+            // "hxllx" differs from "hello" by two substitutions.
             Assert.IsFalse(FuzzyMatcher.Match("hxllx", "hello", maxErrors: 1));
         }
 
@@ -129,14 +129,14 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void Match_OneInsertion_WithOneErrorAllowed_ReturnsTrue()
         {
-            // "helo" in "hello" - one insertion needed (l)
+            // The pattern "helo" is one "l" short of "hello".
             Assert.IsTrue(FuzzyMatcher.Match("hello", "helo", maxErrors: 1));
         }
 
         [Test]
         public void Match_PatternWithExtraChar_WithOneErrorAllowed_ReturnsTrue()
         {
-            // "helllo" vs "hello" - pattern has extra l
+            // The pattern "helllo" has one "l" more than "hello".
             Assert.IsTrue(FuzzyMatcher.Match("hello", "helllo", maxErrors: 1));
         }
 
@@ -147,7 +147,7 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void Match_OneDeletion_WithOneErrorAllowed_ReturnsTrue()
         {
-            // "helllo" contains "hello" with one extra l to skip
+            // The text "helllo" has one extra "l" that the match has to skip.
             Assert.IsTrue(FuzzyMatcher.Match("helllo", "hello", maxErrors: 1));
         }
 
@@ -158,7 +158,6 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void Match_NegativeMaxErrors_TreatedAsZero()
         {
-            // With negative maxErrors (treated as 0), only exact match works
             Assert.IsTrue(FuzzyMatcher.Match("hello", "hello", maxErrors: -1));
             Assert.IsFalse(FuzzyMatcher.Match("hallo", "hello", maxErrors: -1));
         }
@@ -173,7 +172,7 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void Match_LargeMaxErrors_AllowsManyDifferences()
         {
-            // "abcde" vs "12345" - completely different, needs 5 errors
+            // Every character differs, so the match needs five errors.
             Assert.IsTrue(FuzzyMatcher.Match("abcde", "12345", maxErrors: 5));
         }
 
@@ -190,14 +189,14 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void Match_PatternLongerThanText_WithErrors_CanMatch()
         {
-            // "hi" vs "hix" - pattern is longer but within error tolerance
+            // The pattern is one character longer than the text, which one error covers.
             Assert.IsTrue(FuzzyMatcher.Match("hi", "hix", maxErrors: 1));
         }
 
         [Test]
         public void Match_PatternMuchLongerThanText_ReturnsFalse()
         {
-            // Pattern too long even with maxErrors
+            // Two errors cannot cover a pattern that is six characters longer than the text.
             Assert.IsFalse(FuzzyMatcher.Match("ab", "abcdefgh", maxErrors: 2));
         }
 
@@ -223,12 +222,13 @@ namespace dev.limitex.avatar.compressor.tests
 
         #endregion
 
-        #region Long Pattern Tests (32+ characters - fuzzy matching not supported)
+        #region Long Pattern Tests (over 31 characters, exact match only)
 
         [Test]
         public void Match_LongPatternExactMatch_ReturnsTrue()
         {
-            // Pattern longer than 31 chars - exact substring match still works via fast path
+            // A 32-character pattern is too long for fuzzy matching, but an exact substring still
+            // matches.
             string longPattern = "abcdefghijklmnopqrstuvwxyz123456";
             string text = "prefix_" + longPattern + "_suffix";
             Assert.IsTrue(FuzzyMatcher.Match(text, longPattern, maxErrors: 0));
@@ -237,7 +237,6 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void Match_LongPatternExactMatch_CaseInsensitive_ReturnsTrue()
         {
-            // Long pattern exact match should still be case-insensitive
             string longPattern = "abcdefghijklmnopqrstuvwxyz123456";
             string text = "PREFIX_ABCDEFGHIJKLMNOPQRSTUVWXYZ123456_SUFFIX";
             Assert.IsTrue(FuzzyMatcher.Match(text, longPattern, maxErrors: 0));
@@ -246,10 +245,9 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void Match_LongPatternFuzzy_NotSupported_ReturnsFalse()
         {
-            // Fuzzy matching is NOT supported for patterns > 31 chars
-            // This is by design - Bitap algorithm has a 31-char limit
+            // The Bitap state is a 32-bit int, so patterns longer than 31 characters only match as
+            // exact substrings. This text differs from the pattern in one character.
             string longPattern = "abcdefghijklmnopqrstuvwxyz123456";
-            // Text has one char difference - but fuzzy match not supported
             string textWithError = "prefix_abcdefghijklmnopqrstuvwxyz1X3456_suffix";
             Assert.IsFalse(FuzzyMatcher.Match(textWithError, longPattern, maxErrors: 1));
         }
@@ -263,18 +261,16 @@ namespace dev.limitex.avatar.compressor.tests
         }
 
         [Test]
-        public void Match_PatternAt31Chars_FuzzyStillWorks()
+        public void Match_PatternAt31Chars_AllowsOneError()
         {
-            // Pattern exactly at 31 chars should still support fuzzy matching
             string pattern31 = "abcdefghijklmnopqrstuvwxyz12345"; // 31 chars
             string textWithError = "prefix_abcdefghijklmnopqrstuvwxyz1X345_suffix";
             Assert.IsTrue(FuzzyMatcher.Match(textWithError, pattern31, maxErrors: 1));
         }
 
         [Test]
-        public void Match_PatternAt32Chars_FuzzyNotSupported()
+        public void Match_PatternAt32Chars_RequiresExactMatch()
         {
-            // Pattern at 32 chars exceeds limit - fuzzy not supported
             string pattern32 = "abcdefghijklmnopqrstuvwxyz123456"; // 32 chars
             string textWithError = "prefix_abcdefghijklmnopqrstuvwxyz1X3456_suffix";
             Assert.IsFalse(FuzzyMatcher.Match(textWithError, pattern32, maxErrors: 1));
@@ -299,7 +295,7 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void Match_JapaneseFuzzy_WithOneError_ReturnsTrue()
         {
-            // "テクスチヤ" vs "テクスチャ" - one char difference
+            // The small "ャ" is replaced by the full-size "ヤ".
             Assert.IsTrue(FuzzyMatcher.Match("テクスチヤ", "テクスチャ", maxErrors: 1));
         }
 
@@ -335,7 +331,7 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void Match_TextureFileName_TypoInName_ReturnsTrue()
         {
-            // User types "difuse" instead of "diffuse"
+            // A user typed "difuse" when looking for "diffuse".
             Assert.IsTrue(FuzzyMatcher.Match("avatar_diffuse_map.png", "difuse", maxErrors: 1));
         }
 
@@ -371,9 +367,8 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void Match_DefaultMaxErrors_IsOne()
         {
-            // Default maxErrors should be 1, allowing one error
-            Assert.IsTrue(FuzzyMatcher.Match("hallo", "hello")); // One substitution
-            Assert.IsFalse(FuzzyMatcher.Match("hxllx", "hello")); // Two substitutions - should fail
+            Assert.IsTrue(FuzzyMatcher.Match("hallo", "hello")); // one substitution
+            Assert.IsFalse(FuzzyMatcher.Match("hxllx", "hello")); // two substitutions
         }
 
         #endregion

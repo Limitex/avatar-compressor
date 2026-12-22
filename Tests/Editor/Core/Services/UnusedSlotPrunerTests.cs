@@ -122,8 +122,8 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void Prune_RestoresSlot_WhenTextureIsProtected()
         {
-            // A frozen texture is an explicit user pin: the optimizer may clear its slot, but the
-            // pruner must put it back so the texture survives collection and the upload.
+            // A frozen texture is one the user pinned. The optimizer may clear its slot, so the
+            // pruner puts it back and the texture survives collection and the upload.
             var material = CreateMaterial();
             var texture = CreateTexture();
             material.SetTexture("_EmissionMap", texture);
@@ -145,9 +145,9 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void Prune_RestoresSlot_WhenTextureIsAnimationReferenced()
         {
-            // A texture referenced by an animation PPtr curve ships with the avatar regardless of
-            // slot state; restoring the slot keeps it collectable so it is compressed and the
-            // curve gets rewritten, instead of shipping the original untouched.
+            // A texture referenced by an animation PPtr curve ships with the avatar whatever the
+            // slot state is. Restoring the slot keeps it collectable, so it gets compressed and
+            // the curve is rewritten.
             var material = CreateMaterial();
             var texture = CreateTexture();
             material.SetTexture("_EmissionMap", texture);
@@ -228,8 +228,9 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void Prune_ForwardsAnimatedProperties_ToOptimizer()
         {
-            // The optimizer owns the animation veto, so the pruner must hand it the animated
-            // property set untouched — losing it here would silently break animated toggles.
+            // The optimizer decides which animated slots to keep, so the pruner has to pass it the
+            // animated property set unchanged. If the set were lost here, animated toggles would
+            // break without any warning.
             var material = CreateMaterial();
             var usageMap = new AnimationUsageMap(new[] { "_UseEmission", "_MainTex" });
             var optimizer = new FakeOptimizer(available: true);
@@ -273,7 +274,7 @@ namespace dev.limitex.avatar.compressor.tests
             return texture;
         }
 
-        // Optimizer test double: nulls the configured properties on any material it is given.
+        // Test double that clears the configured properties on every material it is given.
         private sealed class FakeOptimizer : IUnusedSlotOptimizer
         {
             private readonly bool _available;

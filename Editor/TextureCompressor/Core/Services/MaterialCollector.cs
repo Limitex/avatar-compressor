@@ -10,21 +10,13 @@ using UnityEngine;
 
 namespace dev.limitex.avatar.compressor.editor.texture
 {
-    /// <summary>
-    /// Service for collecting materials from various sources in an avatar hierarchy.
-    /// </summary>
     internal static class MaterialCollector
     {
         /// <summary>
-        /// Collects all materials from Renderer components in the hierarchy.
+        /// Renderers are read through <see cref="Renderer.sharedMaterials"/> because that is much
+        /// faster than walking every property with <see cref="UnityEditor.SerializedObject"/>,
+        /// which is what <see cref="CollectFromComponents"/> does for other components.
         /// </summary>
-        /// <remarks>
-        /// This method is kept separate from <see cref="CollectFromComponents"/> for performance reasons.
-        /// Direct access to <see cref="Renderer.sharedMaterials"/> is significantly faster than
-        /// iterating through all properties via <see cref="UnityEditor.SerializedObject"/>.
-        /// </remarks>
-        /// <param name="root">Root GameObject of the hierarchy</param>
-        /// <returns>List of material references from Renderers</returns>
         public static List<MaterialReference> CollectFromRenderers(GameObject root)
         {
             var references = new List<MaterialReference>();
@@ -50,11 +42,9 @@ namespace dev.limitex.avatar.compressor.editor.texture
         }
 
         /// <summary>
-        /// Collects materials referenced by animations from an Animator component.
-        /// This is used for Editor preview (outside NDMF build context).
+        /// Collects materials that the clips of the root's Animator controller swap in. It reads
+        /// the controller directly and works without an NDMF build context.
         /// </summary>
-        /// <param name="root">Root GameObject with an Animator component</param>
-        /// <returns>List of material references from animations</returns>
         public static List<MaterialReference> CollectFromAnimator(GameObject root)
         {
             var references = new List<MaterialReference>();
@@ -90,11 +80,9 @@ namespace dev.limitex.avatar.compressor.editor.texture
         }
 
         /// <summary>
-        /// Collects materials referenced by animations from NDMF's AnimatorServicesContext.
-        /// This is used during NDMF build.
+        /// Collects materials that animations swap in, using the animation index of NDMF's
+        /// <see cref="AnimatorServicesContext"/>.
         /// </summary>
-        /// <param name="ctx">NDMF BuildContext</param>
-        /// <returns>List of material references from animations</returns>
         private static List<MaterialReference> CollectFromAnimator(BuildContext ctx)
         {
             var references = new List<MaterialReference>();
@@ -117,8 +105,8 @@ namespace dev.limitex.avatar.compressor.editor.texture
                 {
                     if (material != null)
                     {
-                        // In NDMF context, we don't have direct access to the source clip
-                        // Use the AnimationIndex as the source object
+                        // The AnimationIndex does not tell which clip references the
+                        // material, so the source is left empty.
                         references.Add(MaterialReference.FromAnimation(material, null));
                     }
                 }
@@ -126,7 +114,7 @@ namespace dev.limitex.avatar.compressor.editor.texture
             catch (Exception ex)
             {
                 Debug.LogWarning(
-                    $"[MaterialCollector] Failed to collect materials from animations: {ex.Message}"
+                    $"[Texture Compressor] Failed to collect materials from animations: {ex.Message}"
                 );
             }
 
@@ -134,15 +122,10 @@ namespace dev.limitex.avatar.compressor.editor.texture
         }
 
         /// <summary>
-        /// Collects materials referenced by components (e.g., MA MaterialSetter) in the hierarchy.
+        /// Collects materials that components such as Modular Avatar's Material Setter reference.
+        /// Renderers are skipped because <see cref="CollectFromRenderers"/> already collects them
+        /// through a faster path.
         /// </summary>
-        /// <remarks>
-        /// Renderer components are skipped because they are handled by <see cref="CollectFromRenderers"/>,
-        /// which provides faster direct access to materials. This avoids duplicate collection and
-        /// leverages the performance benefit of direct property access over SerializedObject iteration.
-        /// </remarks>
-        /// <param name="root">Root GameObject of the hierarchy</param>
-        /// <returns>List of material references from components</returns>
         public static List<MaterialReference> CollectFromComponents(GameObject root)
         {
             var references = new List<MaterialReference>();
@@ -155,7 +138,6 @@ namespace dev.limitex.avatar.compressor.editor.texture
                 if (ComponentUtils.IsEditorOnly(component.gameObject))
                     continue;
 
-                // Skip Renderer components (handled separately)
                 if (component is Renderer)
                     continue;
 
@@ -188,11 +170,9 @@ namespace dev.limitex.avatar.compressor.editor.texture
         }
 
         /// <summary>
-        /// Collects all materials from all sources (Renderers, Animations, Components).
-        /// This is used for Editor preview (outside NDMF build context).
+        /// Collects materials from Renderers, animations and other components. Animations are
+        /// read from the root's Animator controller.
         /// </summary>
-        /// <param name="root">Root GameObject of the hierarchy</param>
-        /// <returns>List of all material references</returns>
         public static List<MaterialReference> CollectAll(GameObject root)
         {
             var references = new List<MaterialReference>();
@@ -205,11 +185,9 @@ namespace dev.limitex.avatar.compressor.editor.texture
         }
 
         /// <summary>
-        /// Collects all materials from all sources (Renderers, Animations, Components).
-        /// This is used during NDMF build.
+        /// Collects materials from Renderers, animations and other components. Animations are
+        /// read through NDMF's animation index.
         /// </summary>
-        /// <param name="ctx">NDMF BuildContext</param>
-        /// <returns>List of all material references</returns>
         public static List<MaterialReference> CollectAll(BuildContext ctx)
         {
             var references = new List<MaterialReference>();
@@ -221,11 +199,6 @@ namespace dev.limitex.avatar.compressor.editor.texture
             return references;
         }
 
-        /// <summary>
-        /// Gets distinct materials from a list of references.
-        /// </summary>
-        /// <param name="references">List of material references</param>
-        /// <returns>Distinct materials</returns>
         public static IEnumerable<Material> GetDistinctMaterials(
             IEnumerable<MaterialReference> references
         )

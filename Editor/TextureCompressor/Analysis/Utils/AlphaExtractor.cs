@@ -2,17 +2,14 @@ using UnityEngine;
 
 namespace dev.limitex.avatar.compressor.editor.texture
 {
-    /// <summary>
-    /// Utility for extracting opaque pixels and converting to grayscale.
-    /// Preserves 2D structure for spatial analysis algorithms.
-    /// </summary>
     internal static class AlphaExtractor
     {
         private const float TransparentMarker = -1f;
 
         /// <summary>
-        /// Extracts opaque pixels while preserving 2D structure.
-        /// Transparent pixels are marked with TransparentMarker (-1) in grayscale array.
+        /// The output arrays keep the full width and height so the spatial metrics can still
+        /// look up neighbors. Transparent pixels become Color.clear and get a negative
+        /// grayscale value, which <see cref="IsTransparent"/> detects.
         /// </summary>
         public static void ExtractOpaquePixels(
             Color[] pixels,
@@ -44,17 +41,11 @@ namespace dev.limitex.avatar.compressor.editor.texture
             }
         }
 
-        /// <summary>
-        /// Checks if a grayscale value represents a transparent pixel.
-        /// </summary>
         public static bool IsTransparent(float grayscaleValue)
         {
             return grayscaleValue < 0f;
         }
 
-        /// <summary>
-        /// Converts pixel array to grayscale.
-        /// </summary>
         public static float[] ConvertToGrayscale(Color[] pixels)
         {
             float[] grayscale = new float[pixels.Length];

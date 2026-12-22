@@ -51,9 +51,9 @@ namespace dev.limitex.avatar.compressor.tests
             Assert.DoesNotThrow(() => new LilToonTextureBaker());
         }
 
-        // The two sentinels below run only when lilToon is installed, so a broken bridge fails
-        // loudly there instead of skipping silently (the absent-path counterpart is
-        // Bake_ReturnsZeroResult_WhenLilToonNotInstalled).
+        // The two sentinels below only run when lilToon is installed. They fail when the bridge
+        // is broken, so the baker tests are not skipped without anyone noticing.
+        // Bake_ReturnsZeroResult_WhenLilToonNotInstalled covers the project without lilToon.
 
         [Test]
         public void IsAvailable_True_WhenLilToonInstalledWithGraphicsDevice()
@@ -61,13 +61,14 @@ namespace dev.limitex.avatar.compressor.tests
             if (Shader.Find("lilToon") == null)
                 Assert.Ignore("lilToon is not installed; installed-path sentinel skipped.");
             if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null)
-                Assert.Ignore("No graphics device; the baker deliberately disables itself.");
+                Assert.Ignore("No graphics device, so the baker turns itself off.");
 
             Assert.IsTrue(
                 new LilToonTextureBaker().IsAvailable,
-                "lilToon is installed but the baker is unavailable — the baker shader is "
-                    + "missing, the version constant is unreadable, or this lilToon is newer "
-                    + "than the tested version and the mapping must be re-checked."
+                "lilToon is installed, but the baker is unavailable. The baker shader may be "
+                    + "missing, the version constant may be unreadable, or this lilToon may be "
+                    + "newer than the tested version, in which case the property mapping has to "
+                    + "be checked again."
             );
         }
 
@@ -78,11 +79,10 @@ namespace dev.limitex.avatar.compressor.tests
             if (shader == null)
                 Assert.Ignore("lilToon is not installed; shader tripwire skipped.");
 
-            // Keep in sync with the properties LilToonTextureBaker configures on the baker
-            // material (ConfigureMainBaker/ConfigureOverlayLayer/BakeAlphaMask), minus the
-            // decal animation pair: those bind to HLSL uniforms without a Properties-block
-            // declaration on lilToon 1.x, so only the cross-version declared surface is
-            // asserted here.
+            // Keep this list in sync with the properties that LilToonTextureBaker sets on the
+            // baker material in ConfigureMainBaker, ConfigureOverlayLayer and BakeAlphaMask. The
+            // decal animation properties are left out because some lilToon versions bind them to
+            // HLSL uniforms without declaring them in the Properties block.
             var fixedNames = new[]
             {
                 "_MainTex",
@@ -141,8 +141,8 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void Bake_ReturnsZeroResult_WhenLilToonNotInstalled()
         {
-            // Shader-gated + Assert (not Assume) so a wrongly-available baker fails, not skips
-            // — same rationale as the optimizer's absent-path sentinels.
+            // The test looks up the lilToon shader and fails with Assert, so a baker that wrongly
+            // reports itself as available fails the test instead of skipping it.
             if (Shader.Find("lilToon") != null)
                 Assert.Ignore("lilToon installed; absent-package no-op check skipped.");
 
@@ -150,8 +150,8 @@ namespace dev.limitex.avatar.compressor.tests
             Assert.That(
                 baker.IsAvailable,
                 Is.False,
-                "lilToon is not installed (its shader did not resolve), yet the baker reported "
-                    + "itself available. The optional-dependency guard is broken."
+                "The lilToon shader was not found, yet the baker reported itself as available. "
+                    + "The optional-dependency guard is broken."
             );
 
             var material = new Material(Shader.Find("Standard"));
@@ -353,8 +353,9 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void HasProtectedMainBakeInput_RenderTextureInput_ReturnsTrue()
         {
-            // A non-Texture2D input (e.g. a CustomRenderTexture) must block the bake even with
-            // no protection predicate: its content changes at runtime and cannot be consumed.
+            // An input that is not a Texture2D, such as a CustomRenderTexture, blocks the bake
+            // even without a protection predicate. Its content changes at runtime, so the bake
+            // cannot read it.
             var renderTexture = new RenderTexture(4, 4, 0);
             _material.SetTexture("_MainGradationTex", renderTexture);
 
@@ -661,8 +662,9 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void SelectOverlayLayersToBake_ThirdLayerUnderLiveSecond_NotBaked()
         {
-            // 2nd enabled but animation-vetoed (stays live at runtime), 3rd clean: baking the
-            // 3rd would put it under the live 2nd, inverting the compositing order.
+            // The 2nd layer is enabled but animated, so it stays live at runtime. The 3rd layer
+            // could be baked on its own, but that would put it under the live 2nd layer and
+            // reverse the compositing order.
             _material.SetFloat("_UseMain2ndTex", 1f);
             _material.SetFloat("_UseMain3rdTex", 1f);
             var props = new HashSet<string> { "_UseMain2ndTex" };
@@ -695,8 +697,8 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void SelectOverlayLayersToBake_AnimatedMainTexSt_BakesNoLayers()
         {
-            // Layers sample uv0 while the main texture rides uvMain: baking a layer under an
-            // animated main ST would make it wrongly follow the main UV movement.
+            // Layers sample uv0 while the main texture uses uvMain. A layer baked under an
+            // animated main ST would move with the main UV, which the live layer does not do.
             _material.SetFloat("_UseMain2ndTex", 1f);
             var props = new HashSet<string> { "_MainTex_ST" };
 
@@ -745,7 +747,7 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void SelectOverlayLayersToBake_ThirdLayerWithSecondToggleAnimatedOff_NotBaked()
         {
-            // 2nd currently off but its toggle is animated, so it can appear at runtime.
+            // The 2nd layer is off now, but its toggle is animated, so it can appear at runtime.
             _material.SetFloat("_UseMain3rdTex", 1f);
             var props = new HashSet<string> { "_UseMain2ndTex" };
 
@@ -762,8 +764,8 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void SelectOverlayLayersToBake_ThirdBlockedByAnimatedSecondToggle_ReportsAnimationVeto()
         {
-            // Removing the 2nd-toggle animation would allow the 3rd layer to bake, so the
-            // layers-only no-op must be classified as animation-caused.
+            // Without the animation on the 2nd toggle, the 3rd layer could bake, so this no-op
+            // counts as caused by animation.
             _material.SetFloat("_UseMain3rdTex", 1f);
             var props = new HashSet<string> { "_UseMain2ndTex" };
 
@@ -779,8 +781,8 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void SelectOverlayLayersToBake_NonWhiteColorWithAnimatedLayerInput_ReportsNoAnimationVeto()
         {
-            // The static non-white tint blocks layer baking regardless of the animation, so
-            // this no-op is not animation-caused.
+            // The non-white tint blocks layer baking with or without the animation, so this
+            // no-op does not count as caused by animation.
             _material.SetColor("_Color", new Color(1f, 0.4f, 0.4f, 1f));
             _material.SetFloat("_UseMain2ndTex", 1f);
             var props = new HashSet<string> { "_Main2ndTexAngle" };
@@ -812,8 +814,8 @@ namespace dev.limitex.avatar.compressor.tests
         [Test]
         public void SelectOverlayLayersToBake_AnimatedColorWithProtectedLayer_ReportsNoAnimationVeto()
         {
-            // Even without the _Color animation the protected layer texture would block the
-            // bake, so the no-op is not animation-caused.
+            // The protected layer texture would block the bake even without the _Color
+            // animation, so this no-op does not count as caused by animation.
             _material.SetFloat("_UseMain2ndTex", 1f);
             _material.SetTexture("_Main2ndTex", _texture);
             var props = new HashSet<string> { "_Color" };
@@ -1313,19 +1315,18 @@ namespace dev.limitex.avatar.compressor.tests
 
         #region BlitBake Color Space
 
-        // The test shader passes _MainTex through unchanged, so a bake through it must be an
-        // identity transform on the stored bytes — which only holds when BlitBake forces the
-        // write-side sRGB encode instead of inheriting the ambient GL.sRGBWrite state.
+        // The test shader passes _MainTex through unchanged, so baking through it has to keep
+        // the stored bytes. That only holds because BlitBake turns on the sRGB encode for its
+        // own write and does not depend on the current GL.sRGBWrite state.
 
         private static void RequireGraphicsDevice()
         {
             if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null)
-                Assert.Ignore("No graphics device; the baker deliberately disables itself.");
+                Assert.Ignore("No graphics device, so the blit cannot run.");
         }
 
-        // llvmpipe (GameCI's software rasterizer) does not round-trip bytes through the
-        // material-blit sRGB raster path, so byte-exact assertions are only meaningful on
-        // a GPU renderer — same skip as NormalMapResizePipelineTests' blit precision tests.
+        // Software rasterizers do not keep the bytes exact through the sRGB path of a material
+        // blit, so the byte comparison is unreliable there.
         private static void RequireGpuRasterizer()
         {
             if (SystemInfo.graphicsDeviceName.Contains("llvmpipe"))
@@ -1356,7 +1357,7 @@ namespace dev.limitex.avatar.compressor.tests
             Texture2D baked = null;
             try
             {
-                // Editor IMGUI leaves sRGBWrite false; the bake must not depend on it.
+                // Editor IMGUI leaves sRGBWrite false, and the bake must not depend on it.
                 GL.sRGBWrite = false;
                 baked = LilToonTextureBaker.BlitBake(source, _material);
 

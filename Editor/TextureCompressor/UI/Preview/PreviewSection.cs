@@ -6,10 +6,6 @@ using UnityEngine;
 
 namespace dev.limitex.avatar.compressor.editor.texture.ui
 {
-    /// <summary>
-    /// Draws the preview section with texture analysis results.
-    /// Owns its own search box.
-    /// </summary>
     internal sealed class PreviewSection
     {
         private readonly PreviewGenerator _generator = new PreviewGenerator();
@@ -25,9 +21,6 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
             _search = new PreviewSearch(_searchBox);
         }
 
-        /// <summary>
-        /// Draws the preview section.
-        /// </summary>
         public void Draw(TextureCompressor config)
         {
             bool isOutdated = IsPreviewOutdated(config);
@@ -103,7 +96,6 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
             int totalCount = _previewData.Length;
             int filteredCount = _search.CountMatches(_previewData);
 
-            // Build header text
             string headerText;
             if (isSearching && filteredCount != totalCount)
             {
@@ -139,7 +131,6 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
             }
             EditorGUILayout.LabelField(headerText, EditorStyles.boldLabel);
 
-            // Calculate totals
             long totalOriginal = 0;
             long totalAfter = 0;
             foreach (var data in _previewData)
@@ -150,7 +141,6 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
 
             float savings = totalOriginal > 0 ? 1f - (float)totalAfter / totalOriginal : 0f;
 
-            // Draw summary box
             EditorGUILayout.BeginVertical(EditorStyles.helpBox);
 
             EditorGUILayout.BeginHorizontal();
@@ -204,10 +194,8 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
                 EditorGUILayout.HelpBox(AvatarCompressorLocalization.Tr(helpKey), MessageType.Info);
             }
 
-            // Search box for preview textures
             _searchBox.Draw(filteredCount, totalCount);
 
-            // Show "no results" message when searching with no matches
             if (isSearching && filteredCount == 0)
             {
                 EditorGUILayout.Space(5);
@@ -249,11 +237,9 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
                 {
                     var data = _previewData[i];
 
-                    // Skip items that don't match search
                     if (isSearching && !_search.Matches(data))
                         continue;
 
-                    // Section headers
                     if (data.IsProcessed && !data.IsFrozen && !hasDrawnProcessedHeader)
                     {
                         EditorGUILayout.LabelField(
@@ -294,7 +280,6 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
 
                 EditorGUILayout.EndScrollView();
 
-                // Show hidden count when searching
                 if (isSearching && filteredCount < totalCount)
                 {
                     EditorDrawUtils.DrawHiddenCount(totalCount - filteredCount);
@@ -353,7 +338,6 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
                 GUILayout.MinWidth(0)
             );
 
-            // Freeze/Unfreeze button
             if (data.IsProcessed)
             {
                 if (data.IsFrozen)
@@ -419,7 +403,6 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
 
         private void DrawProcessedDetails(TexturePreviewData data)
         {
-            // Complexity bar
             EditorGUILayout.BeginHorizontal();
             EditorGUILayout.LabelField(
                 AvatarCompressorLocalization.Tr("TextureCompressor:label:previewComplexity"),
@@ -432,7 +415,6 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
             EditorGUILayout.LabelField($"{data.Complexity:P0}", GUILayout.Width(45));
             EditorGUILayout.EndHorizontal();
 
-            // Size
             EditorGUILayout.BeginHorizontal();
             EditorGUILayout.LabelField(
                 AvatarCompressorLocalization.Tr("TextureCompressor:label:previewSize"),
@@ -467,7 +449,6 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
             EditorGUILayout.LabelField(sizeText, GUILayout.MinWidth(0));
             EditorGUILayout.EndHorizontal();
 
-            // Format
             EditorGUILayout.BeginHorizontal();
             EditorGUILayout.LabelField(
                 AvatarCompressorLocalization.Tr("TextureCompressor:label:previewFormat"),

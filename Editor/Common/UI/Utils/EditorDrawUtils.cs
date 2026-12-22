@@ -3,9 +3,6 @@ using UnityEngine;
 
 namespace dev.limitex.avatar.compressor.editor.ui
 {
-    /// <summary>
-    /// Provides common drawing utilities for editor UI.
-    /// </summary>
     internal static class EditorDrawUtils
     {
         /// <summary>
@@ -13,17 +10,11 @@ namespace dev.limitex.avatar.compressor.editor.ui
         /// </summary>
         public const string NotAvailableText = "N/A";
 
-        /// <summary>
-        /// Draws a section header with bold label.
-        /// </summary>
         public static void DrawSectionHeader(string label)
         {
             EditorGUILayout.LabelField(label, EditorStyles.boldLabel);
         }
 
-        /// <summary>
-        /// Draws a progress bar with custom color.
-        /// </summary>
         public static void DrawProgressBar(float value, float width, float height, Color fillColor)
         {
             Rect progressRect = EditorGUILayout.GetControlRect(
@@ -40,9 +31,6 @@ namespace dev.limitex.avatar.compressor.editor.ui
             EditorGUI.DrawRect(filledRect, fillColor);
         }
 
-        /// <summary>
-        /// Draws a horizontal line separator.
-        /// </summary>
         public static void DrawSeparator()
         {
             EditorGUILayout.Space(5);
@@ -51,10 +39,6 @@ namespace dev.limitex.avatar.compressor.editor.ui
             EditorGUILayout.Space(5);
         }
 
-        /// <summary>
-        /// Draws a hidden count indicator for filtered lists.
-        /// </summary>
-        /// <param name="hiddenCount">Number of hidden items.</param>
         public static void DrawHiddenCount(int hiddenCount)
         {
             string hiddenText = AvatarCompressorLocalization.Tr(
@@ -64,16 +48,8 @@ namespace dev.limitex.avatar.compressor.editor.ui
             EditorGUILayout.LabelField(hiddenText, EditorStylesCache.HiddenCountStyle);
         }
 
-        /// <summary>
-        /// Draws a colored button with selection highlight.
-        /// </summary>
-        /// <param name="label">Button label text.</param>
-        /// <param name="tooltip">Tooltip text.</param>
-        /// <param name="color">Background color when selected.</param>
-        /// <param name="isSelected">Whether the button is currently selected.</param>
-        /// <param name="height">Button height.</param>
-        /// <param name="width">Button width. If 0 or negative, uses ExpandWidth.</param>
-        /// <returns>True if clicked.</returns>
+        /// <param name="color">Background color, applied only while selected.</param>
+        /// <param name="width">Fixed width. Zero or less makes the button fill the row.</param>
         public static bool DrawColoredButton(
             string label,
             string tooltip,

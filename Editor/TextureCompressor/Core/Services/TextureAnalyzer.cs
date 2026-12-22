@@ -3,10 +3,6 @@ using UnityEngine;
 
 namespace dev.limitex.avatar.compressor.editor.texture
 {
-    /// <summary>
-    /// Facade for texture complexity analysis.
-    /// Delegates to an ITextureAnalysisBackend implementation (CPU or GPU).
-    /// </summary>
     internal sealed class TextureAnalyzer
     {
         private readonly ITextureAnalysisBackend _backend;
@@ -30,9 +26,6 @@ namespace dev.limitex.avatar.compressor.editor.texture
             );
         }
 
-        /// <summary>
-        /// Analyzes a batch of textures and returns raw complexity scores (0-1).
-        /// </summary>
         public Dictionary<Texture2D, float> AnalyzeBatch(
             Dictionary<Texture2D, TextureInfo> textures
         )

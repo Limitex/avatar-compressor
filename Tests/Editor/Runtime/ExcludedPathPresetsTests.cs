@@ -22,13 +22,13 @@ namespace dev.limitex.avatar.compressor.tests
         #region Presets Static Field Tests
 
         [Test]
-        public void Presets_IsNotNull()
+        public void Presets_HasAtLeastOneEntry()
         {
-            Assert.That(ExcludedPathPresets.Presets, Is.Not.Null);
+            Assert.That(ExcludedPathPresets.Presets, Is.Not.Null.And.Not.Empty);
         }
 
         [Test]
-        public void Presets_ContainsValidEntries()
+        public void Presets_EveryEntryHasLabelAndPath()
         {
             foreach (var preset in ExcludedPathPresets.Presets)
             {

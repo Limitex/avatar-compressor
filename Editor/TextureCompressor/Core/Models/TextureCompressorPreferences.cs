@@ -2,27 +2,19 @@ using UnityEditor;
 
 namespace dev.limitex.avatar.compressor.editor.texture
 {
-    /// <summary>
-    /// Backend selection for texture analysis.
-    /// </summary>
     internal enum AnalysisBackendPreference
     {
         /// <summary>Use GPU if available, otherwise fall back to CPU.</summary>
         Auto,
 
-        /// <summary>Always use CPU backend.</summary>
         CPU,
     }
 
-    /// <summary>
-    /// Backend selection for texture resize (Area Averaging).
-    /// </summary>
     internal enum ResizeBackendPreference
     {
         /// <summary>Use GPU if available, otherwise fall back to CPU.</summary>
         Auto,
 
-        /// <summary>Always use CPU backend.</summary>
         CPU,
     }
 
@@ -37,10 +29,6 @@ namespace dev.limitex.avatar.compressor.editor.texture
         private const string ResizeBackendKey =
             AvatarCompressorPreferences.PrefsPrefix + "resizeBackend";
 
-        /// <summary>
-        /// Which backend to use for texture analysis.
-        /// Auto prefers GPU when available, CPU forces CPU-only.
-        /// </summary>
         public static AnalysisBackendPreference AnalysisBackend
         {
             get =>
@@ -49,10 +37,6 @@ namespace dev.limitex.avatar.compressor.editor.texture
             set => EditorPrefs.SetInt(AnalysisBackendKey, (int)value);
         }
 
-        /// <summary>
-        /// Which backend to use for Area Averaging texture resize.
-        /// Auto prefers GPU when available, CPU forces CPU-only.
-        /// </summary>
         public static ResizeBackendPreference ResizeBackend
         {
             get =>

@@ -3,77 +3,69 @@ using UnityEngine;
 namespace dev.limitex.avatar.compressor.editor.texture
 {
     /// <summary>
-    /// Resolves source channel layout for normal-map textures.
-    /// For unambiguous formats (BC5, uncompressed), the layout is deterministic.
-    /// For ambiguous formats (DXT5, BC7), pixel heuristics are used to distinguish
-    /// between AG (DXTnm), RG, and RGB channel layouts.
+    /// Works out the source channel layout of a normal map. BC5 and uncompressed formats each
+    /// have a fixed layout. For DXT5 and BC7, which can hold AG (DXTnm), RG or RGB data, the
+    /// detector looks at the pixels.
     /// </summary>
     internal static class NormalMapSourceLayoutDetector
     {
-        /// <summary>Maximum number of pixels to sample for heuristic analysis.</summary>
         private const int MaxSamplePixels = 4096;
 
         /// <summary>
-        /// Tolerance for unit vector length² check (x²+y² ≤ this value).
-        /// Slightly above 1.0 to account for 8-bit quantization error.
+        /// An XY pair counts as a valid normal when x² + y² is at most this value. The limit sits
+        /// slightly above one to allow for 8-bit quantization error.
         /// </summary>
         private const float UnitVectorLengthSqTolerance = 1.02f;
 
         /// <summary>
-        /// Tolerance for Z² being slightly negative due to 8-bit quantization.
-        /// When x²+y² slightly exceeds 1.0, Z² becomes negative; this tolerance
-        /// allows such pixels to still be considered for Z consistency checks.
+        /// Quantization can push x² + y² slightly above one, which makes the rebuilt z²
+        /// negative. Pixels whose z² is not below this value still take part in the Z
+        /// consistency checks.
         /// </summary>
         private const float NegativeZSqTolerance = -0.02f;
 
         /// <summary>
-        /// Byte threshold for R/B channels to be considered "near 1.0".
+        /// An R or B byte at or above this value counts as padding at one.
         /// </summary>
         private const byte NearOneByteThreshold = 250;
 
         /// <summary>
-        /// DXT5/BC7 compression moves B up to 6 away from G (measured on Unity 2022.3 imports).
+        /// Unity's DXTnm import copies G into B. DXT5 and BC7 compression were measured to move B
+        /// up to 6 steps away from G, and the tolerance leaves a small margin above that.
         /// </summary>
         private const int DXTnmBlueCopyTolerance = 8;
 
         /// <summary>
-        /// Minimum |Z| value to classify a pixel as definitively positive or negative Z.
-        /// Values in [-threshold, +threshold] are considered indeterminate.
-        /// Set to ~25x the 8-bit quantization error (±1/256 ≈ 0.008) for reliable signal separation.
+        /// A pixel has a positive or negative Z only when |Z| reaches this value. Smaller values
+        /// are left undecided. Quantization noise is far smaller than the threshold and cannot
+        /// decide the sign.
         /// </summary>
         private const float ZMagnitudeThreshold = 0.2f;
 
         /// <summary>
-        /// Minimum ratio of pixels that must be classified as negative (or positive) Z
-        /// to consider the texture as having mixed signed Z (object-space normal map).
-        /// A value of 0.2 requires at least 20% of sampled pixels in each sign category.
+        /// A texture has mixed-sign Z, as an object-space normal map does, when the shares of
+        /// sampled pixels with negative Z and with positive Z both reach this ratio.
         /// </summary>
         private const float MixedZRatioThreshold = 0.2f;
 
         /// <summary>
-        /// Maximum allowed difference between B-channel Z and reconstructed Z (signed)
-        /// for a pixel to be considered consistent with RGB layout.
+        /// A pixel fits the RGB layout when the Z in B differs from the Z rebuilt from RG by at
+        /// most this much, with the sign taken into account.
         /// </summary>
         private const float SignedZMatchTolerance = 0.25f;
 
         /// <summary>
-        /// Maximum allowed difference between |B-channel Z| and reconstructed |Z|
-        /// for a pixel to be considered consistent with RGB layout (ignoring sign).
+        /// The same check as <see cref="SignedZMatchTolerance"/>, comparing magnitudes and
+        /// ignoring the sign.
         /// </summary>
         private const float AbsoluteZMatchTolerance = 0.2f;
 
         /// <summary>
-        /// Minimum range (max - min) of Z values in the B channel to confirm
-        /// it carries actual Z data rather than a constant (e.g., B=0 in RG-layout).
+        /// B carries real Z data only when the gap between its largest and smallest Z reaches
+        /// this value. In an RG-layout texture B is often constant, for example zero.
         /// </summary>
         private const float MinBChannelVariance = 0.1f;
 
-        /// <summary>
-        /// Resolves source normal-map layout from format and, for DXT5/BC7,
-        /// pixel heuristics when the source layout is ambiguous.
-        /// </summary>
-        /// <param name="originalTexture">The original texture (must be readable for heuristic detection)</param>
-        /// <param name="format">The original texture format</param>
         public static NormalMapPreprocessor.SourceLayout Resolve(
             Texture2D originalTexture,
             TextureFormat format
@@ -86,9 +78,8 @@ namespace dev.limitex.avatar.compressor.editor.texture
                 case TextureFormat.DXT5:
                 case TextureFormat.DXT5Crunched:
                 case TextureFormat.BC7:
-                    // Heuristic detection requires reading pixel data directly.
-                    // Non-readable textures cannot be sampled, so fall back to AG
-                    // which Unity's normal map import always produces for DXT5/BC7.
+                    // The heuristics need readable pixels. Without them, fall back to AG, which
+                    // Unity's normal map import produces for DXT5 and BC7.
                     if (originalTexture != null && originalTexture.isReadable)
                         return DetectDXTnmLike(originalTexture);
                     return NormalMapPreprocessor.SourceLayout.AG;
@@ -98,8 +89,9 @@ namespace dev.limitex.avatar.compressor.editor.texture
         }
 
         /// <summary>
-        /// Detects whether DXT5/BC7 source pixels are in AG (DXTnm), RG, or RGB layout.
-        /// Defaults to AG unless non-DXTnm evidence is strong to preserve compatibility.
+        /// Decides whether DXT5 or BC7 pixels hold AG (DXTnm), RG or RGB data. The result stays
+        /// AG unless the evidence for another layout is strong, because AG is what Unity's normal
+        /// map import produces.
         /// </summary>
         public static NormalMapPreprocessor.SourceLayout DetectDXTnmLike(Texture2D texture)
         {
@@ -163,7 +155,8 @@ namespace dev.limitex.avatar.compressor.editor.texture
                         validAgCount++;
                     }
 
-                    // B is padded to 1 (e.g. this preprocessor's AG output) or copies G (Unity's import).
+                    // In DXTnm data, B is either padded to one, as in the preprocessor's AG
+                    // output, or a copy of G, as in Unity's import.
                     if (
                         p.r >= NearOneByteThreshold
                         && (
@@ -217,29 +210,26 @@ namespace dev.limitex.avatar.compressor.editor.texture
                 bool mixedSignedZ =
                     zNegativeRatio >= MixedZRatioThreshold
                     && zPositiveRatio >= MixedZRatioThreshold;
-                // When alpha is consistently opaque, xFromA=1 makes AG validation fail
-                // for most non-flat normals, inflating rgAdvantage. In this case rgAdvantage
-                // is not a reliable discriminator, so we relax the guard.
-                bool alphaInflatesRgAdvantage = alphaNearOneRatio >= 0.9f; // ≥90% opaque
+                // With an opaque alpha, xFromA is 1 and the AG check fails for most non-flat
+                // normals, which inflates rgAdvantage. The RGB checks below therefore stop
+                // requiring rgAdvantage to be small in that case.
+                bool alphaInflatesRgAdvantage = alphaNearOneRatio >= 0.9f;
                 bool bChannelHasVariance = (zFromBMax - zFromBMin) >= MinBChannelVariance;
+                // Nearly every pixel has a negative Z in B whose magnitude matches the Z rebuilt
+                // from RG.
                 bool strongSingleNegativeSignedZ =
-                    zNegativeRatio >= 0.9f // ≥90% negative Z (all back-facing)
-                    && zPositiveRatio <= 0.05f // ≤5% positive Z (near-zero front-facing)
-                    && rgbAbsConsistencyRatio >= 0.9f // ≥90% Z consistent with XY
+                    zNegativeRatio >= 0.9f
+                    && zPositiveRatio <= 0.05f
+                    && rgbAbsConsistencyRatio >= 0.9f
                     && (rgAdvantage <= 0.05f || (alphaInflatesRgAdvantage && bChannelHasVariance));
+                // R and B do not look like DXTnm, and B mostly agrees with the Z rebuilt from RG.
                 bool strongRgbEvidence =
-                    dxtnmRbMatchRatio < 0.9f // R/B do NOT match the DXTnm layout
-                    && rgbSignedConsistencyRatio >= 0.85f; // ≥85% Z matches reconstruction
+                    dxtnmRbMatchRatio < 0.9f && rgbSignedConsistencyRatio >= 0.85f;
 
-                // Decision tree (evaluated in priority order)
-                // Threshold rationale:
-                //   ≥0.90 = strong/dominant evidence (high confidence)
-                //   ≥0.85 = strong evidence
-                //   ≥0.75 = moderate evidence
-                //   ≥0.70 = moderate-weak evidence (with corroborating signals)
-                //   ≥0.05 = minimal presence (enough to be non-negligible)
+                // The checks below run in priority order and the first match decides. A texture
+                // that matches none of them is treated as AG.
 
-                // Strong DXTnm AG signature: R/B match the DXTnm layout while XY validity matches AG.
+                // R and B match the DXTnm padding and most AG pairs are valid normals.
                 if (dxtnmRbMatchRatio >= 0.9f && validAgRatio >= 0.75f)
                 {
                     return NormalMapPreprocessor.SourceLayout.AG;
@@ -269,8 +259,8 @@ namespace dev.limitex.avatar.compressor.editor.texture
                     return NormalMapPreprocessor.SourceLayout.RGB;
                 }
 
-                // RG layout/BC5-style data frequently keeps alpha near 1.0.
-                // Prefer RG when alpha is consistently opaque and RG is not less plausible than AG.
+                // RG data, like BC5 output, usually comes with an opaque alpha. Prefer RG when
+                // alpha is opaque and RG is about as plausible as AG or more.
                 if (
                     alphaNearOneRatio >= 0.9f
                     && validRgRatio >= 0.75f
@@ -281,14 +271,14 @@ namespace dev.limitex.avatar.compressor.editor.texture
                     return NormalMapPreprocessor.SourceLayout.RG;
                 }
 
-                // RG is clearly more plausible than AG (≥12% advantage exceeds quantization noise).
+                // RG is more plausible than AG by a margin that quantization noise cannot explain.
                 if (validRgRatio >= 0.85f && rgAdvantage >= 0.12f)
                 {
                     return NormalMapPreprocessor.SourceLayout.RG;
                 }
 
-                // If explicit signed Z in B is plausible and alpha contains meaningful non-opaque values,
-                // prioritize RGB to preserve semantic alpha.
+                // Choose RGB when B plausibly holds a signed Z and alpha has real transparent
+                // values, because the RGB layout keeps that alpha.
                 if (
                     dxtnmRbMatchRatio < 0.9f
                     && rgbSignedConsistencyRatio >= 0.7f
