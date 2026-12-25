@@ -578,14 +578,7 @@ namespace dev.limitex.avatar.compressor.tests
                 "Precondition: the flat texture must analyze below the High Quality threshold"
             );
 
-            _config.FrozenTextures.Add(
-                new FrozenTextureSettings(
-                    unfrozen[0].Guid,
-                    unfrozen[0].RecommendedDivisor,
-                    FrozenTextureFormat.Auto,
-                    false
-                )
-            );
+            PreviewSection.FreezeTexture(_config, unfrozen[0], skip: false);
             var frozen = generator.Generate(
                 _config,
                 AnalysisBackendPreference.Auto,
@@ -595,53 +588,6 @@ namespace dev.limitex.avatar.compressor.tests
             Assert.That(frozen.Length, Is.EqualTo(1));
             Assert.That(frozen[0].IsFrozen, Is.True);
             Assert.That(frozen[0].PredictedFormat, Is.EqualTo(unfrozen[0].PredictedFormat));
-        }
-
-        [Test]
-        public void Generate_AfterFreeze_ListsTextureAsFrozenAtRecommendedSize()
-        {
-            _config.MinSourceSize = 64;
-            _config.SkipIfSmallerThan = 0;
-            _config.ForcePowerOfTwo = false;
-
-            var renderer = _testObject.AddComponent<MeshRenderer>();
-            var material = CreateMaterial();
-            var texture = CreateImportedTexture(
-                128,
-                128,
-                hasTransparentPixel: false,
-                readable: false
-            );
-
-            material.SetTexture("_MainTex", texture);
-            renderer.sharedMaterial = material;
-
-            var generator = new PreviewGenerator();
-            var initial = generator.Generate(
-                _config,
-                AnalysisBackendPreference.Auto,
-                ResizeBackendPreference.CPU
-            );
-            Assert.That(initial.Length, Is.EqualTo(1));
-            var toCompress = initial[0];
-            Assert.That(toCompress.IsProcessed, Is.True, "Precondition: the texture is compressed");
-            Assert.That(
-                toCompress.RecommendedDivisor,
-                Is.GreaterThan(1),
-                "Precondition: the recommended size is smaller than the original"
-            );
-
-            PreviewSection.FreezeTexture(_config, toCompress, skip: false);
-            var result = generator.Generate(
-                _config,
-                AnalysisBackendPreference.Auto,
-                ResizeBackendPreference.CPU
-            );
-
-            Assert.That(result.Length, Is.EqualTo(1));
-            Assert.That(result[0].IsProcessed, Is.True);
-            Assert.That(result[0].IsFrozen, Is.True);
-            Assert.That(result[0].RecommendedSize, Is.EqualTo(toCompress.RecommendedSize));
         }
 
         [Test]

@@ -237,11 +237,16 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
                     "TextureCompressor:button:previewSkip",
                     "TextureCompressor:button:previewSkip:tooltip"
                 );
-                float freezeSkipButtonWidth =
+                var unfreezeContent = AvatarCompressorLocalization.Content(
+                    "TextureCompressor:button:unfreeze"
+                );
+                float entryButtonWidth = Mathf.Ceil(
                     Mathf.Max(
                         GUI.skin.button.CalcSize(freezeContent).x,
-                        GUI.skin.button.CalcSize(skipContent).x
-                    ) + 16f;
+                        GUI.skin.button.CalcSize(skipContent).x,
+                        GUI.skin.button.CalcSize(unfreezeContent).x
+                    )
+                );
 
                 bool hasDrawnProcessedHeader = false;
                 bool hasDrawnFrozenHeader = false;
@@ -295,7 +300,8 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
                         thumbnailColumnWidth,
                         freezeContent,
                         skipContent,
-                        freezeSkipButtonWidth
+                        unfreezeContent,
+                        entryButtonWidth
                     );
                 }
 
@@ -326,7 +332,8 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
             float thumbnailColumnWidth,
             GUIContent freezeContent,
             GUIContent skipContent,
-            float freezeSkipButtonWidth
+            GUIContent unfreezeContent,
+            float entryButtonWidth
         )
         {
             bool isSkipped = !data.IsProcessed;
@@ -359,10 +366,18 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
                 GUILayout.MinWidth(0)
             );
 
-            // The buttons sit outside the row's disabled group so a frozen skip can be unfrozen.
+            // Skipped rows are drawn disabled, but a texture skipped through its frozen
+            // settings still needs a clickable Unfreeze button.
             EditorGUI.EndDisabledGroup();
             EditorGUI.BeginDisabledGroup(frozenStateChanged);
-            DrawEntryButtons(config, data, freezeContent, skipContent, freezeSkipButtonWidth);
+            DrawEntryButtons(
+                config,
+                data,
+                freezeContent,
+                skipContent,
+                unfreezeContent,
+                entryButtonWidth
+            );
             EditorGUI.EndDisabledGroup();
             EditorGUI.BeginDisabledGroup(isSkipped || frozenStateChanged);
 
@@ -426,18 +441,19 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
             TexturePreviewData data,
             GUIContent freezeContent,
             GUIContent skipContent,
-            float freezeSkipButtonWidth
+            GUIContent unfreezeContent,
+            float entryButtonWidth
         )
         {
             switch (GetEntryButtons(data))
             {
                 case EntryButtons.FreezeOrSkip:
-                    if (GUILayout.Button(freezeContent, GUILayout.Width(freezeSkipButtonWidth)))
+                    if (GUILayout.Button(freezeContent, GUILayout.Width(entryButtonWidth)))
                     {
                         FreezeTexture(config, data, skip: false);
                     }
 
-                    if (GUILayout.Button(skipContent, GUILayout.Width(freezeSkipButtonWidth)))
+                    if (GUILayout.Button(skipContent, GUILayout.Width(entryButtonWidth)))
                     {
                         FreezeTexture(config, data, skip: true);
                     }
@@ -446,12 +462,7 @@ namespace dev.limitex.avatar.compressor.editor.texture.ui
                 case EntryButtons.Unfreeze:
                     var savedColor = GUI.backgroundColor;
                     GUI.backgroundColor = new Color(0.5f, 0.8f, 1f);
-                    if (
-                        GUILayout.Button(
-                            AvatarCompressorLocalization.Tr("TextureCompressor:button:unfreeze"),
-                            GUILayout.Width(85)
-                        )
-                    )
+                    if (GUILayout.Button(unfreezeContent, GUILayout.Width(entryButtonWidth)))
                     {
                         Undo.RecordObject(config, "Unfreeze Texture");
                         config.UnfreezeTexture(data.Guid);

@@ -519,7 +519,7 @@ msgid "TextureCompressor:button:previewSkip"
 msgstr "跳过"
 
 msgid "TextureCompressor:button:previewSkip:tooltip"
-msgstr "保持此纹理的原始尺寸和格式。它将移至冻结纹理，并开启“跳过压缩”。"
+msgstr "保持此纹理的原始尺寸和格式，并将其移至冻结纹理，同时开启“跳过压缩”。"
 
 msgid "TextureCompressor:label:previewComplexity"
 msgstr "复杂度："
