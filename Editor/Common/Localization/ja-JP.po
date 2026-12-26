@@ -509,6 +509,15 @@ msgstr "プレビューを閉じる"
 msgid "TextureCompressor:button:previewFreeze"
 msgstr "固定"
 
+msgid "TextureCompressor:button:previewFreeze:tooltip"
+msgstr "現在の推奨縮小率のまま、このテクスチャを固定テクスチャに移します。縮小率と形式はそちらで変更できます。"
+
+msgid "TextureCompressor:button:previewSkip"
+msgstr "スキップ"
+
+msgid "TextureCompressor:button:previewSkip:tooltip"
+msgstr "このテクスチャを元のサイズと形式のまま残します。「圧縮をスキップ」がオンの状態で固定テクスチャに移ります。"
+
 msgid "TextureCompressor:label:previewComplexity"
 msgstr "複雑度："
 

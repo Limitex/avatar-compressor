@@ -497,6 +497,15 @@ msgstr "Close Preview"
 msgid "TextureCompressor:button:previewFreeze"
 msgstr "Freeze"
 
+msgid "TextureCompressor:button:previewFreeze:tooltip"
+msgstr "Lock in the current recommended divisor and move this texture to Frozen Textures, where you can change its divisor and format."
+
+msgid "TextureCompressor:button:previewSkip"
+msgstr "Skip"
+
+msgid "TextureCompressor:button:previewSkip:tooltip"
+msgstr "Keep this texture at its original size and format. It moves to Frozen Textures with Skip compression on."
+
 msgid "TextureCompressor:label:previewComplexity"
 msgstr "Complexity:"
 

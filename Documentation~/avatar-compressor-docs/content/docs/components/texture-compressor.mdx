@@ -221,7 +221,7 @@ The preview shows total memory statistics for the avatar's textures:
 Entries are grouped under three section headers:
 
 - **Textures to Compress** — entries that will be analyzed and compressed
-- **Frozen Textures (Manual Override)** — entries with user-set Divisor / Format / Skip
+- **Frozen Textures (Manual Override)** — entries with user-set Divisor / Format
 - **Skipped Textures** — entries that won't be processed (see [Skipped Textures](#skipped-textures))
 
 For each texture, the preview displays:
@@ -233,6 +233,8 @@ For each texture, the preview displays:
 - **Size** - `{original}x{original} → {recommended}x{recommended} (÷N)`, or `{original}x{original} (unchanged)` when no resize is applied.
 - **Format** - Expected compression format (e.g., BC7, DXT5, ASTC 4x4) with format details (bpp, etc.)
 - **Freeze** button - Click to freeze the texture with manual override settings (see [Frozen Textures](#frozen-textures))
+- **Skip** button - Click to freeze the texture with **Skip compression** turned on, so it keeps its original size and format
+- **Unfreeze** button - Shown on frozen textures in place of **Freeze** and **Skip**
 
 A **Close Preview** button at the bottom of the section dismisses the preview.
 
@@ -285,6 +287,8 @@ Frozen textures allow you to manually override compression settings for specific
 
 The texture will be moved to the "Frozen Textures" section with manual controls.
 
+To keep a texture uncompressed instead, click **Skip** next to **Freeze**. The texture is frozen with **Skip compression** already turned on.
+
 ### Frozen Texture Settings
 
 For each frozen texture, you can configure:
@@ -321,6 +325,8 @@ To remove manual override and return to automatic compression:
 2. Click the **Unfreeze** button
 
 The texture will return to normal automatic processing.
+
+You can also click **Unfreeze** on the texture's row in the preview.
 
 <Callout type="warn">
   If a frozen texture's asset file is moved or deleted, a warning will appear in

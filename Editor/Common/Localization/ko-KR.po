@@ -511,6 +511,15 @@ msgstr "미리보기 닫기"
 msgid "TextureCompressor:button:previewFreeze"
 msgstr "설정 고정"
 
+msgid "TextureCompressor:button:previewFreeze:tooltip"
+msgstr "현재 권장 축소 배수로 고정하고 이 텍스처를 설정 고정 텍스처로 옮깁니다. 축소 배수와 형식은 그곳에서 변경할 수 있습니다."
+
+msgid "TextureCompressor:button:previewSkip"
+msgstr "건너뛰기"
+
+msgid "TextureCompressor:button:previewSkip:tooltip"
+msgstr "이 텍스처를 원본 크기와 형식 그대로 유지합니다. '압축 건너뛰기'를 켠 채로 설정 고정 텍스처로 옮깁니다."
+
 msgid "TextureCompressor:label:previewComplexity"
 msgstr "복잡도:"
 
